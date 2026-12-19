@@ -7,6 +7,23 @@ import {
   Kawaii,
   MaruMinya,
 } from '@/app/fonts'
+import vrchatIcon from '../../public/icon_vrchat.png'
+import xIcon from '../../public/icon_x.png'
+import discordIcon from '../../public/icon_discord.png'
+import statusBlueIcon from '../../public/icon_status_blue.png'
+import statusGreenIcon from '../../public/icon_status_green.png'
+import statusYellowIcon from '../../public/icon_status_yellow.png'
+import statusRedIcon from '../../public/icon_status_red.png'
+import defaultProfile from '../../public/default-profile.png'
+
+// Static imports generate content-hashed URLs with immutable browser caching.
+// Keep the original images; only change how their URLs are resolved.
+const statusIcons = {
+  blue: statusBlueIcon.src,
+  green: statusGreenIcon.src,
+  yellow: statusYellowIcon.src,
+  red: statusRedIcon.src,
+} as const
 
 export const fontMap = {
   rounded: RoundedMplus,
@@ -146,7 +163,7 @@ export class CanvasRenderer {
     }
 
     // 画像表示
-    const imageSrc = profileImage ? URL.createObjectURL(profileImage) : '/default-profile.png'
+    const imageSrc = profileImage ? URL.createObjectURL(profileImage) : defaultProfile.src
     fabric.Image.fromURL(imageSrc, (img) => {
       const image = img as fabric.Image
       this.drawRoundedImage(
@@ -200,7 +217,7 @@ export class CanvasRenderer {
     )
 
     this.drawIconWithTextBox(
-      '/icon_vrchat.png',
+      vrchatIcon.src,
       vrchatId ?? "",
       { x: 0.26, y: 0.27, w: 0.03, h: 0.03 },
       { x: 0.30, y: 0.27, w: 0.24, h: 0.05 },
@@ -211,7 +228,7 @@ export class CanvasRenderer {
     )
 
     this.drawIconWithTextBox(
-      '/icon_x.png',
+      xIcon.src,
       twitterId ?? "",
       { x: 0.26, y: 0.33, w: 0.03, h: 0.03 },
       { x: 0.30, y: 0.33, w: 0.24, h: 0.05 },
@@ -222,7 +239,7 @@ export class CanvasRenderer {
     )
 
     this.drawIconWithTextBox(
-      '/icon_discord.png',
+      discordIcon.src,
       discordId ?? "",
       { x: 0.2605, y: 0.395, w: 0.029, h: 0.03 },
       { x: 0.30, y: 0.39, w: 0.24, h: 0.05 },
@@ -967,7 +984,7 @@ export class CanvasRenderer {
     const colors = ['blue', 'green', 'yellow', 'red'] as const
     colors.forEach((color, i) => {
       const y = startY + rowHeight * i
-      const iconPath = `/icon_status_${color}.png`
+      const iconPath = statusIcons[color]
       const text = values[color]
   
       this.drawIconWithTextBox(

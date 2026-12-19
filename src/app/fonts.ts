@@ -29,18 +29,21 @@ export const ZenMaru = Zen_Maru_Gothic({
 
 export const Uzura = localFont({
   src: '../../public/fonts/uzura.woff2',
+  preload: false,
   display: 'swap',
   variable: '--font-uzura',
 })
 
 export const Kawaii = localFont({
   src: '../../public/fonts/KTEGAKI.woff2',
+  preload: false,
   display: 'swap',
   variable: '--font-kawaii',
 })
 
 export const MaruMinya = localFont({
   src: '../../public/fonts/x12y12pxMaruMinyaM.woff2',
+  preload: false,
   display: 'swap',
   variable: '--font-maruminya',
 })

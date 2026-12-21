@@ -264,8 +264,6 @@ describe('divider variant 仕様', () => {
     )
     // divider の inner div（background が設定されているもの）を探す
     // hexToRgba でカラーが変換されるため background style で探す
-    const hInner = Array.from(c1.querySelectorAll<HTMLElement>('div')).find(el => el.style.background && el.style.width !== '100%')
-    const vInner = Array.from(c2.querySelectorAll<HTMLElement>('div')).find(el => el.style.background && el.style.height === '100%' && el.style.width !== '100%')
     // horizontal: width=100%、vertical: height=100%
     const hFull = Array.from(c1.querySelectorAll<HTMLElement>('div')).find(el => el.style.width === '100%' && el.style.height && el.style.height !== '100%')
     const vFull = Array.from(c2.querySelectorAll<HTMLElement>('div')).find(el => el.style.height === '100%' && el.style.width && el.style.width !== '100%')
@@ -325,8 +323,8 @@ describe('markGrid variant 仕様', () => {
 // ─── qrCode ───────────────────────────────────────────────────────────────────
 
 describe('qrCode variant 仕様', () => {
-  const VALUE = { url: 'https://example.com', label: 'QR' }
-  const BLOCK_CONFIG = { showLabel: false }
+  const VALUE = { customUrl: 'https://example.com' }
+  const BLOCK_CONFIG = { urlType: 'custom', showLabel: false }
 
   it('default: background は #ffffff（白背景）', () => {
     const { container } = render(
@@ -462,7 +460,7 @@ describe('gender variant 仕様', () => {
 // ─── age ──────────────────────────────────────────────────────────────────────
 
 describe('age variant 仕様', () => {
-  const VALUE = { searchTag: '18+', display: '18+' }
+  const VALUE = { searchTag: '18+' as const, display: '18+' }
 
   it('default: テキストが直接表示される', () => {
     const { container } = render(

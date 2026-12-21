@@ -48,14 +48,14 @@ describe('flex stretch 互換性: ルート div が height: 100% を持たない
 
   it('age / default: ルート div に height: 100% が設定されていない', () => {
     const { container } = render(
-      ageComponent.CardItem!({ value: { searchTag: '20代', display: '20代' }, ctx: CTX, variant: 'default' })
+      ageComponent.CardItem!({ value: { searchTag: '18+', display: '18+' }, ctx: CTX, variant: 'default' })
     )
     expect(getRootStyle(container).height).not.toBe('100%')
   })
 
   it('age / badge: ルート div に height: 100% が設定されていない', () => {
     const { container } = render(
-      ageComponent.CardItem!({ value: { searchTag: '20代', display: '20代' }, ctx: CTX, variant: 'badge' })
+      ageComponent.CardItem!({ value: { searchTag: '18+', display: '18+' }, ctx: CTX, variant: 'badge' })
     )
     expect(getRootStyle(container).height).not.toBe('100%')
   })
@@ -63,7 +63,7 @@ describe('flex stretch 互換性: ルート div が height: 100% を持たない
   it('colorStatus / default: ルート div に height: 100% が設定されていない', () => {
     const { container } = render(
       colorStatusComponent.CardItem!({
-        value: { blue: true, green: false, yellow: false, red: false },
+        value: { blue: 'OK', green: '', yellow: '', red: '' },
         ctx: CTX,
         variant: 'default',
         blockConfig: { fields: [{ key: 'blue', color: '#60a5fa', label: '青' }] },
@@ -72,14 +72,12 @@ describe('flex stretch 互換性: ルート div が height: 100% を持たない
     expect(getRootStyle(container).height).not.toBe('100%')
   })
 
-  it('select / default (labelInset): ルート div に height: 100% が設定されていない', () => {
-    const label = { text: 'トラスト', dir: 'row' as const }
+  it('select / default: ルート div に height: 100% が設定されていない', () => {
     const { container } = render(
       selectComponent.CardItem!({
         value: 'user',
         ctx: CTX,
         variant: 'default',
-        label,
         blockConfig: { options: [{ value: 'user', label: 'User' }] },
       })
     )
@@ -89,7 +87,7 @@ describe('flex stretch 互換性: ルート div が height: 100% を持たない
   it('snsWithFriendPolicy / default: ルート div に height: 100% が設定されていない', () => {
     const { container } = render(
       snsWithFriendPolicyComponent.CardItem!({
-        value: { frPolicyAnyone: true },
+        value: { id: 'test', friendPolicy: 'frPolicyAnyone' },
         ctx: CTX,
         variant: 'default',
         blockConfig: {
@@ -104,7 +102,7 @@ describe('flex stretch 互換性: ルート div が height: 100% を持たない
   it('simpleSns / glass: ルート div に height: 100% が設定されていない', () => {
     const { container } = render(
       simpleSnsComponent.CardItem!({
-        value: { handle: '@test' },
+        value: '@test',
         ctx: CTX,
         variant: 'glass',
         blockConfig: { platform: 'x' },

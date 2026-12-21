@@ -6,7 +6,7 @@ import type { TemplateDefinition } from '@/blocks/types'
 
 /** テキストを含むブロックを持つテンプレート定義を組み立てるヘルパー */
 function makeBlockDefinition(blockProps: Partial<{
-  label: string; labelColor: string; labelInset: boolean; subLabel: string
+  label: string; labelColor: string; labelInset: boolean; subLabel: string; labelIcon: string
 }>): TemplateDefinition {
   return {
     id: 'test',
@@ -22,9 +22,11 @@ function makeBlockDefinition(blockProps: Partial<{
         type: 'block',
         componentKey: 'text',
         dataKey: 'name',
+        variant: 'simple',
         ...blockProps,
       },
     },
+    web: DEFAULT_WEB,
   }
 }
 

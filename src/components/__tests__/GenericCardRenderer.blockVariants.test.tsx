@@ -19,6 +19,7 @@ function makeDefinition(overrides: Partial<TemplateDefinition> = {}): TemplateDe
         type: 'block',
         componentKey: 'profileImage',
         dataKey: 'profileImage',
+        variant: 'simple',
       },
     },
     web: {
@@ -29,6 +30,7 @@ function makeDefinition(overrides: Partial<TemplateDefinition> = {}): TemplateDe
         type: 'block',
         componentKey: 'profileImage',
         dataKey: 'profileImage',
+        variant: 'simple',
       },
     },
     ...overrides,

@@ -6,10 +6,6 @@ import { NextRequest } from 'next/server'
 
 const mockInsert = vi.fn()
 const mockUpdate = vi.fn()
-const mockSelect = vi.fn()
-const mockEq    = vi.fn()
-const mockSingle = vi.fn()
-const mockCount  = vi.fn()
 
 function makeChain() {
   const chain: Record<string, ReturnType<typeof vi.fn>> = {}
@@ -18,6 +14,7 @@ function makeChain() {
   chain.update   = mockUpdate
   chain.eq       = vi.fn().mockReturnValue(chain)
   chain.single   = vi.fn().mockResolvedValue({ data: { id: 'card-1' }, error: null })
+  chain.maybeSingle = vi.fn().mockResolvedValue({ data: { id: 'card-1' }, error: null })
   return chain
 }
 
@@ -30,6 +27,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 
 beforeEach(() => {
+  vi.clearAllMocks()
   mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1' } } })
   mockInsert.mockReturnValue({
     select: vi.fn().mockReturnValue({
@@ -131,7 +129,8 @@ describe('PATCH /api/cards/[cardId] — background を card_data から分離', 
       }),
     })
 
-    await PATCH(req, { params: Promise.resolve({ cardId: 'card-1' }) })
+    const response = await PATCH(req, { params: Promise.resolve({ cardId: 'card-1' }) })
+    expect(response.status).toBe(200)
 
     expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({
       background: bg,

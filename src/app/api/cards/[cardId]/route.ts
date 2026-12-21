@@ -26,6 +26,17 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'not_authenticated' }, { status: 401 })
 
+  // 管理者クライアントで Storage を操作する前にカードの所有権を確認する。
+  const { data: ownedCard, error: ownershipError } = await supabase
+    .from('cards')
+    .select('id')
+    .eq('id', cardId)
+    .eq('user_id', user.id)
+    .maybeSingle()
+
+  if (ownershipError) return NextResponse.json({ error: 'card_lookup_failed' }, { status: 500 })
+  if (!ownedCard) return NextResponse.json({ error: 'not_found' }, { status: 404 })
+
   const body = await request.json()
   const { cardData, background, imageBase64, title, visibility, ogp_version } = body
 
@@ -88,6 +99,17 @@ export async function DELETE(_: NextRequest, { params }: Params) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'not_authenticated' }, { status: 401 })
+
+  // 管理者クライアントで Storage を操作する前にカードの所有権を確認する。
+  const { data: ownedCard, error: ownershipError } = await supabase
+    .from('cards')
+    .select('id')
+    .eq('id', cardId)
+    .eq('user_id', user.id)
+    .maybeSingle()
+
+  if (ownershipError) return NextResponse.json({ error: 'card_lookup_failed' }, { status: 500 })
+  if (!ownedCard) return NextResponse.json({ error: 'not_found' }, { status: 404 })
 
   const { error } = await supabase
     .from('cards')

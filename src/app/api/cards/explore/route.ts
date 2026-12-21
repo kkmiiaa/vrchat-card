@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 
 const PAGE_SIZE = 24
@@ -54,13 +54,15 @@ export async function GET(request: NextRequest) {
     }
 
     // カウントをインクリメント
-    await supabase
+    const { error: quotaError } = await createAdminClient()
       .from('users')
       .update({
         free_explore_count: count + 1,
         free_explore_reset_month: currentMonth,
       })
       .eq('id', user.id)
+
+    if (quotaError) return NextResponse.json({ error: 'quota_update_failed' }, { status: 500 })
 
     freeRemaining = Math.max(0, FREE_EXPLORE_LIMIT - (count + 1))
   }

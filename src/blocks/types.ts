@@ -328,6 +328,8 @@ export type LayoutNodeRef = {
   surface?: SurfaceVariant
   /** このレイアウト専用の label 上書き */
   label?: string
+  /** このレイアウト専用のラベル色上書き */
+  labelColor?: string
   /** このレイアウト専用の subLabel 上書き */
   subLabel?: string
   /** labelInset 上書き */

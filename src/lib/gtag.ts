@@ -1,9 +1,3 @@
-declare global {
-  interface Window {
-    gtag: (...args: any[]) => void // eslint-disable-line @typescript-eslint/no-explicit-any
-  }
-}
-
 function isTrackingEnabled(): boolean {
   if (typeof window === 'undefined') return false
   if (typeof window.gtag !== 'function') return false

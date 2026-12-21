@@ -1,7 +1,7 @@
 'use client'
 import type { ComponentDef, BlockConfigFormProps } from './types'
 import { SURFACE_STYLE } from './types'
-import { type MarkListItem, type MarkDefinition, DEFAULT_MARKS, defaultItems, getMarkStyle } from './markListShared'
+import { type MarkDefinition, DEFAULT_MARKS, defaultItems, getMarkStyle } from './markListShared'
 import { ColorPicker } from './colorPicker'
 
 export { DEFAULT_MARKS, defaultItems }

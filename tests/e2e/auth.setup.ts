@@ -1,6 +1,5 @@
-import { test as setup, expect } from '@playwright/test'
+import { test as setup } from '@playwright/test'
 import path from 'path'
-import fs from 'fs'
 
 const authFile = path.join(__dirname, '../.auth/user.json')
 

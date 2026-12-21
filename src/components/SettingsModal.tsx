@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import ProUpgradeModal from '@/components/ProUpgradeModal'
 import { createClient } from '@/lib/supabase/client'
 import { IoClose } from 'react-icons/io5'

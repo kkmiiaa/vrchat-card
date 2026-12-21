@@ -1,4 +1,3 @@
-import { FullConfig } from '@playwright/test'
 import * as fs from 'fs'
 import * as path from 'path'
 import { seedLocalData } from './seed-local'
@@ -120,7 +119,7 @@ async function ensurePublicCardByOtherUser(publicCardId: string) {
   console.log(`[global-setup] 非オーナー用公開カード作成: ${publicCardId}`)
 }
 
-export default async function globalSetup(_config: FullConfig) {
+export default async function globalSetup() {
   fs.mkdirSync(path.join(__dirname, '.auth'), { recursive: true })
 
   const email = process.env.TEST_USER_EMAIL

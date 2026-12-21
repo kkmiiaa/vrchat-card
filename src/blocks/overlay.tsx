@@ -34,7 +34,7 @@ const DEFAULT: OverlayValue = {
 
 export const OVERLAY_DEFAULT_V2: OverlayValue = DEFAULT
 
-function OverlayCard({ value, ctx }: ComponentCardProps<OverlayValue>) {
+function OverlayCard({ value }: ComponentCardProps<OverlayValue>) {
   const { variant, color = '#ffffff', opacity = 82, inset, borderRadius = 20, blur, borderColor } = value
 
   if (variant === 'none') return null
@@ -86,7 +86,6 @@ export const overlayComponent: ComponentDef<OverlayValue> = {
   CardItem: OverlayCard,
   FormItem({ value, onChange, t }) {
     const set = (patch: Partial<OverlayValue>) => onChange({ ...value, ...patch })
-    const inset = value.inset ?? DEFAULT.inset!
     return (
       <div className="flex flex-col gap-4">
         <h2 className="text-sm font-medium text-gray-500">{t.overlaySettings}</h2>

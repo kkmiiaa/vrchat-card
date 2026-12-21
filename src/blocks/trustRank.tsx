@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use client'
 import type { ComponentDef } from './types'
 
@@ -10,7 +9,7 @@ const RANKS = [
   { rank: 'Trusted User', color: '#a855f7' },
 ] as const
 
-export const trustRankBlock: ComponentDef<any> = {
+export const trustRankBlock: ComponentDef<string> = {
   key: 'trustRank',
   defaultValue: '',
   variants: ['simple'],  // default=カラーバッジ

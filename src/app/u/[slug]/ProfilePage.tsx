@@ -155,7 +155,7 @@ export default function ProfilePage({ profile, slug, userRowId, cards: initialCa
   // --- 表示状態 ---
   const [cards, setCards] = useState(initialCards)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-const [orientations, setOrientations] = useState<Record<string, 'card' | 'web'>>({})
+const [, setOrientations] = useState<Record<string, 'card' | 'web'>>({})
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
   const setOrientation = useCallback((id: string, o: 'card' | 'web') => {
@@ -530,7 +530,6 @@ const [orientations, setOrientations] = useState<Record<string, 'card' | 'web'>>
             {cards.length > 0 ? (
               <div className="grid gap-x-4 gap-y-8" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))' }}>
                 {cards.map((card, i) => {
-                  const isPortrait = orientations[card.id] === 'web'
                   const colSpan = 'col-span-1'
                   return (
                     <div key={card.id} className={`group ${colSpan} stagger-item`} style={{ animationDelay: `${Math.min(i * 80, 400)}ms` }}>

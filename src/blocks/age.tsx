@@ -51,7 +51,7 @@ export const ageComponent: ComponentDef<AgeValue> = {
       </div>
     )
   },
-  FormItem({ value, onChange, t }) {
+  FormItem({ value, onChange }) {
     const activeButton = BUTTONS.find(b =>
       b.searchTag === value.searchTag && (b.label !== '自由入力' || !value.searchTag)
     ) ?? (value.searchTag === '' && value.display ? BUTTONS[3] : null)

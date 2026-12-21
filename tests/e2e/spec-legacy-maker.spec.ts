@@ -14,7 +14,7 @@
  *   G. ログイン訴求 UI
  *   H. ログイン済みユーザーの自動マイグレーション
  */
-import { test, expect, Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
 // ─── A. アクセス・リダイレクト ──────────────────────────────────────────────
 

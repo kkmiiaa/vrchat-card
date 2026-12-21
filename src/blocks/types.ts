@@ -289,6 +289,8 @@ export type LayoutNodeCol = {
  * variant / surface / label 系はプールで一度だけ定義し、レイアウト側では上書きしない。
  */
 export type BlockPoolEntry = {
+  /** プールで指定するコンテンツフォント倍率（ref 側で上書き可能） */
+  contentFontScale?: number
   componentKey: string
   dataKey: string
   variant?: BlockVariant

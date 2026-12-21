@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { trackEvent } from '@/lib/gtag'
@@ -38,7 +39,7 @@ export default function UpgradeContent({ onClose }: Props) {
     <div className="max-w-md w-full">
       {!onClose && (
         <div className="text-center mb-8">
-          <a href="/" className="text-2xl font-black tracking-tight text-[#00AADB]">vaacard</a>
+          <Link href="/" className="text-2xl font-black tracking-tight text-[#00AADB]">vaacard</Link>
           <h1 className="mt-4 text-2xl font-bold text-gray-900">Proプランにアップグレード</h1>
           <p className="mt-2 text-gray-500 text-sm">もっと自由に、あなたらしいカードを。</p>
         </div>
@@ -47,7 +48,7 @@ export default function UpgradeContent({ onClose }: Props) {
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         {onClose && (
           <div className="text-center pt-6 px-6">
-            <a href="/" className="text-2xl font-black tracking-tight text-[#00AADB]">vaacard</a>
+            <Link href="/" className="text-2xl font-black tracking-tight text-[#00AADB]">vaacard</Link>
             <p className="mt-3 text-2xl font-bold text-gray-900">Proプランにアップグレード</p>
             <p className="mt-1 text-gray-500 text-sm">もっと自由に、あなたらしいカードを。</p>
           </div>

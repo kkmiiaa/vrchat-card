@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use client'
 import type { ComponentDef } from './types'
 import { translations } from '@/utils/translations'
@@ -22,7 +21,7 @@ function markStyle(mark: string): { bg: string; border: string; text: string } {
   return { bg: '#f9fafb', border: '#e5e7eb', text: '#9ca3af' }
 }
 
-export const interactionsBlock: ComponentDef<any> = {
+export const interactionsBlock: ComponentDef<InteractionItem[]> = {
   key: 'interactions',
   defaultValue: defaultItems(),
   variants: ['simple', 'grid'],  // default=横長タグ(マーク|ラベル), grid=グリッド(ラベル上/マーク下)

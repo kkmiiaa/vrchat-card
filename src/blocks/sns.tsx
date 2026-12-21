@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use client'
 import type { ComponentDef, SnsValue } from './types'
 
@@ -8,7 +7,7 @@ const SNS_ICONS: Record<string, string> = {
   DC:  '/icon_discord.png',
 }
 
-export const snsBlock: ComponentDef<any> = {
+export const snsBlock: ComponentDef<SnsValue> = {
   key: 'sns',
   defaultValue: { vrchatId: '', twitterId: '', discordId: '' },
   variants: ['simple', 'icon'],  // default=テキストラベル+ID, icon=プラットフォームアイコン+ID

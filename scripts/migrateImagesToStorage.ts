@@ -18,10 +18,6 @@ import ws from 'ws'
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const SERVICE_KEY  = process.env.SUPABASE_SERVICE_ROLE_KEY!
 const BUCKET       = 'card-images'
-const WEBP_QUALITY = 0.85
-const MAX_WIDTH    = 800
-const JPEG_MAX_DIM = 1200
-const JPEG_QUALITY = 0.80
 
 if (!SUPABASE_URL || !SERVICE_KEY) {
   console.error('NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY が未設定です')

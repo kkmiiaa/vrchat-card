@@ -357,20 +357,6 @@ export default function CardViewClient({ cardId, templateId, isOwner, likeCount:
   const twitterId = sns?.twitterId?.trim().replace(/^@/, '')
   const discordId = sns?.discordId?.trim()
 
-  function hasEmptyFields(): boolean {
-    if (!cardData) return false
-    for (const [k, v] of Object.entries(cardData)) {
-      if (k === 'font') continue
-      if (typeof v === 'string' && v.trim() === '') return true
-      if (v && typeof v === 'object' && !Array.isArray(v)) {
-        for (const v2 of Object.values(v as object)) {
-          if (typeof v2 === 'string' && v2.trim() === '') return true
-        }
-      }
-    }
-    return false
-  }
-
   // OGP画像をStorageに保存してogp_versionをインクリメント
   // 成功時は新しいversionを返す、失敗時はnullを返す
   async function doPublish(): Promise<number | null> {
@@ -390,20 +376,6 @@ export default function CardViewClient({ cardId, templateId, isOwner, likeCount:
     } catch {
       return null
     }
-  }
-
-  // 「マイページに保存」ボタン
-  async function handlePublish() {
-    if (hasEmptyFields()) {
-      setPublishState('confirming')
-      return
-    }
-    setPublishState('saving')
-    const newVersion = await doPublish()
-    if (newVersion !== null) {
-      trackEvent('card_saved', { card_id: cardId, template_id: templateId })
-    }
-    setPublishState(newVersion !== null ? 'done' : null)
   }
 
   // 「Xで共有」ボタン

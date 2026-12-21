@@ -1,7 +1,6 @@
 'use client'
 import type { ComponentDef, BlockConfigFormProps } from './types'
 import { ColorPicker } from './colorPicker'
-import { renderIcon } from './iconRegistry'
 
 type GaugeConfig = {
   barColor?: string

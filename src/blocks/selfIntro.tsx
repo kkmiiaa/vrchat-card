@@ -1,8 +1,7 @@
-// @ts-nocheck
 'use client'
 import type { ComponentDef } from './types'
 
-export const selfIntroBlock: ComponentDef<any> = {
+export const selfIntroBlock: ComponentDef<string> = {
   key: 'selfIntro',
   defaultValue: '',
   variants: ['simple'],

@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use client'
 import type { ComponentDef } from './types'
 import { TbBadgeVr, TbDeviceDesktop, TbDeviceGamepad2 } from 'react-icons/tb'
@@ -12,7 +11,7 @@ const ICONS: Record<string, React.ComponentType<{ style?: React.CSSProperties }>
   Desktop: TbDeviceDesktop,
 }
 
-export const playEnvBlock: ComponentDef<any> = {
+export const playEnvBlock: ComponentDef<string[]> = {
   key: 'playEnv',
   defaultValue: [],
   variants: ['simple', 'slash', 'icon'],  // default=バッジ, slash=スラッシュ区切り, icon=アイコン付きバッジ

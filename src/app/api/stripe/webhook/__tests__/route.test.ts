@@ -12,8 +12,6 @@ vi.mock('@/lib/stripe', () => ({
 }))
 
 // Supabase service client モック
-const mockUpdate = vi.fn()
-const mockEq = vi.fn()
 const mockFrom = vi.fn()
 
 vi.mock('@supabase/supabase-js', () => ({

@@ -10,8 +10,6 @@ import { describe, it, expect } from 'vitest'
 import {
   AgeValueSchema,
   ActivityValueSchema,
-  GalleryValueSchema,
-  BackgroundValueSchema,
   OverlayValueSchema,
   GenderValueSchema,
   LanguageValueSchema,
@@ -23,9 +21,7 @@ import {
   LinkItemValueSchema,
   QrCodeValueSchema,
   BadgeValueSchema,
-  BadgeItemSchema,
   ColorLabeledListValueSchema,
-  MarkDefinitionSchema,
   BlockValuesSchema,
 } from '../schemas'
 

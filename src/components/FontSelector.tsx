@@ -24,7 +24,7 @@ export default function FontSelector({
 }: {
   fontKey: FontKey
   setFontKey: (val: FontKey) => void
-  t: any
+  t: { uzuraFont: string; kawaiiFont: string; maruminyaFont: string; fontSettings: string }
 }) {
   const fontOptions: { key: FontKey; label: string; fontFamily: string }[] = [
     { key: 'rounded',   label: 'Rounded M+',      fontFamily: RoundedMplus.style.fontFamily },

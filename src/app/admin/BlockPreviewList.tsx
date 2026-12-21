@@ -251,7 +251,7 @@ function SearchAgeInput({ onQueryChange }: SearchInputProps) {
   )
 }
 
-function SearchNoSupportInput({ onQueryChange: _ }: SearchInputProps) {
+function SearchNoSupportInput() {
   return <span className="text-xs text-gray-300 italic">検索対象外</span>
 }
 

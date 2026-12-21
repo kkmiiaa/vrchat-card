@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import AdminNav from './AdminNav'
@@ -20,7 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="h-screen bg-gray-50 flex flex-col">
       <header className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-gray-200 px-6 h-12 flex items-center gap-4 flex-shrink-0">
-        <a href="/" className="text-[#00AADB] font-black text-lg">vaacard</a>
+        <Link href="/" className="text-[#00AADB] font-black text-lg">vaacard</Link>
         <span className="text-gray-300">/</span>
         <span className="text-sm font-semibold text-gray-600">Admin</span>
         <AdminNav />

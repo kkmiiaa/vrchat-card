@@ -1,5 +1,5 @@
 'use client'
-import type { ComponentDef, ComponentCardProps, ComponentFormProps } from './types'
+import type { ComponentDef, ComponentCardProps } from './types'
 import { SURFACE_STYLE } from './types'
 
 type ProfileImageValue = {

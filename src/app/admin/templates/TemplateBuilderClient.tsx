@@ -132,7 +132,7 @@ export default function TemplateBuilderClient({ savedLayouts: initialLayouts, co
   }
 
   const [deleteError, setDeleteError] = useState('')
-  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [, setDeletingId] = useState<string | null>(null)
 
   const handleDelete = async (id: string, label: string) => {
     if (!confirm(`「${label}」を削除しますか？この操作は元に戻せません。`)) return

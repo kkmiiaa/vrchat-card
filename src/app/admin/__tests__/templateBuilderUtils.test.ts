@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import type { LayoutNode, TemplateDefinition, FormSection } from '@/blocks/types'
+import type { LayoutNode, FormSection } from '@/blocks/types'
 import type { TemplateLayoutRow } from '@/lib/templateLayout'
 import {
   collectBlockEntries,
@@ -24,17 +24,6 @@ const makeRow = (...children: LayoutNode[]): LayoutNode => ({
 const makeCol = (...children: LayoutNode[]): LayoutNode => ({
   type: 'col', children,
 } as LayoutNode)
-
-const makeDefinition = (overrides: Partial<TemplateDefinition> = {}): TemplateDefinition => ({
-  id: 'test',
-  label: 'テスト',
-  theme: { accent: '#000', text: '#000', subText: '#999', bg: '#fff' },
-  fontFamily: 'sans-serif',
-  backgroundKey: 'background',
-  card: { layout: makeRow(), cardWidth: 800, cardHeight: 450 } as never,
-  web:  { layout: makeRow(), cardWidth: 450, cardHeight: 700 } as never,
-  ...overrides,
-})
 
 const makeSavedLayout = (overrides: Partial<TemplateLayoutRow> = {}): TemplateLayoutRow => ({
   id: 'test',

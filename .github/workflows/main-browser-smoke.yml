@@ -1,0 +1,58 @@
+name: Main browser smoke
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: main-browser-smoke-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: fake-test-key-no-production-access
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install app dependencies
+        run: npm ci
+      - name: Install test-only browser dependency
+        run: |
+          npm install --prefix "$RUNNER_TEMP/vrchat-browser" --no-save --ignore-scripts playwright@1.60.0
+          "$RUNNER_TEMP/vrchat-browser/node_modules/.bin/playwright" install --with-deps chromium
+          cp tests/smoke/main-browser.mjs "$RUNNER_TEMP/vrchat-browser/main-browser.mjs"
+      - name: Build with isolated test configuration
+        run: npm run build
+      - name: Run browser smoke
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/vrchat-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 2 http://127.0.0.1:3000/card/vrchat >/dev/null; then break; fi
+            sleep 1
+          done
+          if ! curl -fsS --max-time 5 http://127.0.0.1:3000/card/vrchat >/dev/null; then cat /tmp/vrchat-server.log; exit 1; fi
+          node "$RUNNER_TEMP/vrchat-browser/main-browser.mjs"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-smoke-failure
+          path: |
+            /tmp/vrchat-smoke-*.png
+            /tmp/vrchat-server.log
+          if-no-files-found: ignore
+          retention-days: 3

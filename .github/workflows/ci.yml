@@ -69,3 +69,6 @@ jobs:
           run_sql tests/db/security-p0-baseline.sql
           run_sql docs/security-p0-hotfix.sql
           run_sql tests/db/security-p0-regression.sql
+          run_sql tests/db/card-media-fixture.sql
+          run_sql docs/card-media-review.sql
+          run_sql tests/db/card-media-regression.sql

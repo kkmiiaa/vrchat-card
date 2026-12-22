@@ -113,7 +113,7 @@ function timeBarSegments(start: string, end: string): { left: string; width: str
   ]
 }
 
-const getMicColor = (_rate: number) => '#60a5fa'
+const getMicColor = () => '#60a5fa'
 
 const sectionLabel: React.CSSProperties = {
   fontSize: 9,
@@ -121,12 +121,6 @@ const sectionLabel: React.CSSProperties = {
   letterSpacing: '0.08em',
   color: 'rgba(0,0,0,0.35)',
   textTransform: 'uppercase',
-}
-
-const glass = {
-  background: 'rgba(255,255,255,0.55)',
-  border: '1px solid rgba(255,255,255,0.75)',
-  boxShadow: '0 8px 32px rgba(0,0,0,0.15)',
 }
 
 const CardV2 = forwardRef<HTMLDivElement, Props>(function CardV2(props, ref) {
@@ -183,12 +177,6 @@ const CardV2 = forwardRef<HTMLDivElement, Props>(function CardV2(props, ref) {
     if (src === '/icon_x.png') return `https://x.com/${value.replace(/^@/, '')}`
     return null
   }
-
-  const profileItems = [
-    { label: '性別', value: gender },
-    { label: '言語', value: languageArr.join(' / ') },
-    { label: '環境', value: (playEnv ?? []).join(' / ') },
-  ].filter(item => item.value) as { label: string; value: string }[]
 
   const snsItems = [
     { src: '/icon_vrchat.png',  value: vrchatId  || '' },
@@ -380,9 +368,9 @@ const CardV2 = forwardRef<HTMLDivElement, Props>(function CardV2(props, ref) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.55)', border: '1px solid rgba(255,255,255,0.85)', borderRadius: 8, padding: '7px 12px' }}>
                     <FiMic size={12} color="rgba(0,0,0,0.4)" style={{ flexShrink: 0 }} />
                     <div style={{ flex: 1, height: 5, borderRadius: 99, background: 'rgba(0,0,0,0.08)', overflow: 'hidden' }}>
-                      <div style={{ height: '100%', width: `${micOnRate ?? 0}%`, borderRadius: 99, background: getMicColor(micOnRate ?? 0) }} />
+                      <div style={{ height: '100%', width: `${micOnRate ?? 0}%`, borderRadius: 99, background: getMicColor() }} />
                     </div>
-                    <span style={{ fontSize: pFs.sectionSmall, color: micOnRate ? getMicColor(micOnRate) : 'rgba(0,0,0,0.3)', fontWeight: 700, flexShrink: 0 }}>{micOnRate ? `${micOnRate}%` : '—'}</span>
+                    <span style={{ fontSize: pFs.sectionSmall, color: micOnRate ? getMicColor() : 'rgba(0,0,0,0.3)', fontWeight: 700, flexShrink: 0 }}>{micOnRate ? `${micOnRate}%` : '—'}</span>
                   </div>
                 </div>
               </div>
@@ -691,9 +679,9 @@ const CardV2 = forwardRef<HTMLDivElement, Props>(function CardV2(props, ref) {
               <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(255,255,255,0.55)', border: '1px solid rgba(255,255,255,0.85)', borderRadius: 6, padding: '2px 8px' }}>
                 <FiMic size={10} color="rgba(0,0,0,0.4)" style={{ flexShrink: 0 }} />
                 <div style={{ width: 120, height: 4, borderRadius: 99, background: 'rgba(0,0,0,0.08)', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${micOnRate ?? 0}%`, borderRadius: 99, background: getMicColor(micOnRate ?? 0) }} />
+                  <div style={{ height: '100%', width: `${micOnRate ?? 0}%`, borderRadius: 99, background: getMicColor() }} />
                 </div>
-                <span style={{ fontSize: 8, color: micOnRate ? getMicColor(micOnRate) : 'rgba(0,0,0,0.3)', fontWeight: 700, flexShrink: 0 }}>{micOnRate ? `${micOnRate}%` : '—'}</span>
+                <span style={{ fontSize: 8, color: micOnRate ? getMicColor() : 'rgba(0,0,0,0.3)', fontWeight: 700, flexShrink: 0 }}>{micOnRate ? `${micOnRate}%` : '—'}</span>
               </div>
             </div>
           </div>

@@ -1,8 +1,7 @@
-// @ts-nocheck
 'use client'
 import type { ComponentDef } from './types'
 
-export const micOnRateBlock: ComponentDef<any> = {
+export const micOnRateBlock: ComponentDef<number> = {
   key: 'micOnRate',
   defaultValue: 0,
   variants: ['simple', 'gradient'],  // default=単色バー, gradient=グラデーションバー

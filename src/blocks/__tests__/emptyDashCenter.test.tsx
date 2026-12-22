@@ -138,7 +138,7 @@ describe('空値の「-」中央配置', () => {
   it('markList: 空のとき「-」のラッパーが中央配置', () => {
     const { container } = render(
       markListComponent.CardItem!({
-        value: { preset: [], custom: [] },
+        value: { marks: {}, custom: [] },
         ctx: CTX,
         blockConfig: { items: [] },
       })

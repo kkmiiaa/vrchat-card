@@ -48,6 +48,7 @@ function makeBlock(props: {
         type: 'block',
         componentKey: 'text',
         dataKey: 'name',
+        variant: 'simple',
         ...props,
       },
     },
@@ -393,7 +394,6 @@ describe('GenericCardRenderer – surface 後方互換エイリアス', () => {
 
   it("surface='default'（旧値）は 'contained' と同じ background を描画する", () => {
     const { container } = render(
-      // @ts-expect-error 'default' は後方互換エイリアス
       <GenericCardRenderer definition={makeBlock({ surface: 'default' })} values={VALUES} transparentBackground />
     )
     expect(findElemWithBg(container, 'rgba(255,255,255,0.85)')).not.toBeNull()

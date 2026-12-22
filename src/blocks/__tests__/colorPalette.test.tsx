@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render } from '@testing-library/react'
 import { colorPaletteComponent } from '../colorPalette'
 import { DEFAULT_CARD_RENDER_CONTEXT } from '../types'
 

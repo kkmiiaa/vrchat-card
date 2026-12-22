@@ -1,4 +1,3 @@
-// @ts-nocheck
 'use client'
 import type { ComponentDef, StatusValue } from './types'
 
@@ -9,7 +8,7 @@ const STATUS_COLORS: Record<keyof StatusValue, string> = {
   red: '#f87171',
 }
 
-export const statusBlock: ComponentDef<any> = {
+export const statusBlock: ComponentDef<StatusValue> = {
   key: 'status',
   defaultValue: { blue: '', green: '', yellow: '', red: '' },
   variants: ['simple'],  // default=カラードット+テキスト

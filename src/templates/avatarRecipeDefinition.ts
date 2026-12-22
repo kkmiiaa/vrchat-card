@@ -1,4 +1,3 @@
-// @ts-nocheck
 import type { TemplateDefinition } from '@/blocks/types'
 import {
   CARD_LANDSCAPE_WIDTH as W,

@@ -58,7 +58,6 @@ test.describe('V1 カード — 保存と再読み込み', () => {
     cardId = await createCard(page, 'Simple');
 
     // グラデーション背景を選択（最初のグラデーションボタン）
-    const gradientBtns = page.locator('button').filter({ hasText: '' }).nth(0);
     const gradientSection = page.getByText('グラデーション背景');
     await expect(gradientSection).toBeVisible();
 

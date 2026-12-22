@@ -5,7 +5,7 @@ export default function BalloonToggle({
 }: {
   showBalloon: boolean;
   setShowBalloon: (val: boolean) => void;
-  t: any;
+  t: { showSpeechBubble: string };
 }) {
   return (
     <label className="flex items-center justify-between cursor-pointer">

@@ -63,7 +63,7 @@ describe('rating', () => {
   })
 
   it('CardItem: 4つ分が選択状態で描画される', () => {
-    const { container } = render(
+    render(
       ratingComponent.CardItem!({
         value: 4,
         ctx: DEFAULT_CARD_RENDER_CONTEXT,

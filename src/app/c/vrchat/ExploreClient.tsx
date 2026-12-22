@@ -137,7 +137,7 @@ export default function ExploreClient({ initialCards, isPro, isLoggedIn, communi
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
   const [cards, setCards] = useState<Card[]>(initialCards)
   const [filters, setFilters] = useState<Filters>({ q: '', gender: '', lang: '', age: '' })
-  const [cursor, setCursor] = useState<string | null>(null)
+  const [, setCursor] = useState<string | null>(null)
   const [hasMore, setHasMore] = useState(isPro && initialCards.length === 24)
   const [isPending, startTransition] = useTransition()
   const [freeRemaining, setFreeRemaining] = useState(initialFreeRemaining)
@@ -204,14 +204,14 @@ export default function ExploreClient({ initialCards, isPro, isLoggedIn, communi
       {/* ヘッダー */}
       <header className="fixed top-0 left-0 right-0 z-30 bg-white/80 backdrop-blur-md shadow-sm h-12 sm:h-14 px-4 border-b border-gray-100 flex justify-between items-center">
         <div className="flex items-center gap-2">
-          <a href="/" className="text-xl font-black tracking-tight text-[#00AADB]">vaacard</a>
+          <Link href="/" className="text-xl font-black tracking-tight text-[#00AADB]">vaacard</Link>
           <span className="text-gray-300 text-sm">/</span>
           <span className="text-sm font-semibold text-gray-600">VRChat</span>
         </div>
         <div className="flex items-center gap-2">
-          <a href="/card/new" className="text-xs font-semibold text-white bg-gradient-to-r from-[#00AADB] to-[#00C9B8] px-4 py-1.5 rounded-full hover:opacity-90 transition-opacity">
+          <Link href="/card/new" className="text-xs font-semibold text-white bg-gradient-to-r from-[#00AADB] to-[#00C9B8] px-4 py-1.5 rounded-full hover:opacity-90 transition-opacity">
             カードを作る
-          </a>
+          </Link>
           <HeaderAuth />
         </div>
       </header>

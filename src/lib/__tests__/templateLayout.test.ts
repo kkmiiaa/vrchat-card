@@ -7,12 +7,6 @@ vi.mock('next/cache', () => ({
 }))
 
 // 'use server' ディレクティブを持つモジュールのため、依存をモックしてから import
-const mockSelect = vi.fn()
-const mockEq = vi.fn()
-const mockSingle = vi.fn()
-const mockOrder = vi.fn()
-const mockUpsert = vi.fn()
-const mockUpdate = vi.fn()
 
 function makeChain(terminal: () => unknown) {
   const chain: Record<string, unknown> = {}
@@ -34,7 +28,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createAdminClient: vi.fn(() => mockSupabase),
 }))
 
-const { fetchTemplateLayout, fetchTemplateLayouts, fetchCommunities, saveCommunity, updateCommunitySortOrders, linkTemplateToCommunity, saveTemplateLayout } = await import('../templateLayout')
+const { fetchTemplateLayout, fetchTemplateLayouts, fetchCommunities, saveCommunity, saveTemplateLayout } = await import('../templateLayout')
 
 // ─── fetchTemplateLayout ──────────────────────────────────────────────────────
 

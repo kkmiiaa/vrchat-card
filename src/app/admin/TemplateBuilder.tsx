@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
-import type { TemplateDefinition, BlockValues, LayoutNode, Block, LayoutNodeRow, LayoutNodeCol, LayoutNodeRef, TemplateGridDef, FormSection, FormNode, FormNodeBlock, FormNodeFont, SurfaceVariant } from '@/blocks/types'
+import type { TemplateDefinition, BlockValues, LayoutNode, Block, LayoutNodeRow, LayoutNodeCol, LayoutNodeRef, FormSection, FormNode, FormNodeBlock, SurfaceVariant } from '@/blocks/types'
 import { DEFAULT_CARD_RENDER_CONTEXT } from '@/blocks/types'
 import { saveTemplateLayout, saveSampleCardData } from '@/lib/templateLayout'
 import { compressSampleData } from '@/lib/compressSampleData'
@@ -613,7 +613,8 @@ export default function TemplateBuilder({ savedLayouts, communities = [], onLabe
     const key = path.join('-')
     setCollapsedPaths(prev => {
       const next = new Set(prev)
-      next.has(key) ? next.delete(key) : next.add(key)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
       return next
     })
   }
@@ -1208,7 +1209,7 @@ export default function TemplateBuilder({ savedLayouts, communities = [], onLabe
                     ))}
                     {node.variant !== undefined && (
                       <button
-                        onClick={() => handleUpdate(path, n => { const { variant: _, ...rest } = n as LayoutNodeRef; return rest as LayoutNode })}
+                        onClick={() => handleUpdate(path, n => { const rest = { ...n } as LayoutNodeRef; delete rest.variant; return rest })}
                         className="px-2 py-1 text-xs border rounded border-red-200 text-red-400 hover:bg-red-50 bg-white"
                       >クリア</button>
                     )}
@@ -1229,7 +1230,7 @@ export default function TemplateBuilder({ savedLayouts, communities = [], onLabe
                     ))}
                     {node.surface !== undefined && (
                       <button
-                        onClick={() => handleUpdate(path, n => { const { surface: _, ...rest } = n as LayoutNodeRef; return rest as LayoutNode })}
+                        onClick={() => handleUpdate(path, n => { const rest = { ...n } as LayoutNodeRef; delete rest.surface; return rest })}
                         className="px-2 py-1 text-xs border rounded border-red-200 text-red-400 hover:bg-red-50 bg-white"
                       >クリア</button>
                     )}
@@ -2092,7 +2093,7 @@ type FormBuilderProps = {
   setFormSections: (updater: FormSection[] | ((prev: FormSection[]) => FormSection[])) => void
 }
 
-function FormBuilder({ layout, allLayouts, backgroundKey, blockPool, localValues, localFontFamily, setLocalFontFamily, updateLocalValue, resetLocalValues, formSections, setFormSections }: FormBuilderProps) {
+function FormBuilder({ allLayouts, backgroundKey, blockPool, localValues, localFontFamily, setLocalFontFamily, updateLocalValue, resetLocalValues, formSections, setFormSections }: FormBuilderProps) {
   const allBlocks = allLayouts.flatMap(l => collectBlockEntries(l, undefined, undefined, blockPool)).filter((b, i, arr) => arr.findIndex(x => x.dataKey === b.dataKey) === i)
   const [editingItemIdx, setEditingItemIdx] = useState<{ sectionIdx: number; itemIdx: number } | null>(null)
 

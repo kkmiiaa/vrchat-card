@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeAll } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest'
 
-// uploadAdminBase64Image をモック（Storage へのアップロードを回避）
+// 署名付きURLの発行失敗をモック（Storage へのアップロードを回避）
 vi.mock('@/lib/adminImageUpload', () => ({
-  uploadAdminBase64Image: vi.fn().mockResolvedValue(null),
+  createSampleImageUploadUrl: vi.fn().mockResolvedValue(null),
+  getTemplateSamplePublicUrl: vi.fn().mockResolvedValue(null),
 }))
 
 import { compressSampleData } from '../compressSampleData'
@@ -12,9 +13,11 @@ beforeAll(() => {
   vi.stubGlobal('Image', class {
     onload: (() => void) | null = null
     onerror: (() => void) | null = null
-    set src(_: string) { setTimeout(() => this.onerror?.(), 0) }
+    set src(_value: string) { void _value; setTimeout(() => this.onerror?.(), 0) }
   })
 })
+
+afterAll(() => vi.unstubAllGlobals())
 
 describe('compressSampleData', () => {
   it('base64 を持たないフィールドはそのまま返す', async () => {
@@ -46,14 +49,16 @@ describe('compressSampleData', () => {
       const input = {
         gallery: {
           enabled: true,
-          images: ['https://example.com/1.png'],
+          images: [new File(['image'], '1.png'), null],
+          urls: ['https://example.com/1.png', null],
           base64: ['data:image/jpeg;base64,xyz', null],
         },
       }
       const result = await compressSampleData(input)
       const gallery = result.gallery as Record<string, unknown>
       expect(gallery.base64).toEqual([null, null])
-      expect(gallery.images).toEqual(['https://example.com/1.png'])
+      expect(gallery.images).toEqual([null, null])
+      expect(gallery.urls).toEqual(['https://example.com/1.png', null])
       expect(gallery.enabled).toBe(true)
     })
 

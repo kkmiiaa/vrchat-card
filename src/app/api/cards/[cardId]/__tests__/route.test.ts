@@ -2,10 +2,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 // Supabase server client モック（チェーンの末尾 eq は Promise を返す）
+const mockOwnership = vi.fn()
+
 function makeChain() {
+  const ownerQuery = {
+    eq: vi.fn(),
+    maybeSingle: mockOwnership,
+  }
+  ownerQuery.eq.mockReturnValue(ownerQuery)
   const chain: Record<string, ReturnType<typeof vi.fn>> = {}
   const terminalEq = vi.fn().mockResolvedValue({ error: null })
-  chain.select = vi.fn().mockReturnValue(chain)
+  chain.select = vi.fn((columns: string) => columns === 'id' ? ownerQuery : chain)
   chain.update = vi.fn().mockReturnValue(chain)
   chain.delete = vi.fn().mockReturnValue(chain)
   chain.single  = vi.fn().mockResolvedValue({ data: null, error: null })
@@ -67,6 +74,7 @@ function makeRequest(method: string, body?: unknown): NextRequest {
 beforeEach(() => {
   vi.clearAllMocks()
   mockServerChain = makeChain()
+  mockOwnership.mockResolvedValue({ data: { id: 'card1' }, error: null })
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'http://supabase.test'
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key'
 })
@@ -96,6 +104,24 @@ describe('PATCH /api/cards/[cardId]', () => {
     mockGetUser.mockResolvedValue({ data: { user: null } })
     const res = await PATCH(makeRequest('PATCH', { cardData: {} }), makeParams('card1'))
     expect(res.status).toBe(401)
+  })
+
+  it('自分のカードでなければ Storage に触れず 404 を返す', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } })
+    mockOwnership.mockResolvedValue({ data: null, error: null })
+    const res = await PATCH(makeRequest('PATCH', { imageBase64: 'data:image/png;base64,abc=' }), makeParams('other'))
+    expect(res.status).toBe(404)
+    expect(mockStorageUpload).not.toHaveBeenCalled()
+    expect(mockStorageRemove).not.toHaveBeenCalled()
+    expect(mockServerChain.update).not.toHaveBeenCalled()
+  })
+
+  it('所有権の確認に失敗した場合は Storage に触れず 500 を返す', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } })
+    mockOwnership.mockResolvedValue({ data: null, error: { message: 'db unavailable' } })
+    const res = await PATCH(makeRequest('PATCH', { imageBase64: 'data:image/png;base64,abc=' }), makeParams('card1'))
+    expect(res.status).toBe(500)
+    expect(mockStorageUpload).not.toHaveBeenCalled()
   })
 
   it('card_data を更新できる', async () => {
@@ -182,6 +208,15 @@ describe('DELETE /api/cards/[cardId]', () => {
     mockGetUser.mockResolvedValue({ data: { user: null } })
     const res = await DELETE(makeRequest('DELETE'), makeParams('card1'))
     expect(res.status).toBe(401)
+  })
+
+  it('自分のカードでなければ DB と Storage を操作せず 404 を返す', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'u1' } } })
+    mockOwnership.mockResolvedValue({ data: null, error: null })
+    const res = await DELETE(makeRequest('DELETE'), makeParams('other'))
+    expect(res.status).toBe(404)
+    expect(mockServerChain.delete).not.toHaveBeenCalled()
+    expect(mockStorageRemove).not.toHaveBeenCalled()
   })
 
   it('認証済みのとき DB からカードを削除する', async () => {

@@ -29,7 +29,7 @@ export const textComponent: ComponentDef<string> = {
         }}>{(value as string) || '-'}</p>
     )
   },
-  FormItem({ value, onChange, t, blockConfig }) {
+  FormItem({ value, onChange, blockConfig }) {
     const multiline = blockConfig?.multiline !== false
     const rows = typeof blockConfig?.rows === 'number' ? blockConfig.rows : 5
     const placeholder = typeof blockConfig?.placeholder === 'string' ? blockConfig.placeholder : undefined

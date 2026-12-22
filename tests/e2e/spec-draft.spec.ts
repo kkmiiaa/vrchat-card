@@ -48,7 +48,7 @@ test.describe('マイページ — 下書きバッジ', () => {
   test('image_url のない（下書き）カードに「下書き」バッジが表示される', async ({ page }) => {
     // カードを作成しただけで「マイページに保存」をしていない状態を確認
     // 作成直後のカードは image_url=null なのでバッジが出るはず
-    const cardId = await createCardAndGetId(page);
+    await createCardAndGetId(page);
 
     // マイページに移動
     await page.goto('/');

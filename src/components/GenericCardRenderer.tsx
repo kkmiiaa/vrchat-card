@@ -361,7 +361,6 @@ const GenericCardRenderer = forwardRef<HTMLDivElement, Props>(function GenericCa
   ref
 ) {
   const { cardWidth, cardHeight, autoHeight, grid, layout, defaultLabelFontScale, defaultContentFontScale, defaultPaddingScale } = definition[orientation]
-  const { cellSize, gap: gapUnit } = grid
   const { theme } = definition
   const resolvedFont = fontFamily ?? definition.fontFamily
   const isAutoHeight = autoHeight === true

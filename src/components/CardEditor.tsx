@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams, usePathname } from 'next/navigation'
 import Cropper from 'react-easy-crop'
@@ -44,21 +45,14 @@ type Props = {
   xShareWithoutSave?: boolean
 }
 
-export default function CardEditor({ template, cardId: initialCardId, initialValues, initialBackground, readOnly = false, formSections: propFormSections, ogpVersion: initialOgpVersion = 0, showImageMigrationHint = false, xShareWithoutSave = false }: Props) {
+export default function CardEditor({ template, cardId: initialCardId, initialValues, initialBackground, formSections: propFormSections, ogpVersion: initialOgpVersion = 0, showImageMigrationHint = false, xShareWithoutSave = false }: Props) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
   const debugMode = searchParams.get('debug') === 'true'
   const initialLang = searchParams.get('lang') === 'en' ? 'en' : 'ja'
-  const [systemLanguage, setSystemLanguageState] = useState<'ja' | 'en'>(initialLang)
+  const [systemLanguage] = useState<'ja' | 'en'>(initialLang)
   const t = translations[systemLanguage]
-
-  const setSystemLanguage = useCallback((lang: 'ja' | 'en') => {
-    setSystemLanguageState(lang)
-    const p = new URLSearchParams(searchParams.toString())
-    if (lang === 'en') p.set('lang', 'en'); else p.delete('lang')
-    window.history.replaceState(null, '', `${pathname}?${p.toString()}`)
-  }, [pathname, searchParams])
 
   // --- Block values ---
   const { values, updateValue, initialized } = useCardValues(template.blocks, initialValues, template.id)
@@ -83,7 +77,7 @@ export default function CardEditor({ template, cardId: initialCardId, initialVal
 
   // --- Profile image (special: cropper) ---
   const [profileImageFile, setProfileImageFile] = useState<File | null>(null)
-  const [profileImageBase64, setProfileImageBase64] = useState<string | null>(null)
+  const [, setProfileImageBase64] = useState<string | null>(null)
   const [showCropModal, setShowCropModal] = useState(false)
   const [uploadedImage, setUploadedImage] = useState<string | null>(null)
   const [crop, setCrop] = useState({ x: 0, y: 0 })
@@ -91,7 +85,7 @@ export default function CardEditor({ template, cardId: initialCardId, initialVal
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null)
 
   // --- Export ---
-  const { exportRef: cardExportRef, downloading, generatePng: getCardDataUrl, downloadPng: _downloadPng } = useCardExport()
+  const { exportRef: cardExportRef, generatePng: getCardDataUrl, downloadPng: _downloadPng } = useCardExport()
 
   const [showSaveNudge, setShowSaveNudge] = useState(false)
   const [xShareConfirming, setXShareConfirming] = useState(false)
@@ -125,7 +119,7 @@ export default function CardEditor({ template, cardId: initialCardId, initialVal
   const [draftStatus, setDraftStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
 
   // --- Visibility ---
-  const [visibility, setVisibility] = useState<'public' | 'limited' | 'private'>('private')
+  const [, setVisibility] = useState<'public' | 'limited' | 'private'>('private')
 
 
 
@@ -157,7 +151,8 @@ export default function CardEditor({ template, cardId: initialCardId, initialVal
     if (!isLoggedIn || !cardId || !initialized) return
     setDraftStatus('saving')
     const timer = setTimeout(async () => {
-      const { background: _bg, ...cardDataWithoutBg } = values as Record<string, unknown>
+      const cardDataWithoutBg = { ...values }
+      delete cardDataWithoutBg.background
       await updateCard({ cardId, cardData: cardDataWithoutBg, background })
       setDraftStatus('saved')
     }, 1500)
@@ -229,7 +224,6 @@ export default function CardEditor({ template, cardId: initialCardId, initialVal
 
   // helpers
   const bg = background
-  const gallery    = (values.gallery     as GalleryValue)    ?? { enabled: false, images: [null,null,null], base64: [null,null,null] }
   const fontKey    = (values.font        as FontKey)         ?? 'rounded'
   const fontFamily = fontMap[fontKey]?.style?.fontFamily ?? 'sans-serif'
 
@@ -402,18 +396,21 @@ export default function CardEditor({ template, cardId: initialCardId, initialVal
     // 旧メーカー（/card/vrchat）由来の localStorage データを新フォーマットに変換してから保存
     const migratedRaw = migrateLegacyCardData(template.id, values as Record<string, unknown>)
     // background は card_data から分離したカラムで管理するため除外
-    const { background: migratedBg, ...migratedValues } = migratedRaw as Record<string, unknown> & { background?: BackgroundValue }
+    const migratedValues = { ...migratedRaw }
+    delete migratedValues.background
     // localStorage に background があれば background state より優先（初期化が間に合わない場合の保険）
     // background は card_data 分離カラムで管理するため、migratedBg（values 由来）は使わず background state を使う
     // base64 は Storage アップロード前の一時データなので API 送信時には除外（413 防止）
-    const { base64: _bgBase64, imageFile: _bgFile, ...saveBackground } = background as BackgroundValue & { base64?: string; imageFile?: File }
+    const { base64: _bgBase64, ...saveBackground } = background as BackgroundValue & { base64?: string; imageFile?: File }
+    delete saveBackground.imageFile
 
     // gallery.base64 を API 送信前に除外（413 防止）、後で Storage にアップロードする
     const galleryRaw = migratedValues.gallery as (GalleryValue & { base64?: (string | null)[] }) | undefined
     const galleryBase64ToUpload: (string | null)[] | null =
       galleryRaw?.base64?.some(b => b != null) ? (galleryRaw.base64 ?? null) : null
     if (galleryRaw) {
-      const { base64: _gb, ...galleryWithoutBase64 } = galleryRaw
+      const galleryWithoutBase64: Partial<GalleryValue> = { ...galleryRaw }
+      delete galleryWithoutBase64.base64
       migratedValues.gallery = galleryWithoutBase64
     }
 
@@ -560,7 +557,7 @@ export default function CardEditor({ template, cardId: initialCardId, initialVal
       {/* ヘッダー */}
       <header className="fixed top-0 left-0 right-0 z-30 bg-white/80 backdrop-blur-md shadow-sm h-12 sm:h-14 px-4 border-b border-white/30 flex justify-between items-center">
         <div className="flex items-center gap-2 min-w-0">
-          <a href="/" className="text-xl font-black tracking-tight text-[#00AADB] shrink-0">vaacard</a>
+          <Link href="/" className="text-xl font-black tracking-tight text-[#00AADB] shrink-0">vaacard</Link>
           <span className="hidden sm:inline text-gray-300 text-sm">/</span>
           <span className="hidden sm:inline text-sm text-gray-500 truncate">{template.title}</span>
           {isLoggedIn && cardId && draftStatus !== 'idle' && (

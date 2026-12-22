@@ -23,13 +23,52 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        id: install
         run: npm ci
 
       - name: Lint
         run: npm run lint
 
       - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npx tsc --noEmit
 
       - name: Unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npx vitest run
+
+  db-security:
+    name: PostgreSQL security regression (synthetic fixture)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ephemeral-ci-only
+          POSTGRES_DB: vaacard_security_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d vaacard_security_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reproduce pre-fix permissions and validate reviewed hotfix
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          run_sql() {
+            docker exec -i "$PG_CONTAINER" psql --no-psqlrc -U postgres -d vaacard_security_test -v ON_ERROR_STOP=1 -f - < "$1"
+          }
+          run_sql tests/db/security-p0-fixture.sql
+          run_sql tests/db/security-p0-baseline.sql
+          run_sql docs/security-p0-hotfix.sql
+          run_sql tests/db/security-p0-regression.sql
+          run_sql tests/db/card-media-fixture.sql
+          run_sql docs/card-media-review.sql
+          run_sql tests/db/card-media-regression.sql

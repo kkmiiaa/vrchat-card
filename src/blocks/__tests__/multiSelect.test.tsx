@@ -100,7 +100,7 @@ describe('multiSelect', () => {
       { value: 'pcvr', label: 'PCVR', icon: 'TbBadgeVr' },
       { value: 'quest', label: 'Quest', icon: 'TbDeviceGamepad2' },
     ]
-    const { container } = render(
+    render(
       multiSelectComponent.CardItem!({
         value: ['pcvr', 'quest'],
         ctx: DEFAULT_CARD_RENDER_CONTEXT,

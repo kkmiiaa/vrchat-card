@@ -18,3 +18,11 @@
 3. 画像の保存先、権限、課金、画面遷移など既存ユーザーに影響しうる変更は、実機検証と移行・復旧計画を用意してから個別に承認する。
 
 検証未了の場合は本番にマージしない。今回の静的チェックはE2Eや本番動作の保証ではない。
+
+## 初回CI（2026-12-22）
+
+- 依存インストール成功。
+- Lint: 23エラー・9警告（未使用変数/型、明示的any、prefer-const、Hooks依存関係、画像など）。既存ソースを変更していないため既存の課題として記録する。
+- Typecheck: PNGの型宣言8件。クリーンなCIで next-env.d.ts が未生成だったため、公式の手順に従い next typegen を追加して再検証する。
+- [初回CIのログ](https://github.com/kkmiiaa/vrchat-card/actions/runs/51088942084)
+- [Next.js CLIの型生成手順](https://nextjs.org/docs/app/api-reference/cli/next#next-typegen-options)

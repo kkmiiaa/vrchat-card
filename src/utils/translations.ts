@@ -279,3 +279,5 @@ export const translations = {
     canvasHeaderExplanation: 'Create your own VRChat profile card easily!',
   },
 };
+
+export type Translation = (typeof translations)[keyof typeof translations];

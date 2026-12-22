@@ -1,8 +1,10 @@
 'use client';
 
+import type { Translation } from '@/utils/translations';
+
 import { useEffect, useState } from 'react';
 
-export default function OnboardingBanner({ t }: { t: any }) {
+export default function OnboardingBanner({ t }: { t: Translation }) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {

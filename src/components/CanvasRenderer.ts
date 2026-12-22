@@ -1,4 +1,5 @@
 import { fabric } from 'fabric'
+import type { Translation } from '@/utils/translations'
 import {
   RoundedMplus,
   Kosugi,
@@ -78,22 +79,6 @@ type TextOptions = {
   maxWidth?: number // オプション：幅を指定すると自動で縮小
 }
 
-type TextboxOptions = {
-  text: string
-  left: number
-  top: number
-  width: number
-  height: number
-  fontSize?: number
-  fontFamily?: string
-  fill?: string
-  selectable?: boolean
-  evented?: boolean
-  underline?: boolean
-  padding?: number
-  minFontSize?: number
-}
-
 export class CanvasRenderer {
   canvas: fabric.Canvas
   width: number
@@ -103,9 +88,9 @@ export class CanvasRenderer {
   cornerRadius: number
   tailWidth: number
   tailHeight: number
-  t: any
+  t: Translation & { lang: string }
 
-  constructor(canvas: fabric.Canvas, t: { [key: string]: any, lang: string }) {
+  constructor(canvas: fabric.Canvas, t: Translation & { lang: string }) {
     if (!canvas || typeof canvas.getWidth !== 'function') {
       throw new Error('CanvasRenderer: invalid fabric.Canvas instance provided.')
     }
@@ -356,7 +341,6 @@ export class CanvasRenderer {
 
     if (galleryEnabled) {
       const maxImages = 3
-      const _padding = this.width * 0.01
       const areaX = 0.56
       const areaYBottom = 0.645
       const areaW = 0.40
@@ -364,7 +348,6 @@ export class CanvasRenderer {
       const margin = this.width * 0.008
       const totalWidth = this.width * areaW - margin * (maxImages - 1)
       const imageWidth = totalWidth / maxImages
-      const _imageHeight = imageWidth * 0.5625 // 16:9
       const top = this.height * (areaYBottom + 0.01)
     
       galleryImages.slice(0, maxImages).forEach((file, i) => {
@@ -553,7 +536,7 @@ export class CanvasRenderer {
     evented = false,
     maxWidth,
   }: TextOptions): fabric.Text {
-    let t = new fabric.Text(text, {
+    const t = new fabric.Text(text, {
       left,
       top,
       fontSize,
@@ -588,6 +571,8 @@ export class CanvasRenderer {
     paddingRatio = 0.008,
     isBorder = true,
   ) {
+    // Retain the positional argument for existing calls; rendering has never used it.
+    void _multiline
     const padding = this.width * paddingRatio
     const cornerRadius = this.width * 0.005
 

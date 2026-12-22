@@ -18,9 +18,6 @@ import SupportBanner from '@/components/SupportBanner';
 import LanguageToggle from '@/components/LanguageToggle';
 import { translations } from '@/utils/translations';
 
-import { useCanvas } from '@/hooks/useCanvas';
-import { MaruMinya, Uzura, Kawaii } from '@/app/fonts';
-import { calculateLayout } from '@/utils/layout';
 import { getCroppedImg } from '@/utils/cropUtils';
 
 type LocalStorageCache = {
@@ -385,7 +382,6 @@ function VRChatCardGenerator() {
   const handlePostToX = () => {
     if (!rendererRef.current) return;
   
-    const canvas = rendererRef.current.canvas;
     const highResUrl = rendererRef.current.canvas.toDataURL({
       format: 'png',
       multiplier: 1920 / rendererRef.current.canvas.getWidth(),
@@ -436,31 +432,6 @@ function VRChatCardGenerator() {
     }
   };
   
-  // Data URL を Blob に変換
-  const dataURLtoBlob = (dataURL: string) => {
-    const byteString = atob(dataURL.split(',')[1])
-    const mimeString = dataURL.split(',')[0].split(':')[1].split(';')[0]
-    const ab = new ArrayBuffer(byteString.length)
-    const ia = new Uint8Array(ab)
-    for (let i = 0; i < byteString.length; i++) ia[i] = byteString.charCodeAt(i)
-    return new Blob([ab], { type: mimeString })
-  }
-
-  const handleShowDownloadPage = () => {
-    if (!rendererRef.current) return
-    const highResUrl = rendererRef.current.canvas.toDataURL({
-      format: 'png',
-      multiplier: 1920 / rendererRef.current.canvas.getWidth(),
-    })
-    const win = window.open()
-    if (win) {
-      win.document.write(`
-        <p>{t.pressAndHoldToAdd}</p>
-        <img src="${highResUrl}" style="max-width:100%;"/>
-      `)
-    }
-  }
-
   const handleProfileImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return

@@ -1,0 +1,42 @@
+name: Main users permissions regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/users-column-permissions-review.sql'
+      - 'tests/db/users-column-permissions.sql'
+      - '.github/workflows/main-users-permissions.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  users-permissions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ephemeral-ci-only
+          POSTGRES_DB: users_permissions_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d users_permissions_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Isolated PostgreSQL permissions regression
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker exec "$PG_CONTAINER" mkdir -p /tmp/vaacard/docs /tmp/vaacard/tests/db
+          docker cp docs/users-column-permissions-review.sql "$PG_CONTAINER:/tmp/vaacard/docs/users-column-permissions-review.sql"
+          docker cp tests/db/users-column-permissions.sql "$PG_CONTAINER:/tmp/vaacard/tests/db/users-column-permissions.sql"
+          docker exec "$PG_CONTAINER" psql --no-psqlrc -U postgres -d users_permissions_test -v ON_ERROR_STOP=1 -f /tmp/vaacard/tests/db/users-column-permissions.sql

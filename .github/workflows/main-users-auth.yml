@@ -1,0 +1,47 @@
+name: Main users Supabase integration
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/users-column-permissions-review.sql'
+      - 'tests/db/users-auth-fixture.sql'
+      - 'tests/db/users-auth-integration.mjs'
+      - '.github/workflows/main-users-auth.yml'
+permissions:
+  contents: read
+concurrency:
+  group: main-users-auth-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  local-supabase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      SUPABASE_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.84.2
+      - name: Start disposable Supabase and test actual Auth/Data API
+        run: |
+          set -euo pipefail
+          local_dir="$RUNNER_TEMP/vaacard-local-auth"
+          mkdir -p "$local_dir"
+          cd "$local_dir"
+          trap 'supabase stop --no-backup >/dev/null 2>&1 || true' EXIT
+          supabase init
+          supabase migration new users_auth_fixture
+          cp "$GITHUB_WORKSPACE/tests/db/users-auth-fixture.sql" "$(find supabase/migrations -name '*_users_auth_fixture.sql' -print -quit)"
+          supabase start -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta > "$RUNNER_TEMP/supabase-start.log" 2>&1 || { tail -60 "$RUNNER_TEMP/supabase-start.log"; exit 1; }
+          supabase status -o json > "$RUNNER_TEMP/local-supabase.json"
+          node "$GITHUB_WORKSPACE/tests/db/users-auth-integration.mjs" "$RUNNER_TEMP/local-supabase.json" baseline
+          db_container="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' || true)"
+          test "$(printf '%s\n' "$db_container" | grep -c '^supabase_db_')" -eq 1
+          docker exec -i "$db_container" psql -U postgres -d postgres --no-psqlrc -v ON_ERROR_STOP=1 -f - < "$GITHUB_WORKSPACE/docs/users-column-permissions-review.sql"
+          node "$GITHUB_WORKSPACE/tests/db/users-auth-integration.mjs" "$RUNNER_TEMP/local-supabase.json" fixed

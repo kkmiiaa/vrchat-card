@@ -1,5 +1,7 @@
 'use client'
 
+import type { Translation } from '@/utils/translations'
+
 import { useEffect, useRef, useState } from 'react'
 
 import {
@@ -28,7 +30,7 @@ export default function FontSelector({
 }: {
   fontKey: FontKey
   setFontKey: (val: FontKey) => void
-  t: any
+  t: Translation
 }) {
   const fontOptions: { key: FontKey; label: string; fontFamily: string }[] = [
     { key: 'rounded',   label: 'Rounded M+',      fontFamily: RoundedMplus.style.fontFamily },

@@ -1,6 +1,8 @@
 'use client';
 
-export default function PostTimeline({ t }: { t: any }) {
+import type { Translation } from '@/utils/translations';
+
+export default function PostTimeline({ t }: { t: Translation }) {
   return (
     <div className="w-full max-w-screen-md mx-auto mt-4 mb-4">
       <div className="border border-gray-300 rounded-xl bg-gray-50 p-4 text-sm text-gray-700 text-center shadow-sm">

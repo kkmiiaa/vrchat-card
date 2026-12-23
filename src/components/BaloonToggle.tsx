@@ -1,3 +1,5 @@
+import type { Translation } from '@/utils/translations'
+
 export default function BalloonToggle({
   showBalloon,
   setShowBalloon,
@@ -5,7 +7,7 @@ export default function BalloonToggle({
 }: {
   showBalloon: boolean;
   setShowBalloon: (val: boolean) => void;
-  t: any;
+  t: Translation;
 }) {
   return (
     <label className="flex items-center justify-between cursor-pointer">

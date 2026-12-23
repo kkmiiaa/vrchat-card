@@ -2,7 +2,6 @@
 
 import type { ProfileRow } from '@/lib/types'
 import Link from 'next/link'
-import Image from 'next/image'
 import HeaderAuth from '@/components/HeaderAuth'
 
 type Card = {

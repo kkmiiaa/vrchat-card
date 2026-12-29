@@ -75,7 +75,7 @@ UI の検証は補助であり、**サーバーは同じ規則を必ず再検証
 | Profile | 自分の一覧・作成・複製・削除・更新 | 所有者のみ。`handle` の一意性と予約語 |
 | 値 | 回答の保存・消去、visibility / searchable の変更 | 型検証、`fieldVersion` の記録、競合検出（複数端末の自動保存） |
 | 公開 | draft ⇔ published、所属の公開範囲 | 停止・削除時に検索投影・キャッシュ・OGP を失効 |
-| 公開ページ | handle → PublicProfile + Web の Presentation | 非公開は 404。**存在の有無を推測させない**。SSR と OGP メタデータ |
+| 公開ページ | handle → PublicProfile + カードの Presentation | 非公開は 404。**存在の有無を推測させない**。SSR と OGP メタデータ |
 | 表示構成 | Presentation の保存、ユーザー Template の保存・改名・削除 | 所有者のみ。テーマの値（CSS 文字列）は許可形式のみ受け付ける |
 | 検索 | `SearchQuery` → `SearchResult` | ページング（契約に未定義・要追加）、レート制限、件数からの推測防止 |
 | 画像 | アイコンのアップロード | 形式・サイズ検査、EXIF 除去、削除時の回収 |

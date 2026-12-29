@@ -16,7 +16,7 @@
 | D5 | `Answer.state`: answered / declined / unanswered | 0・false・回答しない・未回答の区別。`unanswered` は回答を消しても公開設定を保つため | 値の保存。「未回答＝行なし」にする場合は公開設定の保存先が別途必要 |
 | D6 | `Card.communityId`（1枚1界隈、作成後は変えない）と `Card.listed`。RFC の Profile Community（複数所属）は使わない | 知られたくない界隈を別のカードと URL に分けるため | 値と公開設定はカードの単位。RFC の「Profile」にあたる値の持ち主は `Card` |
 | D11 | `Profile`（slug / 表示名 / 自己紹介 / リンク）を追加 | その人のカード一覧（現行の `/u/[slug]`） | 公開するカードの選別。非掲載のカードから持ち主をたどれないこと |
-| D8 | `PresentationBlock.width / hidden` | RFC の placement の具体化（1 次元の並び＋幅） | 自由配置が必要になったら拡張 |
+| D8 | `Presentation` は項目の配置を持たない（RFC の placement は使わない） | 配置はテンプレートが決め、利用者は変えられない | 利用者ごとの保存は `designId` と背景だけ |
 | D9 | `Community.tagline / emoji / color` | 界隈一覧の表示 | Community 定義 |
 | D10 | `Presentation` は Card × medium につき 1 件 | 画面を単純にするための UI 側の制限。RFC は複数を許容 | 複数化は契約変更なしで可能 |
 
@@ -83,7 +83,7 @@ UI の検証は補助であり、**サーバーは同じ規則を必ず再検証
 | 値 | 回答の保存・消去、visibility / searchable の変更 | 型検証、`fieldVersion` の記録、競合検出（複数端末の自動保存） |
 | 公開 | draft ⇔ published、掲載（`listed`）の変更 | 停止・削除時に検索投影・キャッシュ・OGP を失効 |
 | 公開ページ | handle → PublicCard + カードの Presentation | 非公開は 404。**存在の有無を推測させない**。SSR と OGP メタデータ |
-| 表示構成 | Presentation の保存 | 所有者のみ。テーマの値（CSS 文字列）は許可形式のみ受け付ける |
+| 表示構成 | Presentation の保存（テンプレート、背景、Web の並べ方） | 所有者のみ。背景画像は形式・サイズを検査し、任意の URL は受け付けない |
 | 検索 | `SearchQuery` → `SearchResult` | ページング（契約に未定義・要追加）、レート制限、件数からの推測防止 |
 | 画像 | アイコンのアップロード | 形式・サイズ検査、EXIF 除去、削除時の回収 |
 | 運営 | Field / Community の登録・変更・廃止 | 管理者認可、監査ログ、`key` / `dataType` の不変性、選択肢 ID の不変性、互換性のない変更の拒否 |

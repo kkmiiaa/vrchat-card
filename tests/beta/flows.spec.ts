@@ -178,6 +178,8 @@ test('公開ページはカードとプロフィールを切り替えられ、UR
   await page.getByRole('button', { name: 'プロフィール' }).click()
   await expect(page).toHaveURL(/view=profile/)
   await expect(page.locator('.vc-web')).toContainText('好きなもの')
+  // カードの部品を使う: 曜日と時刻は1つの帯にまとまる
+  await expect(page.locator('.vc-web')).toContainText('22:00 – 01:00')
   await expect(page.locator('.vc-web a[href="https://x.com/yuzu_vrc"]')).toHaveCount(1)
   await page.reload()
   await expect(page.locator('.vc-web')).toBeVisible()

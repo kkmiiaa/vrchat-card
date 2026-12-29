@@ -3,7 +3,7 @@ import { cardV1Definition } from '@/templates/v1Definition'
 import { cardV2Definition } from '@/templates/v2Definition'
 import { SEED_CATALOG } from '../../data/seed'
 import { CARD_DESIGNS, slotFieldIds } from '../designs'
-import { toCardValues } from '../values'
+import { toBlockValue, toCardValues } from '../values'
 
 const design = (id: string) => CARD_DESIGNS.find(d => d.id === id)!
 const convert = (id: string, definition: typeof cardV1Definition, values: Parameters<typeof toCardValues>[3]) =>
@@ -47,5 +47,12 @@ describe('カードの枠への変換', () => {
     expect(v['mark-grid1']).toMatchObject({ marks: { 4: '✕' } })
     const activity = convert('vrchat-v2', cardV2Definition, { 'f-vrc-weekday-end': 'h1' }).activity
     expect(activity).toMatchObject({ weekdayStart: '？', weekdayEnd: '01:00' })
+  })
+})
+
+describe('性別ブロック', () => {
+  it('選んだ値を tag に入れる（空だと未設定表示になる）', () => {
+    const field = SEED_CATALOG.fields.find(f => f.id === 'f-vrc-gender')!
+    expect(toBlockValue({ componentKey: 'gender', dataKey: 'gender' }, field, 'female')).toEqual({ tag: 'female', display: '女性' })
   })
 })

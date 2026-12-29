@@ -13,7 +13,7 @@ import { designById } from './designs'
 import { standardDesign } from './standard'
 import { toCardValues } from './values'
 
-const FONTS: Record<Presentation['theme']['font'], string> = {
+export const FONTS: Record<Presentation['theme']['font'], string> = {
   sans: 'var(--font-nunito), var(--font-noto-sans-jp), sans-serif',
   rounded: fontMap.rounded.style.fontFamily,
   serif: '"Hiragino Mincho ProN", "Yu Mincho", serif',

@@ -31,7 +31,8 @@ export function toBlockValue(block: BlockPoolEntry, field: Field, value: Canonic
     case 'language':
       return { preset: labels(field, value), custom: [] }
     case 'gender':
-      return { tag: '', display: labels(field, value).join(' / ') }
+      // ブロックは tag が空だと未設定扱いにするので、選んだ値を入れる
+      return { tag: String(value), display: labels(field, value).join(' / ') }
     case 'age':
       return { searchTag: '', display: labels(field, value).join(' / ') }
     case 'multi-select':

@@ -95,10 +95,7 @@ test('界隈を外しても値は残り、非公開設定は回答を消して�
 
 test('見せ方を変えても値は変わらず、画像カードを保存できる', async ({ page }) => {
   await page.goto('/beta/edit/p-me?tab=design')
-  await page.getByRole('button', { name: 'くわしいページ' }).click()
-  await page.getByLabel('マイクON率の表現').selectOption('bar')
   await page.getByRole('button', { name: /ナイト/ }).click()
-  await page.getByRole('button', { name: 'カード', exact: true }).click()
   await page.getByRole('button', { name: 'おまかせ' }).click()
 
   const download = page.waitForEvent('download')
@@ -119,7 +116,7 @@ test('見せ方を変えても値は変わらず、画像カードを保存で�
 
 test('テンプレートの適用・保存・削除と、プロフィールの複製', async ({ page }) => {
   await page.goto('/beta/templates?profile=p-me')
-  await page.getByRole('article', { name: 'オンエア' }).getByRole('button', { name: 'このデザインを使う' }).click()
+  await page.getByRole('article', { name: 'VRChat V2' }).getByRole('button', { name: 'このデザインを使う' }).click()
   await expect(page).toHaveURL(/tab=design/)
   await page.getByRole('button', { name: 'このデザインをテンプレートとして保存' }).click()
   await page.getByLabel('テンプレート名').fill('じぶん風')

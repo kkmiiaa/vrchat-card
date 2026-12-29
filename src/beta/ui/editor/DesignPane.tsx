@@ -3,10 +3,9 @@
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { toPng } from 'html-to-image'
-import type { CanonicalValue, Medium, PresentationBlock, Profile, Theme } from '../../contracts'
+import type { CanonicalValue, PresentationBlock, Profile, Theme } from '../../contracts'
 import { THEMES } from '../../data/seed'
 import { resolveBlocks } from '../../domain/presentation'
-import { rendererFor, renderersFor } from '../../renderers'
 import { getPresentation, useBeta } from '../../store/store'
 import { Dialog } from '../parts'
 import CardArtwork, { cardSize } from '../../card/CardArtwork'
@@ -17,17 +16,15 @@ const FONT_LABELS: Record<Theme['font'], string> = { sans: 'ゴシック', round
 type Props = {
   profile: Profile
   values: Record<string, CanonicalValue>
-  medium: Medium
-  onMedium: (medium: Medium) => void
 }
 
-export default function DesignPane({ profile, values, medium, onMedium }: Props) {
+export default function DesignPane({ profile, values }: Props) {
   const data = useBeta()
   const { catalog, actions } = data
-  const presentation = getPresentation(data, profile.id, medium)
+  const presentation = getPresentation(data, profile.id, 'card')
   const design = designById(presentation.designId)
   // 固定デザインは枠の位置が決まっているので、表示の有無だけを選ぶ
-  const fixed = medium === 'card' && !!design.definition
+  const fixed = !!design.definition
   const slotIds = new Set(slotFieldIds(design))
   const allBlocks = resolveBlocks(presentation, catalog, Object.keys(values))
   const blocks = fixed ? allBlocks.filter(b => slotIds.has(b.fieldId)) : allBlocks
@@ -55,16 +52,11 @@ export default function DesignPane({ profile, values, medium, onMedium }: Props)
 
   return (
     <>
-      <div className="vc-chips" role="group" aria-label="編集する媒体">
-        <button type="button" className="vc-chip" aria-pressed={medium === 'card'} onClick={() => onMedium('card')}>カード</button>
-        <button type="button" className="vc-chip" aria-pressed={medium === 'web'} onClick={() => onMedium('web')}>くわしいページ</button>
-      </div>
       <p className="vc-hint">ここで変わるのは見た目だけです。入力した内容・公開設定・検索結果は変わりません。</p>
 
-      {medium === 'card' && <CardStage profile={profile} values={values} onOrientation={o => save({ orientation: o })} />}
+      <CardStage profile={profile} values={values} onOrientation={o => save({ orientation: o })} />
 
-      {medium === 'card' && (
-        <section className="vc-panel vc-stack">
+      <section className="vc-panel vc-stack">
           <div className="vc-row vc-between">
             <h2 className="vc-h2">カードのデザイン</h2>
             <Link className="vc-btn vc-btn-sm" href={`/beta/templates?profile=${profile.id}`}>テンプレートから選ぶ</Link>
@@ -85,7 +77,6 @@ export default function DesignPane({ profile, values, medium, onMedium }: Props)
             ))}
           </div>
         </section>
-      )}
 
       <section className="vc-panel vc-stack">
         <div className="vc-row vc-between">
@@ -118,7 +109,7 @@ export default function DesignPane({ profile, values, medium, onMedium }: Props)
 
       <section className="vc-panel">
         <h2 className="vc-h2">{fixed ? 'カードに出す項目' : '項目の並びと表現'}</h2>
-        {outside.length > 0 && <p className="vc-hint">このデザインに枠がない項目は、くわしいページにだけ出ます：{outside.join('、')}</p>}
+        {outside.length > 0 && <p className="vc-hint">このデザインには枠がないため、次の項目はカードに出ません：{outside.join('、')}。「おまかせ」にすると出せます。</p>}
         {blocks.length === 0 && <p className="vc-lead">「内容」で公開する項目を入力すると、ここで並べ替えられます。</p>}
         {blocks.map((block, i) => {
           const field = catalog.fields.find(f => f.id === block.fieldId)!
@@ -136,11 +127,6 @@ export default function DesignPane({ profile, values, medium, onMedium }: Props)
               </div>
               {!block.hidden && !fixed && (
                 <div className="vc-row">
-                  {medium === 'web' && <select className="vc-input" style={{ width: 'auto' }} aria-label={`${field.label}の表現`}
-                    value={rendererFor(field, block.rendererKey, medium).key}
-                    onChange={e => patchBlock(block.fieldId, { rendererKey: e.target.value })}>
-                    {renderersFor(field, medium).map(r => <option key={r.key} value={r.key}>{r.label}</option>)}
-                  </select>}
                   <select className="vc-input" style={{ width: 'auto' }} aria-label={`${field.label}の幅`} value={block.width}
                     onChange={e => patchBlock(block.fieldId, { width: e.target.value as 'full' | 'half' })}>
                     <option value="full">幅いっぱい</option>

@@ -117,8 +117,8 @@ describe('表示構成', () => {
   })
 
   it('テンプレート適用は見た目だけをコピーし、無い項目も末尾に残る', () => {
-    const template = SEED_TEMPLATES.find(t => t.id === 'tpl-stream')!
-    const applied = applyTemplate(createPresentation('p-me', 'web', themeById('paper')), template)
+    const template = SEED_TEMPLATES.find(t => t.id === 'tpl-card')!
+    const applied = applyTemplate(createPresentation('p-me', 'card', themeById('paper')), template)
     applied.blocks[0].hidden = true
     expect(template.blocks[0].hidden).toBe(false)
     const blocks = resolveBlocks(applied, SEED_CATALOG, fieldIds)

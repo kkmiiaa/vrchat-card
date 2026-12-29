@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { use, useState } from 'react'
-import type { Medium } from '@/beta/contracts'
 import { MOCK_ACCOUNT_ID } from '@/beta/data/seed'
 import { toPublicProfile } from '@/beta/domain/search'
 import { useBeta } from '@/beta/store/store'
@@ -24,7 +23,6 @@ export default function EditPage({ params }: { params: Promise<{ profileId: stri
   const router = useRouter()
   const search = useSearchParams()
   const tab = MODES.find(m => m.key === search.get('tab'))?.key ?? 'content'
-  const [medium, setMedium] = useState<Medium>(search.get('medium') === 'web' ? 'web' : 'card')
   const [preview, setPreview] = useState(false)
   const profile = data.profiles.find(p => p.id === profileId && p.accountId === MOCK_ACCOUNT_ID)
 
@@ -39,7 +37,7 @@ export default function EditPage({ params }: { params: Promise<{ profileId: stri
 
   // プレビューは「公開したら他の人に見える内容」と同じにする
   const shown = toPublicProfile({ ...profile, status: 'published' })!
-  const cardMode = tab === 'design' && medium === 'card'
+  const cardMode = tab === 'design'
   const goto = (key: string) => {
     setPreview(false)
     router.replace(`/beta/edit/${profile.id}?tab=${key}`, { scroll: false })
@@ -68,13 +66,13 @@ export default function EditPage({ params }: { params: Promise<{ profileId: stri
       <div className="vc-editor" data-preview={preview} style={cardMode ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}>
         <div className="vc-pane vc-stack" role="tabpanel">
           {tab === 'content' && <ContentPane profile={profile} />}
-          {tab === 'design' && <DesignPane profile={profile} values={shown.values} medium={medium} onMedium={setMedium} />}
+          {tab === 'design' && <DesignPane profile={profile} values={shown.values} />}
           {tab === 'publish' && <PublishPane profile={profile} />}
         </div>
         {!cardMode && (
           <aside className="vc-preview" aria-label="プレビュー">
             <p className="vc-hint">他の人にはこう見えます</p>
-            <ProfilePageView profile={profile} values={shown.values} communityIds={shown.communityIds} />
+            <ProfilePageView profile={profile} values={shown.values} />
           </aside>
         )}
       </div>

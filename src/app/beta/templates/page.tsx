@@ -10,7 +10,6 @@ import { toPublicProfile } from '@/beta/domain/search'
 import { getPresentation, useBeta } from '@/beta/store/store'
 import { Dialog } from '@/beta/ui/parts'
 import CardArtwork from '@/beta/card/CardArtwork'
-import { ProfileWebView } from '@/beta/ui/ProfileView'
 
 export default function TemplatesPage() {
   const data = useBeta()
@@ -22,12 +21,11 @@ export default function TemplatesPage() {
   const [tab, setTab] = useState<'official' | 'user'>('official')
   const [editing, setEditing] = useState<Template | null>(null)
   const [name, setName] = useState('')
-  // カードのデザインを先に並べる
-  const list = data.templates.filter(t => t.owner === tab).sort((a, b) => a.medium.localeCompare(b.medium))
+  const list = data.templates.filter(t => t.owner === tab && t.medium === 'card')
 
   const apply = (template: Template, target: Profile) => {
     data.actions.savePresentation(applyTemplate(getPresentation(data, target.id, template.medium), template))
-    router.push(`/beta/edit/${target.id}?tab=design&medium=${template.medium}`)
+    router.push(`/beta/edit/${target.id}?tab=design`)
   }
 
   return (
@@ -60,19 +58,13 @@ export default function TemplatesPage() {
             .filter(b => values[b.fieldId] === undefined)
             .flatMap(b => data.catalog.fields.find(f => f.id === b.fieldId)?.label ?? [])
           const presentation = applyTemplate(getPresentation(data, profile?.id ?? '', template.medium), template)
-          const viewProps = { catalog: data.catalog, values, communityIds: shown?.communityIds ?? [], presentation, handle: profile?.handle ?? 'sample' }
           return (
             <article key={template.id} className="vc-panel vc-stack" style={{ gap: 8 }} aria-label={template.name}>
-              <div aria-hidden style={{ height: 240, overflow: 'hidden', borderRadius: 12, pointerEvents: 'none', ...(template.medium === 'web' ? { background: template.theme.background } : { display: 'flex', alignItems: 'center', justifyContent: 'center' }) }}>
-                {template.medium === 'card' ? (
-                  <CardArtwork catalog={data.catalog} values={values} presentation={presentation} />
-                ) : (
-                  <div style={{ zoom: 0.7 }}><ProfileWebView {...viewProps} /></div>
-                )}
+              <div aria-hidden style={{ height: 240, overflow: 'hidden', borderRadius: 12, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <CardArtwork catalog={data.catalog} values={values} presentation={presentation} />
               </div>
               <div className="vc-row vc-between">
                 <h2 className="vc-h2">{template.name}</h2>
-                <span className="vc-tag">{template.medium === 'card' ? 'カード' : 'くわしいページ'}</span>
               </div>
               <p className="vc-lead">{template.description}</p>
               {template.communityIds.length > 0 && (

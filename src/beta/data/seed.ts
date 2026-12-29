@@ -137,26 +137,6 @@ const block = (fieldId: string, rendererKey: string, width: 'full' | 'half' = 'f
 
 export const SEED_TEMPLATES: Template[] = [
   {
-    id: 'tpl-simple', version: 1, name: 'すっきり', description: '自己紹介を主役にした縦読みレイアウト', owner: 'official', medium: 'web',
-    theme: themeById('paper'), orientation: 'portrait', communityIds: [],
-    blocks: [block('f-about', 'paragraph'), block('f-language', 'chips'), block('f-interest', 'chips'), block('f-x', 'account', 'half'), block('f-discord', 'account', 'half'), block('f-link', 'link')],
-  },
-  {
-    id: 'tpl-vrchat', version: 1, name: 'ワールドカード', description: 'マイクON率とプレイ環境がひと目でわかる', owner: 'official', medium: 'web',
-    theme: themeById('aqua'), orientation: 'portrait', communityIds: ['c-vrchat'],
-    blocks: [block('f-vrc-mic', 'ring', 'half'), block('f-vrc-env', 'list', 'half'), block('f-active', 'chips'), block('f-vrc-friend', 'text'), block('f-about', 'paragraph')],
-  },
-  {
-    id: 'tpl-trpg', version: 1, name: 'キャラクターシート', description: '遊ぶシステムと卓の条件を上にまとめる', owner: 'official', medium: 'web',
-    theme: themeById('novel'), orientation: 'portrait', communityIds: ['c-trpg'],
-    blocks: [block('f-trpg-system', 'list'), block('f-trpg-role', 'chips', 'half'), block('f-trpg-style', 'chips', 'half'), block('f-trpg-beginner', 'badge'), block('f-about', 'paragraph')],
-  },
-  {
-    id: 'tpl-stream', version: 1, name: 'オンエア', description: '配信ジャンルとコラボ募集を目立たせる', owner: 'official', medium: 'web',
-    theme: themeById('night'), orientation: 'portrait', communityIds: ['c-vtuber'],
-    blocks: [block('f-vt-collab', 'badge'), block('f-vt-platform', 'chips'), block('f-vt-genre', 'chips'), block('f-about', 'paragraph'), block('f-x', 'account')],
-  },
-  {
     id: 'tpl-card', version: 1, name: '名刺カード（横）', description: 'SNSに貼りやすい横長の画像カード', owner: 'official', medium: 'card', designId: 'standard',
     theme: themeById('aqua'), orientation: 'landscape', communityIds: [],
     blocks: [block('f-language', 'chips', 'half'), block('f-active', 'chips', 'half'), block('f-interest', 'chips'), block('f-x', 'account', 'half'), block('f-discord', 'account', 'half')],
@@ -240,8 +220,4 @@ export const SEED_PROFILES: Profile[] = [
 export const SEED_PRESENTATIONS: Presentation[] = [
   { id: 'pr-me-card', profileId: 'p-me', medium: 'card', theme: themeById('aqua'), blocks: [], orientation: 'landscape', designId: 'vrchat-v1', background: '/backgrounds/bg_1.webp', sourceTemplate: null },
   { id: 'pr-mio-card', profileId: 'p-mio', medium: 'card', theme: themeById('aqua'), blocks: [], orientation: 'landscape', designId: 'vrchat-v2', background: '/backgrounds/bg_2.webp', sourceTemplate: null },
-  { id: 'pr-mio', profileId: 'p-mio', medium: 'web', theme: themeById('night'), blocks: [], orientation: 'portrait', sourceTemplate: null },
-  { id: 'pr-me', profileId: 'p-me', medium: 'web', theme: themeById('aqua'), blocks: [], orientation: 'portrait', sourceTemplate: null },
-  { id: 'pr-rin', profileId: 'p-rin', medium: 'web', theme: themeById('novel'), blocks: [], orientation: 'portrait', sourceTemplate: null },
-  { id: 'pr-neon', profileId: 'p-neon', medium: 'web', theme: themeById('sakura'), blocks: [], orientation: 'portrait', sourceTemplate: null },
 ]

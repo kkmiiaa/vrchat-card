@@ -294,3 +294,24 @@ X のハッシュタグ・リツイート起点で VRChat ユーザーへのリ�
 - `profile_links` テーブルへの正規化、`sns_links` / `platform_data` / `template` カラム削除
 - 通知システム実装（`system_notifications` / `user_notifications`、`NotificationBell` UI）
 - テンプレート選択画面のサンプルカード表示（`sample_card_data` カラム追加）
+
+---
+
+### 2026-12-29
+
+#### develop の既存 CI・テスト失敗の修正（`fix/develop-baseline-checks`）
+
+- **lint**: Next 16 で廃止された `next lint` を `eslint .` に移行。既存違反（108件）は `eslint-suppressions.json` に記録し、新規違反は失敗する。解消したら `npx eslint . --prune-suppressions` で記録を削る。`eslint-config-next` は 15.3.1 のまま（16 への更新は React Compiler 系ルールが増えるため別タスク）
+- **tsc（27件）/ vitest（3件）**: すべてテストが古いことが原因。テスト側を修正（型定義の変更への追随、背景が子要素に描画される構造、gallery の `images` は File 用で URL は `urls`）
+- **E2E**: ログアウトのテストが全セッションを失効させ、並列実行中の他テストが未ログインになっていた。`/auth/v1/logout` を差し替えて分離
+- **Hydration failed**: 相対時刻（「N分前」）がサーバーとクライアントでずれていた。該当要素に `suppressHydrationWarning` を付与（見た目は変更なし）
+
+#### E2E の残り（未完了）
+
+全件実行は 82件失敗 → 64件失敗（ログアウト分離後、Hydration 修正前）。Docker のディスクが満杯になっていたため中断した。この 64件にはディスク不足の影響が混ざっている可能性があり、空きを作ってから再実行する。
+
+- [ ] テストが古い（推定）: カードIDを小文字のみとする正規表現 / `/card/new` が待機条件に一致してしまう / フォームから消えた placeholder・`h2` 見出しへの依存 / `role="dialog"` のない設定モーダルを dialog で検索
+- [ ] テストの前提がデータに依存（推定）: ローカルDBに過去の実行分が蓄積（テストユーザーのカード600件超）。global-setup がテストユーザーを Pro にするのにフリープランを期待するテストがある
+- [ ] 未調査: `ogp-image` / `upgrade` / OGP メタタグ / 探索の無料回数
+- [ ] **アプリの不具合（提案・未修正）**: `/card/vrchat` の「Xでシェア」後に保存を促す nudge が出ない（`docs/spec.md` には「促す」とある。2026-06-05 の 6b72c4a で早期 return になった）。直すと旧メーカーの見た目が変わるため要判断
+

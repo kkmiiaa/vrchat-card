@@ -91,7 +91,6 @@ test.describe('OGP 画像に背景が含まれる', () => {
       await redSwatch.click();
     } else {
       // フォールバック：カラフルテーマの17番目のスウォッチ（#ef4444 の位置）
-      const swatches = page.locator('button').filter({ hasAttribute: 'style' });
       // カラフルテーマが展開された後のスウォッチ一覧から赤系を探す
       const allSwatches = await page.locator('.grid button').all();
       for (const swatch of allSwatches) {

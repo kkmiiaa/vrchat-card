@@ -325,7 +325,7 @@ describe('markGrid variant 仕様', () => {
 // ─── qrCode ───────────────────────────────────────────────────────────────────
 
 describe('qrCode variant 仕様', () => {
-  const VALUE = { url: 'https://example.com', label: 'QR' }
+  const VALUE = { customUrl: 'https://example.com' }
   const BLOCK_CONFIG = { showLabel: false }
 
   it('default: background は #ffffff（白背景）', () => {
@@ -462,7 +462,7 @@ describe('gender variant 仕様', () => {
 // ─── age ──────────────────────────────────────────────────────────────────────
 
 describe('age variant 仕様', () => {
-  const VALUE = { searchTag: '18+', display: '18+' }
+  const VALUE = { searchTag: '18+' as const, display: '18+' }
 
   it('default: テキストが直接表示される', () => {
     const { container } = render(

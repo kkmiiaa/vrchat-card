@@ -53,6 +53,10 @@ test.describe('SettingsModal — フリープラン', () => {
   });
 
   test('ログアウト後は / にリダイレクトされる', async ({ page }) => {
+    // signOut() は既定で全セッションを失効させ、並列実行中の他テストが共有する
+    // storageState まで未ログインになる。サーバー側の失効だけを差し替える
+    // （ブラウザ側の Cookie 削除とリダイレクトは実際の動作のまま）。
+    await page.route('**/auth/v1/logout**', route => route.fulfill({ status: 204 }));
     await page.getByRole('button', { name: /ログアウト/ }).click();
     await page.waitForURL('/', { timeout: 10000 });
     await expect(page).toHaveURL('/');

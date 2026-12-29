@@ -8,8 +8,8 @@ import { THEMES } from '../../data/seed'
 import { resolveBlocks } from '../../domain/presentation'
 import { getPresentation, useBeta } from '../../store/store'
 import { Dialog } from '../parts'
-import CardArtwork, { cardSize } from '../../card/CardArtwork'
-import { CARD_BACKGROUNDS, designById, designItems, designsFor, placedFieldIds, slotFieldIds } from '../../card/designs'
+import CardArtwork, { CARD_SIZE } from '../../card/CardArtwork'
+import { CARD_BACKGROUNDS, designById, designItems, designsFor, slotFieldIds } from '../../card/designs'
 
 const FONT_LABELS: Record<Theme['font'], string> = { sans: 'ゴシック', rounded: '丸ゴシック', serif: '明朝', mono: '等幅' }
 
@@ -28,13 +28,6 @@ export default function DesignPane({ card, values }: Props) {
   const slotIds = new Set(slotFieldIds(design))
   const allBlocks = resolveBlocks(presentation, catalog, Object.keys(values))
   const blocks = fixed ? allBlocks.filter(b => slotIds.has(b.fieldId)) : allBlocks
-  // 枠がなくて出ない項目を、縦と横のそれぞれで知らせる
-  const outside = design.definition
-    ? ([['landscape', '横（PC・画像）'], ['portrait', '縦（スマホ）']] as const).map(([orientation, label]) => {
-        const placed = placedFieldIds(design.definition!, design.slots, orientation)
-        return { label, names: catalog.fields.filter(f => values[f.id] !== undefined && !placed.has(f.id)).map(f => f.label) }
-      }).filter(o => o.names.length > 0)
-    : []
   // 入力済みだが、このテンプレートに無いので公開されない項目
   const items = designItems(design)
   const unused = items ? catalog.fields.filter(f => card.values[f.id]?.answer.state === 'answered' && !items.has(f.id)).map(f => f.label) : []
@@ -61,7 +54,7 @@ export default function DesignPane({ card, values }: Props) {
     <>
       <p className="vc-hint">テンプレートを変えると、聞かれる項目と公開される項目が変わります。入力した内容は消えません。</p>
 
-      <CardStage card={card} values={values} onOrientation={o => save({ orientation: o })} />
+      <CardStage card={card} values={values} />
 
       <section className="vc-panel vc-stack">
           <div className="vc-row vc-between">
@@ -123,8 +116,6 @@ export default function DesignPane({ card, values }: Props) {
 
       <section className="vc-panel">
         <h2 className="vc-h2">{fixed ? 'カードに出す項目' : '項目の並びと表現'}</h2>
-        {outside.map(o => <p key={o.label} className="vc-hint">{o.label}のカードには枠がないため出ない項目：{o.names.join('、')}</p>)}
-        {outside.length > 0 && <p className="vc-hint">「おまかせ」にすると出せます。</p>}
         {blocks.length === 0 && <p className="vc-lead">「内容」で公開する項目を入力すると、ここで並べ替えられます。</p>}
         {blocks.map((block, i) => {
           const field = catalog.fields.find(f => f.id === block.fieldId)!
@@ -179,14 +170,13 @@ export default function DesignPane({ card, values }: Props) {
   )
 }
 
-function CardStage({ card, values, onOrientation }: {
+function CardStage({ card, values }: {
   card: Card
   values: Record<string, CanonicalValue>
-  onOrientation: (o: 'landscape' | 'portrait') => void
 }) {
   const data = useBeta()
   const presentation = getPresentation(data, card.id, 'card')
-  const size = cardSize(presentation.orientation)
+  const size = CARD_SIZE
   const cardRef = useRef<HTMLDivElement>(null)
   const [overflow, setOverflow] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -197,7 +187,6 @@ function CardStage({ card, values, onOrientation }: {
     setBusy(true)
     setError(null)
     try {
-      // 縦カードは内容に合わせて伸びるので、高さは実際の要素に合わせる
       const url = await toPng(cardRef.current, { width: size.width, height: cardRef.current.offsetHeight, pixelRatio: 2, cacheBust: true })
       const a = document.createElement('a')
       a.href = url
@@ -212,16 +201,10 @@ function CardStage({ card, values, onOrientation }: {
 
   return (
     <section className="vc-panel vc-stack">
-      <div className="vc-chips" role="group" aria-label="カードの向き">
-        {([['landscape', '横（PC・画像向け）'], ['portrait', '縦（スマホ向け）']] as const).map(([o, label]) => (
-          <button key={o} type="button" className="vc-chip" aria-pressed={presentation.orientation === o} onClick={() => onOrientation(o)}>{label}</button>
-        ))}
-      </div>
-      <CardArtwork catalog={data.catalog} values={values} presentation={presentation} cardRef={cardRef} onOverflow={setOverflow}
-        maxWidth={presentation.orientation === 'portrait' ? 360 : undefined} />
+      <CardArtwork catalog={data.catalog} values={values} presentation={presentation} cardRef={cardRef} onOverflow={setOverflow} />
       {overflow && (
         <p role="alert" className="vc-error">
-          項目がカードに入りきりません。下の一覧で表示する項目を減らすか、「縦」に切り替えてください。
+          項目がカードに入りきりません。下の一覧で表示する項目を減らしてください。
         </p>
       )}
       {error && <p role="alert" className="vc-error">{error}</p>}

@@ -181,8 +181,6 @@ export type Presentation = {
   medium: Medium
   theme: Theme
   blocks: PresentationBlock[]
-  /** 画像カードの向き */
-  orientation: 'landscape' | 'portrait'
   /** Web 表示の章の並べ方。index は左に目次、single は1列 */
   webLayout?: 'index' | 'single'
   /** カードの土台となるデザイン。未指定は自動で組み立てる「おまかせ」 */
@@ -201,7 +199,6 @@ export type Template = {
   medium: Medium
   theme: Theme
   blocks: PresentationBlock[]
-  orientation: 'landscape' | 'portrait'
   designId?: string
   background?: string
   /** おすすめ表示の関係のみ。Field の意味は定義しない */

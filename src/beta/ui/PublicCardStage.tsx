@@ -6,18 +6,18 @@
  */
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useCardMotion } from '@/hooks/useCardMotion'
 import { CARD_BG_FALLBACK, getBackgroundStyle } from '@/utils/backgroundUtils'
 import type { PublicCard } from '../contracts'
-import CardArtwork, { cardBackground, cardSize, useFittingOrientation } from '../card/CardArtwork'
+import CardArtwork, { cardBackground, CARD_SIZE } from '../card/CardArtwork'
 import { getPresentation, useBeta } from '../store/store'
 import CardWebView from './CardWebView'
 
 export type PublicView = 'card' | 'web'
 
 /** 横長カードは画面の高さに収まる範囲でできるだけ大きく出す */
-const { width: W, height: H } = cardSize('landscape')
+const { width: W, height: H } = CARD_SIZE
 const LANDSCAPE_MAX = `min(1200px, max(640px, calc((100dvh - 220px) * ${W / H})))`
 
 const VIEWS: [PublicView, string][] = [['card', 'カード'], ['web', 'Web']]
@@ -45,10 +45,8 @@ type Props = {
 
 export default function PublicCardStage({ card, children }: Props) {
   const data = useBeta()
-  const ref = useRef<HTMLDivElement>(null)
-  const orientation = useFittingOrientation(ref)
   const view: PublicView = useSearchParams().get('view') === 'web' ? 'web' : 'card'
-  const presentation = { ...getPresentation(data, card.id, 'card'), orientation }
+  const presentation = getPresentation(data, card.id, 'card')
   const bg = cardBackground(presentation)
   const motion = useCardMotion(true)
   const toast = useCopiedToast()
@@ -66,7 +64,7 @@ export default function PublicCardStage({ card, children }: Props) {
         .vaacard-sns-item:hover { transform: scale(1.04); box-shadow: 0 2px 12px rgba(0,170,219,0.22); }
       `}</style>
       <header className="vc-stage-top"><Link href="/beta">vaacard</Link></header>
-      <div ref={ref} className="vc-stage-body">
+      <div className="vc-stage-body">
         <div className="vc-stage-switch" role="group" aria-label="表示の切り替え">
           {VIEWS.map(([id, label]) => (
             <button key={id} type="button" aria-pressed={view === id} onClick={() => show(id)}>{label}</button>
@@ -74,7 +72,7 @@ export default function PublicCardStage({ card, children }: Props) {
         </div>
         <div className="vc-stage-toast" role="status" data-show={!!toast}>{toast}</div>
         {view === 'card' ? (
-          <div style={{ width: '100%', maxWidth: orientation === 'portrait' ? 480 : LANDSCAPE_MAX, margin: '0 auto' }}>
+          <div style={{ width: '100%', maxWidth: LANDSCAPE_MAX, margin: '0 auto' }}>
             <div {...motion.props} className={motion.className} style={motion.style}>
               <CardArtwork catalog={data.catalog} values={card.values} presentation={presentation} interactive />
             </div>

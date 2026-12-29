@@ -182,8 +182,6 @@ textarea.vc-input { resize: vertical; }
 .vp-card { display: flex; flex-direction: column; padding: 28px 32px 14px; overflow: hidden; }
 .vp-card .vp-header { flex-direction: row; text-align: left; gap: 18px; flex-shrink: 0; }
 .vp-card .vp-communities { justify-content: flex-start; }
-.vp-card[data-orientation="portrait"] .vp-header { flex-direction: column; text-align: center; gap: 8px; }
-.vp-card[data-orientation="portrait"] .vp-communities { justify-content: center; }
 .vp-card-body { flex: 1; min-height: 0; overflow: hidden; }
 .vp-card-body .vp-blocks { margin-top: 16px; }
 .vp-card-footer { flex-shrink: 0; text-align: right; font-size: 12px; color: var(--p-sub); padding-top: 8px; }

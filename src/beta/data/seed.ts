@@ -147,16 +147,16 @@ const block = (fieldId: string, rendererKey: string, width: 'full' | 'half' = 'f
 export const SEED_TEMPLATES: Template[] = [
   {
     id: 'tpl-card', version: 1, name: '名刺カード（横）', description: 'SNSに貼りやすい横長の画像カード', owner: 'official', medium: 'card', designId: 'standard',
-    theme: themeById('aqua'), orientation: 'landscape', communityIds: [],
+    theme: themeById('aqua'), communityIds: [],
     blocks: [block('f-language', 'chips', 'half'), block('f-active', 'chips', 'half'), block('f-interest', 'chips'), block('f-x', 'account', 'half'), block('f-discord', 'account', 'half')],
   },
   {
     id: 'tpl-vrchat-v1', version: 1, name: 'VRChat V1', description: 'いまの V1 カード', owner: 'official', medium: 'card', designId: 'vrchat-v1',
-    theme: themeById('aqua'), orientation: 'landscape', communityIds: ['c-vrchat'], blocks: [],
+    theme: themeById('aqua'), communityIds: ['c-vrchat'], blocks: [],
   },
   {
     id: 'tpl-vrchat-v2', version: 1, name: 'VRChat V2', description: 'いまの Glass カード', owner: 'official', medium: 'card', designId: 'vrchat-v2',
-    theme: themeById('aqua'), orientation: 'landscape', communityIds: ['c-vrchat'], blocks: [],
+    theme: themeById('aqua'), communityIds: ['c-vrchat'], blocks: [],
   },
 ]
 
@@ -250,6 +250,6 @@ export const SEED_PROFILES: Profile[] = [
 ]
 
 export const SEED_PRESENTATIONS: Presentation[] = [
-  { id: 'pr-me-card', cardId: 'p-me', medium: 'card', theme: themeById('aqua'), blocks: [], orientation: 'landscape', designId: 'vrchat-v1', sourceTemplate: null },
-  { id: 'pr-mio-card', cardId: 'p-mio', medium: 'card', theme: themeById('aqua'), blocks: [], orientation: 'landscape', designId: 'vrchat-v2', sourceTemplate: null },
+  { id: 'pr-me-card', cardId: 'p-me', medium: 'card', theme: themeById('aqua'), blocks: [], designId: 'vrchat-v1', sourceTemplate: null },
+  { id: 'pr-mio-card', cardId: 'p-mio', medium: 'card', theme: themeById('aqua'), blocks: [], designId: 'vrchat-v2', sourceTemplate: null },
 ]

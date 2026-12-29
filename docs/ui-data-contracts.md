@@ -16,7 +16,6 @@
 | D5 | `Answer.state`: answered / declined / unanswered | 0・false・回答しない・未回答の区別。`unanswered` は回答を消しても公開設定を保つため | 値の保存。「未回答＝行なし」にする場合は公開設定の保存先が別途必要 |
 | D6 | `Card.communityId`（1枚1界隈、作成後は変えない）と `Card.listed`。RFC の Profile Community（複数所属）は使わない | 知られたくない界隈を別のカードと URL に分けるため | 値と公開設定はカードの単位。RFC の「Profile」にあたる値の持ち主は `Card` |
 | D11 | `Profile`（slug / 表示名 / 自己紹介 / リンク）を追加 | その人のカード一覧（現行の `/u/[slug]`） | 公開するカードの選別。非掲載のカードから持ち主をたどれないこと |
-| D7 | `Presentation.orientation` | 画像カードの縦横 | 表示構成 |
 | D8 | `PresentationBlock.width / hidden` | RFC の placement の具体化（1 次元の並び＋幅） | 自由配置が必要になったら拡張 |
 | D9 | `Community.tagline / emoji / color` | 界隈一覧の表示 | Community 定義 |
 | D10 | `Presentation` は Card × medium につき 1 件 | 画面を単純にするための UI 側の制限。RFC は複数を許容 | 複数化は契約変更なしで可能 |

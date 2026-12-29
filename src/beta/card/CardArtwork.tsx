@@ -6,7 +6,7 @@ import { getComponent } from '@/blocks/registry'
 import type { BackgroundValue } from '@/blocks/types'
 import GenericCardRenderer from '@/components/GenericCardRenderer'
 import { fontMap } from '@/lib/fontMap'
-import { CARD_LANDSCAPE_HEIGHT, CARD_LANDSCAPE_WIDTH, CARD_PORTRAIT_HEIGHT, CARD_PORTRAIT_WIDTH } from '@/lib/cardDimensions'
+import { CARD_LANDSCAPE_HEIGHT, CARD_LANDSCAPE_WIDTH, } from '@/lib/cardDimensions'
 import type { CanonicalValue, Catalog, Presentation } from '../contracts'
 import { resolveBlocks } from '../domain/presentation'
 import { designById } from './designs'
@@ -20,30 +20,9 @@ export const FONTS: Record<Presentation['theme']['font'], string> = {
   mono: 'ui-monospace, "SFMono-Regular", Menlo, monospace',
 }
 
-export const cardSize = (orientation: Presentation['orientation']) =>
-  orientation === 'landscape'
-    ? { width: CARD_LANDSCAPE_WIDTH, height: CARD_LANDSCAPE_HEIGHT }
-    : { width: CARD_PORTRAIT_WIDTH, height: CARD_PORTRAIT_HEIGHT }
+/** カードは横長の1種類 */
+export const CARD_SIZE = { width: CARD_LANDSCAPE_WIDTH, height: CARD_LANDSCAPE_HEIGHT }
 
-/** この幅より狭い画面には、スマホ向けの縦カードを出す */
-const NARROW = 600
-
-/** 置き場所の幅に合わせて、縦（スマホ向け）か横（PC・画像向け）を選ぶ */
-export function useFittingOrientation(ref: React.RefObject<HTMLElement | null>): Presentation['orientation'] {
-  const [orientation, setOrientation] = useState<Presentation['orientation']>('landscape')
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const fit = () => setOrientation(el.clientWidth < NARROW ? 'portrait' : 'landscape')
-    fit()
-    const observer = new ResizeObserver(fit)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [ref])
-  return orientation
-}
-
-/** カードの定義と、枠に入る Field の対応 */
 export function resolveCard(catalog: Catalog, values: Record<string, CanonicalValue>, presentation: Presentation) {
   const design = designById(presentation.designId)
   return design.definition
@@ -91,8 +70,7 @@ export default function CardArtwork({ catalog, values, presentation, maxWidth, c
 
   const background = cardBackground(presentation)
 
-  const size = cardSize(presentation.orientation)
-  const orientation = presentation.orientation === 'landscape' ? 'card' : 'web'
+  const size = CARD_SIZE
 
   useLayoutEffect(() => {
     const box = boxRef.current
@@ -128,7 +106,7 @@ export default function CardArtwork({ catalog, values, presentation, maxWidth, c
             definition={definition}
             defaultSurface={defaultSurface}
             values={blockValues}
-            orientation={orientation}
+            orientation="card"
             fontFamily={FONTS[presentation.theme.font]}
             background={background}
             isInteractive={interactive}

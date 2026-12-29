@@ -10,7 +10,6 @@ export function createPresentation(cardId: string, medium: Medium, theme: Theme)
     medium,
     theme,
     blocks: [],
-    orientation: medium === 'card' ? 'landscape' : 'portrait',
     sourceTemplate: null,
   }
 }
@@ -53,7 +52,6 @@ export function applyTemplate(presentation: Presentation, template: Template): P
     ...presentation,
     theme: { ...template.theme },
     blocks: template.blocks.map(b => ({ ...b })),
-    orientation: template.orientation,
     designId: template.designId,
     background: template.background,
     sourceTemplate: { templateId: template.id, version: template.version },

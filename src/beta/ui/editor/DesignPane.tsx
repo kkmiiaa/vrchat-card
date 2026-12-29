@@ -9,7 +9,7 @@ import { resolveBlocks } from '../../domain/presentation'
 import { getPresentation, useBeta } from '../../store/store'
 import { Dialog } from '../parts'
 import CardArtwork, { cardSize } from '../../card/CardArtwork'
-import { CARD_BACKGROUNDS, CARD_DESIGNS, designById, slotFieldIds } from '../../card/designs'
+import { CARD_BACKGROUNDS, CARD_DESIGNS, designById, placedFieldIds, slotFieldIds } from '../../card/designs'
 
 const FONT_LABELS: Record<Theme['font'], string> = { sans: 'ゴシック', rounded: '丸ゴシック', serif: '明朝', mono: '等幅' }
 
@@ -28,8 +28,12 @@ export default function DesignPane({ profile, values }: Props) {
   const slotIds = new Set(slotFieldIds(design))
   const allBlocks = resolveBlocks(presentation, catalog, Object.keys(values))
   const blocks = fixed ? allBlocks.filter(b => slotIds.has(b.fieldId)) : allBlocks
-  const outside = fixed
-    ? catalog.fields.filter(f => values[f.id] !== undefined && !slotIds.has(f.id)).map(f => f.label)
+  // 枠がなくて出ない項目を、縦と横のそれぞれで知らせる
+  const outside = design.definition
+    ? ([['landscape', '横（PC・画像）'], ['portrait', '縦（スマホ）']] as const).map(([orientation, label]) => {
+        const placed = placedFieldIds(design.definition!, design.slots, orientation)
+        return { label, names: catalog.fields.filter(f => values[f.id] !== undefined && !placed.has(f.id)).map(f => f.label) }
+      }).filter(o => o.names.length > 0)
     : []
   // 非公開や未回答に戻した項目の並びも保持する
   const listed = new Set(blocks.map(b => b.fieldId))
@@ -109,7 +113,8 @@ export default function DesignPane({ profile, values }: Props) {
 
       <section className="vc-panel">
         <h2 className="vc-h2">{fixed ? 'カードに出す項目' : '項目の並びと表現'}</h2>
-        {outside.length > 0 && <p className="vc-hint">このデザインには枠がないため、次の項目はカードに出ません：{outside.join('、')}。「おまかせ」にすると出せます。</p>}
+        {outside.map(o => <p key={o.label} className="vc-hint">{o.label}のカードには枠がないため出ない項目：{o.names.join('、')}</p>)}
+        {outside.length > 0 && <p className="vc-hint">「おまかせ」にすると出せます。</p>}
         {blocks.length === 0 && <p className="vc-lead">「内容」で公開する項目を入力すると、ここで並べ替えられます。</p>}
         {blocks.map((block, i) => {
           const field = catalog.fields.find(f => f.id === block.fieldId)!

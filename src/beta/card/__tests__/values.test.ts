@@ -28,4 +28,24 @@ describe('カードの枠への変換', () => {
     expect(v['sns-with-friend-policy1']).toEqual({ id: '', friendPolicy: 'frPolicyAnyone' })
     expect(v).not.toHaveProperty('name')
   })
+
+  it('OK・NG は固定項目の位置へ入れ、固定項目がない枠には追加項目として入れる', () => {
+    const values = { 'f-vrc-ok-near': 'great', 'f-vrc-ok-adult': 'ng' }
+    const v = convert('vrchat-v1', cardV1Definition, values)
+    expect(v['mark-grid1']).toMatchObject({ marks: { 1: '◎', 5: '✕' }, custom: [] })
+    expect(v.interactions).toMatchObject({ marks: {}, custom: [{ label: '近距離', mark: '◎' }, { label: '下ネタ', mark: '✕' }] })
+  })
+
+  it('曜日は月曜始まりの真偽値、時刻は HH:00 の文字列にする', () => {
+    const v = convert('vrchat-v2', cardV2Definition, { 'f-vrc-days': ['mon', 'sun'], 'f-vrc-weekday-start': 'h22' })
+    expect(v.activity).toMatchObject({ days: [true, false, false, false, false, false, true], weekdayStart: '22:00' })
+  })
+
+  it('印はブロック側の字に揃え、終了時刻だけでも表示できる', () => {
+    const v = convert('vrchat-v1', cardV1Definition, { 'f-vrc-ok-violence': 'ng' })
+    expect(v.interactions).toMatchObject({ custom: [{ label: '暴言/暴力', mark: '✗' }] })
+    expect(v['mark-grid1']).toMatchObject({ marks: { 4: '✕' } })
+    const activity = convert('vrchat-v2', cardV2Definition, { 'f-vrc-weekday-end': 'h1' }).activity
+    expect(activity).toMatchObject({ weekdayStart: '？', weekdayEnd: '01:00' })
+  })
 })

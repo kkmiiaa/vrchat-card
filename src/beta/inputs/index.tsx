@@ -211,6 +211,16 @@ function ImageInput({ id, value, onChange }: InputProps) {
   )
 }
 
+/** 選択肢が多い単一選択（時刻など） */
+function SelectInput({ id, field, value, onChange }: InputProps) {
+  return (
+    <select id={id} className="vc-input" value={asText(value)} onChange={e => onChange(e.target.value || null)}>
+      <option value="">未選択</option>
+      {field.options?.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+    </select>
+  )
+}
+
 export const INPUTS: InputDef[] = [
   { id: 'text', label: '1行テキスト', accepts: ['shortText'], Component: TextInput },
   { id: 'textarea', label: '複数行テキスト', accepts: ['longText', 'shortText'], Component: TextareaInput },
@@ -222,6 +232,7 @@ export const INPUTS: InputDef[] = [
   { id: 'slider', label: 'スライダー', accepts: ['number'], Component: SliderInput },
   { id: 'yesno', label: 'はい／いいえ', accepts: ['boolean'], Component: YesNoInput },
   { id: 'image', label: '画像', accepts: ['image'], Component: ImageInput },
+  { id: 'select', label: 'プルダウン', accepts: ['singleChoice'], Component: SelectInput },
 ]
 
 export function inputFor(field: Field): InputDef {

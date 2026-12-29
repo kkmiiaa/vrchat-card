@@ -59,6 +59,12 @@ export const SEED_FIELDS: Field[] = [
   field({ id: 'f-vrc-gender', key: 'vrchat.gender', label: '性別', dataType: 'singleChoice', defaultInput: 'choice', defaultRenderer: 'text', sensitivity: 'sensitive', searchPolicy: 'anyOf', options: opts([['male', '男性'], ['female', '女性'], ['other', 'その他']]) }),
   ...(['blue', 'green', 'yellow', 'red'] as const).map(color => field({ id: `f-vrc-status-${color}`, key: `vrchat.status_${color}`, label: `ステータス（${{ blue: '青', green: '緑', yellow: '黄', red: '赤' }[color]}）`, dataType: 'shortText', defaultInput: 'text', defaultRenderer: 'text', constraints: { maxLength: 20 } })),
 
+  ...([['touch', '触る'], ['near', '近距離'], ['sugar', 'お砂糖'], ['weapon', '武器'], ['violence', '暴言/暴力'], ['adult', '下ネタ']] as const).map(([id, label]) =>
+    field({ id: `f-vrc-ok-${id}`, key: `vrchat.ok_${id}`, label, dataType: 'singleChoice', defaultInput: 'choice', defaultRenderer: 'text', searchPolicy: 'anyOf', options: opts([['great', '◎'], ['ok', '◯'], ['maybe', '△'], ['ng', '✕']]) })),
+  field({ id: 'f-vrc-days', key: 'vrchat.active_days', label: '遊ぶ曜日', dataType: 'multiChoice', defaultInput: 'chips', defaultRenderer: 'chips', searchPolicy: 'anyOf', options: opts([['mon', '月'], ['tue', '火'], ['wed', '水'], ['thu', '木'], ['fri', '金'], ['sat', '土'], ['sun', '日']]) }),
+  ...([['weekday-start', '平日の開始'], ['weekday-end', '平日の終了'], ['holiday-start', '休日の開始'], ['holiday-end', '休日の終了']] as const).map(([id, label]) =>
+    field({ id: `f-vrc-${id}`, key: `vrchat.${id.replace('-', '_')}`, label, dataType: 'singleChoice', defaultInput: 'select', defaultRenderer: 'text', options: Array.from({ length: 24 }, (_, h) => ({ id: `h${h}`, label: `${String(h).padStart(2, '0')}:00` })) })),
+
   field({ id: 'f-trpg-system', key: 'trpg.systems', label: '遊ぶシステム', dataType: 'multiChoice', defaultInput: 'chips', defaultRenderer: 'chips', searchPolicy: 'anyOf', options: opts([['coc', 'クトゥルフ神話TRPG'], ['sw', 'ソード・ワールド'], ['shinobi', 'シノビガミ'], ['emoklore', 'エモクロア'], ['dnd', 'D&D']]) }),
   field({ id: 'f-trpg-role', key: 'trpg.roles', label: 'できる役割', dataType: 'multiChoice', defaultInput: 'chips', defaultRenderer: 'chips', searchPolicy: 'anyOf', options: opts([['pl', 'PL'], ['gm', 'GM / KP']]) }),
   field({ id: 'f-trpg-style', key: 'trpg.session_style', label: 'セッション形式', dataType: 'multiChoice', defaultInput: 'chips', defaultRenderer: 'chips', searchPolicy: 'anyOf', options: opts([['voice', 'ボイス'], ['text', 'テキスト'], ['offline', 'オフライン']]) }),
@@ -99,6 +105,9 @@ export const SEED_COMMUNITY_FIELDS: CommunityField[] = [
   cf('c-vrchat', 'f-vrc-id', 0, { formSection: '基本', filterOrder: null }),
   cf('c-vrchat', 'f-vrc-gender', 6, { formSection: '基本', recommendation: 'optional', filterOrder: null }),
   ...(['blue', 'green', 'yellow', 'red'] as const).map((color, i) => cf('c-vrchat', `f-vrc-status-${color}`, 7 + i, { formSection: 'ステータス', filterOrder: null })),
+
+  ...['touch', 'near', 'sugar', 'weapon', 'violence', 'adult'].map((id, i) => cf('c-vrchat', `f-vrc-ok-${id}`, 11 + i, { formSection: 'OK・NG', filterOrder: null })),
+  ...['days', 'weekday-start', 'weekday-end', 'holiday-start', 'holiday-end'].map((id, i) => cf('c-vrchat', `f-vrc-${id}`, 17 + i, { formSection: '遊ぶ時間', filterOrder: null })),
 
   cf('c-trpg', 'f-trpg-system', 1, { formSection: '卓' }),
   cf('c-trpg', 'f-trpg-role', 2, { formSection: '卓' }),
@@ -192,13 +201,19 @@ export const SEED_PROFILES: Profile[] = [
     'f-language': ['ja', 'en'], 'f-active': ['night', 'weekend'], 'f-interest': ['ワールド巡り', '写真', '音楽'], 'f-x': 'yuzu_vrc', 'f-discord': 'yuzu.vr', 'f-vrc-id': 'ゆず_yuzu',
     'f-vrc-env': ['pcvr'], 'f-vrc-mic': 80, 'f-vrc-friend': 'interested', 'f-age': '20s',
     'f-vrc-status-blue': '話しかけて！', 'f-vrc-status-green': 'だれでもJoin OK', 'f-vrc-status-yellow': '作業中かも', 'f-vrc-status-red': 'そっとしてね',
+    'f-vrc-ok-touch': 'ok', 'f-vrc-ok-near': 'great', 'f-vrc-ok-sugar': 'maybe', 'f-vrc-ok-weapon': 'maybe', 'f-vrc-ok-violence': 'ng', 'f-vrc-ok-adult': 'maybe',
+    'f-vrc-days': ['fri', 'sat', 'sun'], 'f-vrc-weekday-start': 'h22', 'f-vrc-weekday-end': 'h1', 'f-vrc-holiday-start': 'h21', 'f-vrc-holiday-end': 'h2',
   }, { accountId: MOCK_ACCOUNT_ID, internalName: 'VRChat用', privateIds: ['f-age'] }),
   profile('p-me-trpg', 'kurogane', ['c-trpg'], {
     'f-name': '黒鐘', 'f-headline': 'KP修行中', 'f-about': 'ホラー系シナリオが好きです。', 'f-language': ['ja'], 'f-trpg-system': ['coc', 'emoklore'], 'f-trpg-role': ['pl', 'gm'], 'f-trpg-style': ['voice'], 'f-trpg-beginner': true,
   }, { accountId: MOCK_ACCOUNT_ID, internalName: 'TRPG用', status: 'draft' }),
 
   profile('p-mio', 'mio', ['c-vrchat', 'c-vtuber'], {
-    'f-name': '澪 / Mio', 'f-headline': 'VRから雑談配信してます', 'f-language': ['ja'], 'f-active': ['night', 'latenight'], 'f-interest': ['歌', 'アバター改変'], 'f-vrc-env': ['pcvr'], 'f-vrc-mic': 95, 'f-vrc-friend': 'anyone', 'f-vt-platform': ['youtube'], 'f-vt-genre': ['chat', 'song'], 'f-vt-collab': true, 'f-x': 'mio_vt',
+    'f-name': '澪 / Mio', 'f-headline': 'VRから雑談配信してます', 'f-about': '夜はだいたい配信かワールド巡りをしています。歌うのが好きです。',
+    'f-vrc-id': 'Mio_ch', 'f-discord': 'mio.ch', 'f-vrc-gender': 'female', 'f-vrc-trust': 'trusted',
+    'f-vrc-status-blue': '歌いにきて', 'f-vrc-status-green': 'Join歓迎', 'f-vrc-status-yellow': '配信準備中', 'f-vrc-status-red': '配信中',
+    'f-vrc-ok-touch': 'ok', 'f-vrc-ok-near': 'ok', 'f-vrc-ok-sugar': 'ng', 'f-vrc-ok-adult': 'maybe',
+    'f-vrc-days': ['tue', 'thu', 'sat', 'sun'], 'f-vrc-weekday-start': 'h21', 'f-vrc-weekday-end': 'h0', 'f-vrc-holiday-start': 'h20', 'f-vrc-holiday-end': 'h2', 'f-language': ['ja'], 'f-active': ['night', 'latenight'], 'f-interest': ['歌', 'アバター改変'], 'f-vrc-env': ['pcvr'], 'f-vrc-mic': 95, 'f-vrc-friend': 'anyone', 'f-vt-platform': ['youtube'], 'f-vt-genre': ['chat', 'song'], 'f-vt-collab': true, 'f-x': 'mio_vt',
   }),
   profile('p-kai', 'kai-q', ['c-vrchat'], {
     'f-name': 'Kai', 'f-headline': 'Quest only / learning Japanese', 'f-language': ['en', 'ja'], 'f-active': ['morning', 'weekend'], 'f-vrc-env': ['quest'], 'f-vrc-mic': 40, 'f-vrc-friend': 'anyone',

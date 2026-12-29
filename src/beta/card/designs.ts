@@ -2,7 +2,7 @@
  * カードデザインの一覧。
  * 現行のカード定義をそのまま使い、「カードの枠 ← Field」の対応だけをデータとして持つ。
  */
-import type { TemplateDefinition } from '@/blocks/types'
+import type { LayoutNode, TemplateDefinition } from '@/blocks/types'
 import { cardV1Definition } from '@/templates/v1Definition'
 import { cardV2Definition } from '@/templates/v2Definition'
 
@@ -22,6 +22,9 @@ export const STANDARD_DESIGN_ID = 'standard'
 
 const STATUS = { blue: 'f-vrc-status-blue', green: 'f-vrc-status-green', yellow: 'f-vrc-status-yellow', red: 'f-vrc-status-red' }
 
+const OK_NG = { '触る': 'f-vrc-ok-touch', '近距離': 'f-vrc-ok-near', 'お砂糖': 'f-vrc-ok-sugar', '武器': 'f-vrc-ok-weapon', '暴言/暴力': 'f-vrc-ok-violence', '下ネタ': 'f-vrc-ok-adult' }
+const ACTIVITY = { days: 'f-vrc-days', weekdayStart: 'f-vrc-weekday-start', weekdayEnd: 'f-vrc-weekday-end', holidayStart: 'f-vrc-holiday-start', holidayEnd: 'f-vrc-holiday-end' }
+
 export const CARD_DESIGNS: CardDesign[] = [
   {
     id: STANDARD_DESIGN_ID,
@@ -39,6 +42,8 @@ export const CARD_DESIGNS: CardDesign[] = [
       profileImage: 'f-avatar', name: 'f-name', selfIntro: 'f-about', gender: 'f-vrc-gender',
       language: 'f-language', micOnRate: 'f-vrc-mic', playEnv: 'f-vrc-env',
       vrchat: 'f-vrc-id', x: 'f-x', discord: 'f-discord', friendPolicy: 'f-vrc-friend', status: STATUS,
+      // 横は mark-grid1、縦は interactions の枠
+      'mark-grid1': OK_NG, interactions: OK_NG,
     },
   },
   {
@@ -51,6 +56,7 @@ export const CARD_DESIGNS: CardDesign[] = [
       age: 'f-age', language: 'f-language', gauge1: 'f-vrc-mic', playEnv: 'f-vrc-env',
       trustRank: 'f-vrc-trust', x: 'f-x', discord: 'f-discord', status: STATUS,
       'sns-with-friend-policy1': { id: 'f-vrc-id', friendPolicy: 'f-vrc-friend' },
+      interactions: OK_NG, activity: ACTIVITY,
     },
   },
 ]
@@ -62,3 +68,20 @@ export const slotFieldIds = (design: CardDesign): string[] =>
   Object.values(design.slots).flatMap(source => (typeof source === 'string' ? [source] : Object.values(source)))
 
 export const CARD_BACKGROUNDS = [1, 2, 3, 4, 5].map(n => `/backgrounds/bg_${n}.webp`)
+
+/** 指定した向きのレイアウトに実際に置かれている Field。縦と横で枠の数が違う */
+export function placedFieldIds(
+  definition: TemplateDefinition,
+  slots: Record<string, SlotSource>,
+  orientation: 'landscape' | 'portrait',
+): Set<string> {
+  const placed = new Set<string>()
+  const walk = (node: LayoutNode) => {
+    if ('children' in node) return node.children.forEach(walk)
+    const dataKey = node.type === 'ref' ? definition.blockPool?.[node.blockId]?.dataKey : node.dataKey
+    const source = dataKey ? slots[dataKey] : undefined
+    if (source) (typeof source === 'string' ? [source] : Object.values(source)).forEach(id => placed.add(id))
+  }
+  walk(definition[orientation === 'landscape' ? 'card' : 'web'].layout)
+  return placed
+}

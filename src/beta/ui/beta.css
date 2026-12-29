@@ -193,7 +193,7 @@ textarea.vc-input { resize: vertical; }
 .vc-stage-top { padding: 14px 24px; background: rgba(255,255,255,.2); border-bottom: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(12px); }
 .vc-stage-top a { font-size: 20px; font-weight: 900; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.3); }
 .vc-stage-body { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 40px 16px; }
-.vc-stage-toast { position: absolute; top: 12px; left: 50%; z-index: 20; transform: translate(-50%, -8px); opacity: 0; pointer-events: none; white-space: nowrap; padding: 5px 14px; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; font-size: 11px; font-weight: 700; transition: opacity .2s, transform .2s; }
+.vc-stage-toast { position: fixed; top: 76px; left: 50%; z-index: 20; transform: translate(-50%, -8px); opacity: 0; pointer-events: none; white-space: nowrap; padding: 5px 14px; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; font-size: 11px; font-weight: 700; transition: opacity .2s, transform .2s; }
 .vc-stage-toast[data-show="true"] { opacity: 1; transform: translate(-50%, 0); }
 .vc-stage-switch { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.4); border: 1px solid rgba(255,255,255,.6); backdrop-filter: blur(8px); }
 .vc-stage-switch button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 800; color: #6b7280; cursor: pointer; }
@@ -201,3 +201,22 @@ textarea.vc-input { resize: vertical; }
 /* 現行の共有ページと同じ薄い暗幕と光のぼかし */
 .vc-stage { position: relative; isolation: isolate; }
 .vc-stage::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(circle at 100% 0, rgba(255,255,255,.1), transparent 45%), radial-gradient(circle at 0 100%, rgba(255,255,255,.08), transparent 40%), rgba(0,0,0,.1); }
+
+/* Web プロフィール: 背景の上に、区分ごとのまとまりを項目の量に合わせて流す */
+.vc-web { --p-surface: rgba(255,255,255,.85); --p-text: #1f2937; --p-sub: #6b7280; --p-accent: #00aadb; width: 100%; max-width: 960px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; color: var(--p-text); }
+.vc-web-head { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 20px 16px; border-radius: 24px; background: var(--p-surface); backdrop-filter: blur(12px); }
+.vc-web-head img { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; }
+.vc-web-name { font-size: 28px; font-weight: 900; overflow-wrap: anywhere; }
+.vc-web-head ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; list-style: none; }
+.vc-web-head li { font-size: 12px; font-weight: 800; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--p-accent); }
+.vc-web-contacts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.vc-web-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 0 16px; border: 1px solid rgba(255,255,255,.8); border-radius: 999px; background: var(--p-surface); color: var(--p-text); font: inherit; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.vc-web-chip:hover { transform: scale(1.04); box-shadow: 0 2px 12px rgba(0,170,219,.3); }
+.vc-web-chip small { color: var(--p-sub); font-size: 10px; }
+.vc-web-flow { columns: 2 300px; column-gap: 16px; }
+.vc-web-panel { break-inside: avoid; margin-bottom: 16px; padding: 16px; border-radius: 20px; background: var(--p-surface); backdrop-filter: blur(12px); animation: fade-up .5s ease both; }
+.vc-web-panel h2 { font-size: 13px; font-weight: 900; color: var(--p-accent); margin-bottom: 10px; }
+.vc-web-panel dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 12px; }
+.vc-web-panel dl > div { min-width: 0; overflow-wrap: anywhere; }
+.vc-web-panel dl > div[data-wide="true"] { grid-column: 1 / -1; }
+.vc-web-panel dt { font-size: 11px; font-weight: 800; color: var(--p-sub); margin-bottom: 2px; }

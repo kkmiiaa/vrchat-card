@@ -27,7 +27,7 @@ export function ProfileResultCard({ profile }: { profile: PublicProfile }) {
   }
   const title = byRole('title') ?? profile.handle
   return (
-    <Link href={`/beta/p/${profile.handle}`} className="vc-panel vc-stack" style={{ gap: 8, alignContent: 'start' }}>
+    <Link href={`/beta/p/${profile.handle}?view=profile`} className="vc-panel vc-stack" style={{ gap: 8, alignContent: 'start' }}>
       <span aria-hidden style={{ display: 'block', pointerEvents: 'none' }}>
         <CardArtwork catalog={catalog} values={profile.values} presentation={getPresentation(data, profile.id, 'card')} maxWidth={420} />
       </span>

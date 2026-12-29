@@ -45,7 +45,7 @@ export const SEED_FIELDS: Field[] = [
   field({ id: 'f-language', key: 'common.languages', label: '使う言語', dataType: 'multiChoice', defaultInput: 'chips', defaultRenderer: 'chips', scope: 'common', searchPolicy: 'anyOf', options: opts([['ja', '日本語'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文']]) }),
   field({ id: 'f-active', key: 'common.active_time', label: '活動時間', dataType: 'multiChoice', defaultInput: 'chips', defaultRenderer: 'chips', scope: 'common', searchPolicy: 'anyOf', options: opts([['morning', '朝'], ['day', '昼'], ['evening', '夕方'], ['night', '夜'], ['latenight', '深夜'], ['weekend', '休日']]) }),
   field({ id: 'f-interest', key: 'common.interests', label: '好きなもの', dataType: 'tags', defaultInput: 'tags', defaultRenderer: 'chips', scope: 'common', searchPolicy: 'text', constraints: { maxItems: 10, maxLength: 20 } }),
-  field({ id: 'f-x', key: 'common.x_account', label: 'X', dataType: 'handle', defaultInput: 'handle', defaultRenderer: 'account', scope: 'common' }),
+  field({ id: 'f-x', key: 'common.x_account', label: 'X', linkTemplate: 'https://x.com/{value}', dataType: 'handle', defaultInput: 'handle', defaultRenderer: 'account', scope: 'common' }),
   field({ id: 'f-discord', key: 'common.discord', label: 'Discord', dataType: 'handle', defaultInput: 'handle', defaultRenderer: 'account', scope: 'common' }),
   field({ id: 'f-link', key: 'common.website', label: 'リンク', dataType: 'url', defaultInput: 'url', defaultRenderer: 'link', scope: 'common' }),
   field({ id: 'f-age', key: 'common.age_group', label: '年代', dataType: 'singleChoice', defaultInput: 'choice', defaultRenderer: 'text', scope: 'common', sensitivity: 'sensitive', searchPolicy: 'anyOf', options: opts([['10s', '10代'], ['20s', '20代'], ['30s', '30代'], ['40plus', '40代以上']]) }),

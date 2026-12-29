@@ -28,7 +28,7 @@ import {
 import { createPresentation } from '../domain/presentation'
 import { nextFieldValue, normalizeValue } from '../domain/values'
 
-export const STORAGE_KEY = 'vaacard.beta.v5'
+export const STORAGE_KEY = 'vaacard.beta.v6'
 
 export type BetaData = {
   catalog: Catalog

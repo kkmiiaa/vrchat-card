@@ -165,8 +165,22 @@ test('公開ページは背景を画面全体に敷き、カードの項目を�
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/beta/p/yuzu')
   await expect(page.locator('.vc-stage')).toHaveAttribute('style', /background/)
+  // 登場アニメの途中はクリック位置が動くので、終わるまで待つ
+  await expect(page.locator('.vc-stage .opacity-0, .vc-stage .card-enter')).toHaveCount(0)
   await page.getByText('yuzu.vr', { exact: true }).click({ force: true })
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('yuzu.vr')
   await expect(page.locator('.vc-stage-toast')).toHaveAttribute('data-show', 'true')
   await expect(page.locator('.vc-stage a[href="https://x.com/yuzu_vrc"]')).toHaveCount(1)
+})
+
+test('公開ページはカードとプロフィールを切り替えられ、URL に残る', async ({ page }) => {
+  await page.goto('/beta/p/yuzu')
+  await page.getByRole('button', { name: 'プロフィール' }).click()
+  await expect(page).toHaveURL(/view=profile/)
+  await expect(page.locator('.vc-web')).toContainText('好きなもの')
+  await expect(page.locator('.vc-web a[href="https://x.com/yuzu_vrc"]')).toHaveCount(1)
+  await page.reload()
+  await expect(page.locator('.vc-web')).toBeVisible()
+  await page.getByRole('button', { name: 'カード', exact: true }).click()
+  await expect(page).not.toHaveURL(/view=/)
 })

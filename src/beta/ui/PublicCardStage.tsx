@@ -1,15 +1,22 @@
 'use client'
 
-/** 公開ページ: 現行の共有ページと同じく、カードの背景を画面全体に広げ、カードを動かせる。 */
+/**
+ * 公開ページ。背景を画面全体に広げ、その上に「カード」か「プロフィール」を出す。
+ * カードは見栄えと画像保存用、プロフィールは全項目を読む用。
+ */
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useCardMotion } from '@/hooks/useCardMotion'
 import { CARD_BG_FALLBACK, getBackgroundStyle } from '@/utils/backgroundUtils'
-import type { CanonicalValue, Presentation, Profile } from '../contracts'
+import type { PublicProfile } from '../contracts'
 import CardArtwork, { cardBackground, useFittingOrientation } from '../card/CardArtwork'
 import { getPresentation, useBeta } from '../store/store'
+import WebProfile from './WebProfile'
 
-const ORIENTATIONS: [Presentation['orientation'], string][] = [['landscape', 'カード'], ['portrait', 'Web']]
+export type PublicView = 'card' | 'profile'
+
+const VIEWS: [PublicView, string][] = [['card', 'カード'], ['profile', 'プロフィール']]
 
 function useCopiedToast() {
   const [toast, setToast] = useState<string | null>(null)
@@ -27,22 +34,24 @@ function useCopiedToast() {
 }
 
 type Props = {
-  profile: Profile
-  values: Record<string, CanonicalValue>
-  /** カードの下に置く操作 */
-  children: React.ReactNode
+  profile: PublicProfile
+  /** カード / プロフィールの下に置く操作 */
+  children: (view: PublicView) => React.ReactNode
 }
 
-export default function PublicCardStage({ profile, values, children }: Props) {
+export default function PublicCardStage({ profile, children }: Props) {
   const data = useBeta()
   const ref = useRef<HTMLDivElement>(null)
-  const fitting = useFittingOrientation(ref)
-  const [chosen, setChosen] = useState<Presentation['orientation'] | null>(null)
-  const orientation = chosen ?? fitting
+  const orientation = useFittingOrientation(ref)
+  const view: PublicView = useSearchParams().get('view') === 'profile' ? 'profile' : 'card'
   const presentation = { ...getPresentation(data, profile.id, 'card'), orientation }
   const bg = cardBackground(presentation)
   const motion = useCardMotion(true)
   const toast = useCopiedToast()
+
+  // 表示の切り替えは URL に残し、そのまま送れるようにする
+  const show = (next: PublicView) =>
+    window.history.replaceState(null, '', next === 'card' ? window.location.pathname : '?view=profile')
 
   return (
     <div className="vc-stage" style={{ background: getBackgroundStyle(bg.type, bg.value as string | [string, string], null, CARD_BG_FALLBACK) ?? CARD_BG_FALLBACK }}>
@@ -52,18 +61,22 @@ export default function PublicCardStage({ profile, values, children }: Props) {
       `}</style>
       <header className="vc-stage-top"><Link href="/beta">vaacard</Link></header>
       <div ref={ref} className="vc-stage-body">
-        <div style={{ width: '100%', maxWidth: orientation === 'portrait' ? 480 : 900, margin: '0 auto' }}>
-          <div {...motion.props} className={motion.className} style={motion.style}>
-            <div className="vc-stage-toast" role="status" data-show={!!toast}>{toast}</div>
-            <CardArtwork catalog={data.catalog} values={values} presentation={presentation} interactive />
-          </div>
-        </div>
-        <div className="vc-stage-switch" role="group" aria-label="カードの向き">
-          {ORIENTATIONS.map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={orientation === id} onClick={() => setChosen(id)}>{label}</button>
+        <div className="vc-stage-switch" role="group" aria-label="表示の切り替え">
+          {VIEWS.map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={view === id} onClick={() => show(id)}>{label}</button>
           ))}
         </div>
-        {children}
+        <div className="vc-stage-toast" role="status" data-show={!!toast}>{toast}</div>
+        {view === 'card' ? (
+          <div style={{ width: '100%', maxWidth: orientation === 'portrait' ? 480 : 900, margin: '0 auto' }}>
+            <div {...motion.props} className={motion.className} style={motion.style}>
+              <CardArtwork catalog={data.catalog} values={profile.values} presentation={presentation} interactive />
+            </div>
+          </div>
+        ) : (
+          <WebProfile catalog={data.catalog} profile={profile} />
+        )}
+        {children(view)}
       </div>
     </div>
   )

@@ -1629,3 +1629,4 @@ labelInset 機能（`LabelDef.dir`）の横並び・縦並び・センタリン�
 | 内容 | 種別 |
 |---|---|
 | 背景が画面全体に敷かれ、カードの項目をコピー・クリックできる | E2E (`tests/beta/flows.spec.ts`) |
+| カードとプロフィールの切り替えが URL に残り、プロフィールに全項目が出る | E2E (`tests/beta/flows.spec.ts`) |

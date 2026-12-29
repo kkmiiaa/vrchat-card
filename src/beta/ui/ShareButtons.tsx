@@ -4,10 +4,10 @@ import { useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Dialog } from './parts'
 
-export default function ShareButtons({ handle }: { handle: string }) {
+export default function ShareButtons({ handle, query = '' }: { handle: string; query?: string }) {
   const [copied, setCopied] = useState(false)
   const [qr, setQr] = useState(false)
-  const url = `${window.location.origin}/beta/p/${handle}`
+  const url = `${window.location.origin}/beta/p/${handle}${query}`
 
   const share = async () => {
     try {

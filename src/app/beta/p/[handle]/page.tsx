@@ -35,10 +35,14 @@ export default function PublicProfilePage({ params }: { params: Promise<{ handle
           <Link href={`/beta/edit/${profile.id}`} className="vc-btn vc-btn-sm">編集する</Link>
         </div>
       )}
-      <PublicCardStage profile={profile} values={shown.values}>
-        <h1 className="sr-only">{title ?? profile.handle}</h1>
-        {profile.status === 'published' && <div className="vc-row"><ShareButtons handle={profile.handle} /></div>}
-        <Link href="/beta/create" className="vc-btn">自分のプロフィールを作る</Link>
+      <PublicCardStage profile={shown}>
+        {view => (
+          <>
+            <h1 className="sr-only">{title ?? profile.handle}</h1>
+            {profile.status === 'published' && <div className="vc-row"><ShareButtons handle={profile.handle} query={view === 'profile' ? '?view=profile' : ''} /></div>}
+            <Link href="/beta/create" className="vc-btn">自分のプロフィールを作る</Link>
+          </>
+        )}
       </PublicCardStage>
     </div>
   )

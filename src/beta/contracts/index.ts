@@ -57,6 +57,8 @@ export type Field = {
   description?: string
   dataType: DataTypeKey
   unit?: string
+  /** 値を開く先。`{value}` を入力値に置き換える。未指定の handle はコピーする */
+  linkTemplate?: string
   options?: OptionDef[]
   constraints?: FieldConstraints
   defaultInput: string

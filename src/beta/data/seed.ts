@@ -142,21 +142,18 @@ export const THEMES: Theme[] = [
 
 export const themeById = (id: string): Theme => THEMES.find(t => t.id === id) ?? THEMES[0]
 
-const block = (fieldId: string, rendererKey: string, width: 'full' | 'half' = 'full') => ({ fieldId, rendererKey, width, hidden: false })
-
 export const SEED_TEMPLATES: Template[] = [
   {
-    id: 'tpl-card', version: 1, name: '名刺カード（横）', description: 'SNSに貼りやすい横長の画像カード', owner: 'official', medium: 'card', designId: 'standard',
+    id: 'tpl-card', version: 1, name: '名刺カード（横）', description: 'SNSに貼りやすい横長の画像カード', medium: 'card', designId: 'standard',
     theme: themeById('aqua'), communityIds: [],
-    blocks: [block('f-language', 'chips', 'half'), block('f-active', 'chips', 'half'), block('f-interest', 'chips'), block('f-x', 'account', 'half'), block('f-discord', 'account', 'half')],
   },
   {
-    id: 'tpl-vrchat-v1', version: 1, name: 'VRChat V1', description: 'いまの V1 カード', owner: 'official', medium: 'card', designId: 'vrchat-v1',
-    theme: themeById('aqua'), communityIds: ['c-vrchat'], blocks: [],
+    id: 'tpl-vrchat-v1', version: 1, name: 'VRChat V1', description: 'いまの V1 カード', medium: 'card', designId: 'vrchat-v1',
+    theme: themeById('aqua'), communityIds: ['c-vrchat']
   },
   {
-    id: 'tpl-vrchat-v2', version: 1, name: 'VRChat V2', description: 'いまの Glass カード', owner: 'official', medium: 'card', designId: 'vrchat-v2',
-    theme: themeById('aqua'), communityIds: ['c-vrchat'], blocks: [],
+    id: 'tpl-vrchat-v2', version: 1, name: 'VRChat V2', description: 'いまの Glass カード', medium: 'card', designId: 'vrchat-v2',
+    theme: themeById('aqua'), communityIds: ['c-vrchat']
   },
 ]
 
@@ -219,10 +216,10 @@ export const SEED_CARDS: Card[] = [
     'f-name': '澪ちゃんねる', 'f-headline': '歌と雑談の配信', 'f-language': ['ja'], 'f-active': ['night'], 'f-vt-platform': ['youtube'], 'f-vt-genre': ['chat', 'song'], 'f-vt-collab': true, 'f-x': 'mio_vt',
   }, { accountId: 'acc-p-mio' }),
   card('p-kai', 'kai-q', 'c-vrchat', {
-    'f-name': 'Kai', 'f-headline': 'Quest only / learning Japanese', 'f-language': ['en', 'ja'], 'f-active': ['morning', 'weekend'], 'f-vrc-env': ['quest'], 'f-vrc-mic': 40, 'f-vrc-friend': 'anyone',
+    'f-name': 'Kai', 'f-language': ['en', 'ja'], 'f-vrc-env': ['quest'], 'f-vrc-mic': 40, 'f-vrc-friend': 'anyone',
   }),
   card('p-sumi', 'sumi', 'c-vrchat', {
-    'f-name': 'すみ', 'f-headline': '無言勢です。ジェスチャーで話します', 'f-language': ['ja'], 'f-active': ['evening'], 'f-vrc-env': ['desktop'], 'f-vrc-mic': 0, 'f-vrc-friend': 'after',
+    'f-name': 'すみ', 'f-language': ['ja'], 'f-vrc-env': ['desktop'], 'f-vrc-mic': 0, 'f-vrc-friend': 'after',
   }),
   card('p-rin', 'rindice', 'c-trpg', {
     'f-name': 'りん', 'f-headline': '週末にSW卓を立てています', 'f-language': ['ja'], 'f-active': ['weekend'], 'f-trpg-system': ['sw', 'coc'], 'f-trpg-role': ['gm'], 'f-trpg-style': ['voice', 'text'], 'f-trpg-beginner': true,
@@ -231,7 +228,7 @@ export const SEED_CARDS: Card[] = [
     'f-name': 'はる', 'f-headline': 'テキセ専門', 'f-language': ['ja'], 'f-active': ['latenight'], 'f-trpg-system': ['shinobi'], 'f-trpg-role': ['pl'], 'f-trpg-style': ['text'], 'f-trpg-beginner': false,
   }, { accountId: 'acc-p-haru' }),
   card('p-haru-vr', 'haru-vr', 'c-vrchat', {
-    'f-name': 'はる', 'f-language': ['ja'], 'f-active': ['latenight'], 'f-vrc-env': ['pcvr'], 'f-vrc-mic': 20,
+    'f-name': 'はる', 'f-language': ['ja'], 'f-vrc-env': ['pcvr'], 'f-vrc-mic': 20,
   }, { accountId: 'acc-p-haru' }),
   card('p-neon', 'neon', 'c-vtuber', {
     'f-name': '虹川ネオン', 'f-headline': 'ゲーム配信とお絵描き配信', 'f-language': ['ja', 'ko'], 'f-active': ['day', 'night'], 'f-vt-platform': ['youtube', 'twitch'], 'f-vt-genre': ['game', 'art'], 'f-vt-collab': false, 'f-x': 'neon_draws',
@@ -250,6 +247,9 @@ export const SEED_PROFILES: Profile[] = [
 ]
 
 export const SEED_PRESENTATIONS: Presentation[] = [
-  { id: 'pr-me-card', cardId: 'p-me', medium: 'card', theme: themeById('aqua'), blocks: [], designId: 'vrchat-v1', sourceTemplate: null },
-  { id: 'pr-mio-card', cardId: 'p-mio', medium: 'card', theme: themeById('aqua'), blocks: [], designId: 'vrchat-v2', sourceTemplate: null },
+  { id: 'pr-me-card', cardId: 'p-me', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v1', sourceTemplate: null },
+  { id: 'pr-mio-card', cardId: 'p-mio', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v2', sourceTemplate: null },
+  { id: 'pr-kai-card', cardId: 'p-kai', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v1', sourceTemplate: null },
+  { id: 'pr-sumi-card', cardId: 'p-sumi', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v1', sourceTemplate: null },
+  { id: 'pr-haru-vr-card', cardId: 'p-haru-vr', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v1', sourceTemplate: null },
 ]

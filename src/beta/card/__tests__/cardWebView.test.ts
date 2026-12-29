@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { COMMON_SECTIONS, SEED_CATALOG, SEED_CARDS, SEED_PRESENTATIONS } from '../../data/seed'
 import { buildForm } from '../../domain/form'
 import { toPublicCard } from '../../domain/search'
-import { designById, designItems } from '../designs'
+import { designById, designItems, designsFor } from '../designs'
 import { buildWebView } from '../cardWebView'
 
 const designOf = (id: string) => SEED_PRESENTATIONS.find(p => p.cardId === id)?.designId
@@ -38,4 +38,10 @@ describe('カードの Web 表示', () => {
     const held = Object.keys(SEED_CARDS.find(c => c.id === id)!.values)
     expect(held.filter(f => items && !items.has(f))).toEqual([])
   })
+
+  it('専用テンプレートがある界隈は「おまかせ」を出さない', () => {
+    expect(designsFor('c-vrchat').map(d => d.id)).toEqual(['vrchat-v1', 'vrchat-v2'])
+    expect(designsFor('c-trpg').map(d => d.id)).toEqual(['standard'])
+  })
 })
+

@@ -9,7 +9,6 @@ import { applyTemplate } from '@/beta/domain/presentation'
 import { toPublicCard } from '@/beta/domain/search'
 import { designById, designItems, designsFor } from '@/beta/card/designs'
 import { getPresentation, useBeta } from '@/beta/store/store'
-import { Dialog } from '@/beta/ui/parts'
 import CardArtwork from '@/beta/card/CardArtwork'
 
 export default function TemplatesPage() {
@@ -19,12 +18,9 @@ export default function TemplatesPage() {
   const mine = data.cards.filter(p => p.accountId === MOCK_ACCOUNT_ID)
   const [cardId, setProfileId] = useState(params.get('card') ?? mine[0]?.id)
   const card = mine.find(p => p.id === cardId) ?? mine[0]
-  const [tab, setTab] = useState<'official' | 'user'>('official')
-  const [editing, setEditing] = useState<Template | null>(null)
-  const [name, setName] = useState('')
   // このカードの界隈で使えるテンプレートだけを出す
   const usable = new Set(designsFor(card?.communityId ?? null).map(d => d.id))
-  const list = data.templates.filter(t => t.owner === tab && t.medium === 'card' && usable.has(designById(t.designId).id))
+  const list = data.templates.filter(t => t.medium === 'card' && usable.has(designById(t.designId).id))
 
   const apply = (template: Template, target: Card) => {
     data.actions.savePresentation(applyTemplate(getPresentation(data, target.id, template.medium), template))
@@ -47,19 +43,10 @@ export default function TemplatesPage() {
         <div><Link href="/beta/create" className="vc-btn vc-btn-primary">まずカードを作る</Link></div>
       )}
 
-      <div className="vc-chips" role="group" aria-label="テンプレートの種類">
-        <button type="button" className="vc-chip" aria-pressed={tab === 'official'} onClick={() => setTab('official')}>公式</button>
-        <button type="button" className="vc-chip" aria-pressed={tab === 'user'} onClick={() => setTab('user')}>自分のテンプレート</button>
-      </div>
-      {list.length === 0 && <p className="vc-panel">編集画面の「見せ方」から、今のデザインを保存できます。</p>}
-
       <div className="vc-grid">
         {list.map(template => {
           const shown = card && toPublicCard({ ...card, status: 'published' }, designItems(designById(template.designId)))
           const values = shown?.values ?? {}
-          const missing = template.blocks
-            .filter(b => values[b.fieldId] === undefined)
-            .flatMap(b => data.catalog.fields.find(f => f.id === b.fieldId)?.label ?? [])
           const presentation = applyTemplate(getPresentation(data, card?.id ?? '', template.medium), template)
           return (
             <article key={template.id} className="vc-panel vc-stack" style={{ gap: 8 }} aria-label={template.name}>
@@ -73,29 +60,14 @@ export default function TemplatesPage() {
               {template.communityIds.length > 0 && (
                 <p className="vc-hint">おすすめ：{data.catalog.communities.filter(c => template.communityIds.includes(c.id)).map(c => c.label).join('、')}</p>
               )}
-              {missing.length > 0 && <p className="vc-hint">未入力の項目（入れると表示されます）：{missing.join('、')}</p>}
               <div className="vc-row">
                 <button type="button" className="vc-btn vc-btn-primary vc-btn-sm" disabled={!card} onClick={() => card && apply(template, card)}>このデザインを使う</button>
-                {template.owner === 'user' && (
-                  <button type="button" className="vc-btn vc-btn-sm" onClick={() => { setEditing(template); setName(template.name) }}>管理</button>
-                )}
               </div>
             </article>
           )
         })}
       </div>
 
-      <Dialog open={!!editing} onClose={() => setEditing(null)} title="テンプレートの管理">
-        <input className="vc-input" aria-label="テンプレート名" value={name} maxLength={30} onChange={e => setName(e.target.value)} />
-        <div className="vc-row">
-          <button type="button" className="vc-btn vc-btn-primary" disabled={!name.trim()}
-            onClick={() => { data.actions.renameTemplate(editing!.id, name.trim()); setEditing(null) }}>名前を変更</button>
-          <button type="button" className="vc-btn vc-btn-danger"
-            onClick={() => { data.actions.deleteTemplate(editing!.id); setEditing(null) }}>削除</button>
-          <button type="button" className="vc-btn vc-btn-ghost" onClick={() => setEditing(null)}>閉じる</button>
-        </div>
-        <p className="vc-hint">削除しても、適用済みのカードの見た目は変わりません。</p>
-      </Dialog>
     </div>
   )
 }

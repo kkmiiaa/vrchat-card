@@ -3,15 +3,11 @@
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { toPng } from 'html-to-image'
-import type { CanonicalValue, PresentationBlock, Card, Theme } from '../../contracts'
-import { THEMES } from '../../data/seed'
-import { resolveBlocks } from '../../domain/presentation'
+import type { CanonicalValue, Card } from '../../contracts'
+import { shrinkToDataUrl } from '../../inputs/resizeToDataUrl'
 import { getPresentation, useBeta } from '../../store/store'
-import { Dialog } from '../parts'
 import CardArtwork, { CARD_SIZE } from '../../card/CardArtwork'
-import { CARD_BACKGROUNDS, designById, designItems, designsFor, slotFieldIds } from '../../card/designs'
-
-const FONT_LABELS: Record<Theme['font'], string> = { sans: 'ゴシック', rounded: '丸ゴシック', serif: '明朝', mono: '等幅' }
+import { CARD_BACKGROUNDS, designById, designItems, designsFor } from '../../card/designs'
 
 type Props = {
   card: Card
@@ -23,32 +19,19 @@ export default function DesignPane({ card, values }: Props) {
   const { catalog, actions } = data
   const presentation = getPresentation(data, card.id, 'card')
   const design = designById(presentation.designId)
-  // 固定デザインは枠の位置が決まっているので、表示の有無だけを選ぶ
-  const fixed = !!design.definition
-  const slotIds = new Set(slotFieldIds(design))
-  const allBlocks = resolveBlocks(presentation, catalog, Object.keys(values))
-  const blocks = fixed ? allBlocks.filter(b => slotIds.has(b.fieldId)) : allBlocks
   // 入力済みだが、このテンプレートに無いので公開されない項目
   const items = designItems(design)
   const unused = items ? catalog.fields.filter(f => card.values[f.id]?.answer.state === 'answered' && !items.has(f.id)).map(f => f.label) : []
-  // 非公開や未回答に戻した項目の並びも保持する
-  const listed = new Set(blocks.map(b => b.fieldId))
-  const dormant = presentation.blocks.filter(b => !listed.has(b.fieldId))
-  // 項目の並びは、操作したときだけ保存する（デザインの切り替えで表示数が固定されないように）
   const save = (patch: Partial<typeof presentation>) => actions.savePresentation({ ...presentation, ...patch })
-
-  const patchBlock = (fieldId: string, patch: Partial<PresentationBlock>) =>
-    save({ blocks: [...blocks.map(b => (b.fieldId === fieldId ? { ...b, ...patch } : b)), ...dormant] })
-  const move = (index: number, delta: number) => {
-    const next = [...blocks]
-    const [item] = next.splice(index, 1)
-    next.splice(index + delta, 0, item)
-    save({ blocks: [...next, ...dormant] })
+  const [imageError, setImageError] = useState<string | null>(null)
+  const upload = async (file: File) => {
+    setImageError(null)
+    try {
+      save({ background: await shrinkToDataUrl(file, 1600) })
+    } catch {
+      setImageError('画像を読み込めませんでした。別の画像を選んでください。')
+    }
   }
-
-  const [naming, setNaming] = useState(false)
-  const [templateName, setTemplateName] = useState('')
-  const [saved, setSaved] = useState(false)
 
   return (
     <>
@@ -76,96 +59,21 @@ export default function DesignPane({ card, values }: Props) {
           </div>
           <h3 className="vc-hint">背景</h3>
           <div className="vc-chips" role="group" aria-label="カードの背景">
-            <button type="button" className="vc-chip" aria-pressed={!presentation.background} onClick={() => save({ background: undefined })}>{fixed ? '標準' : 'テーマ色'}</button>
+            <button type="button" className="vc-chip" aria-pressed={!presentation.background} onClick={() => save({ background: undefined })}>標準</button>
             {CARD_BACKGROUNDS.map((src, i) => (
               <button key={src} type="button" className="vc-chip" aria-label={`背景${i + 1}`} aria-pressed={presentation.background === src}
                 onClick={() => save({ background: src })}
                 style={{ width: 56, backgroundImage: `url(${src})`, backgroundSize: 'cover', outline: presentation.background === src ? '3px solid #00aadb' : undefined }} />
             ))}
+            <label className="vc-btn vc-btn-sm">
+              画像を選ぶ
+              <input type="file" accept="image/*" className="vc-sr" aria-label="背景の画像を選ぶ"
+                onChange={e => { const file = e.target.files?.[0]; if (file) upload(file); e.target.value = '' }} />
+            </label>
           </div>
+          {imageError && <p role="alert" className="vc-error">{imageError}</p>}
         </section>
 
-      <section className="vc-panel vc-stack">
-        <div className="vc-row vc-between">
-          <h2 className="vc-h2">テーマ</h2>
-        </div>
-        <div className="vc-chips">
-          {THEMES.map(t => (
-            <button key={t.id} type="button" className="vc-chip" aria-pressed={presentation.theme.id === t.id}
-              onClick={() => save({ theme: { ...t } })}>
-              <span aria-hidden style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 7, background: t.background, border: '1px solid #999', marginRight: 6, verticalAlign: -2 }} />
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <div className="vc-row">
-          <label className="vc-check">
-            アクセント色
-            <input type="color" value={presentation.theme.accent} style={{ width: 44, height: 36 }}
-              onChange={e => save({ theme: { ...presentation.theme, accent: e.target.value } })} />
-          </label>
-          <label className="vc-check">
-            書体
-            <select className="vc-input" value={presentation.theme.font}
-              onChange={e => save({ theme: { ...presentation.theme, font: e.target.value as Theme['font'] } })}>
-              {Object.entries(FONT_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-          </label>
-        </div>
-      </section>
-
-      <section className="vc-panel">
-        <h2 className="vc-h2">{fixed ? 'カードに出す項目' : '項目の並びと表現'}</h2>
-        {blocks.length === 0 && <p className="vc-lead">「内容」で公開する項目を入力すると、ここで並べ替えられます。</p>}
-        {blocks.map((block, i) => {
-          const field = catalog.fields.find(f => f.id === block.fieldId)!
-          return (
-            <div key={block.fieldId} className="vc-field vc-stack" style={{ gap: 6 }} data-block={field.key}>
-              <div className="vc-row vc-between">
-                <label className="vc-check">
-                  <input type="checkbox" checked={!block.hidden} onChange={e => patchBlock(block.fieldId, { hidden: !e.target.checked })} />
-                  <b>{field.label}</b>
-                </label>
-                {!fixed && <span className="vc-row">
-                  <button type="button" className="vc-btn vc-btn-sm" aria-label={`${field.label}を上へ`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-                  <button type="button" className="vc-btn vc-btn-sm" aria-label={`${field.label}を下へ`} disabled={i === blocks.length - 1} onClick={() => move(i, 1)}>↓</button>
-                </span>}
-              </div>
-              {!block.hidden && !fixed && (
-                <div className="vc-row">
-                  <select className="vc-input" style={{ width: 'auto' }} aria-label={`${field.label}の幅`} value={block.width}
-                    onChange={e => patchBlock(block.fieldId, { width: e.target.value as 'full' | 'half' })}>
-                    <option value="full">幅いっぱい</option>
-                    <option value="half">半分</option>
-                  </select>
-                </div>
-              )}
-            </div>
-          )
-        })}
-      </section>
-
-      <div className="vc-row">
-        <button type="button" className="vc-btn" onClick={() => { setSaved(false); setTemplateName(''); setNaming(true) }}>
-          このデザインをテンプレートとして保存
-        </button>
-        {saved && <span role="status" className="vc-tag vc-tag-ok">保存しました</span>}
-      </div>
-      <Dialog open={naming} onClose={() => setNaming(false)} title="テンプレートとして保存">
-        <p className="vc-lead">保存されるのは見た目と並びだけで、入力した内容は含まれません。</p>
-        <input className="vc-input" aria-label="テンプレート名" value={templateName} maxLength={30} onChange={e => setTemplateName(e.target.value)} />
-        <div className="vc-row">
-          <button type="button" className="vc-btn vc-btn-primary" disabled={!templateName.trim()}
-            onClick={() => {
-              actions.saveTemplate({ ...presentation, blocks: [...blocks, ...dormant] }, templateName.trim())
-              setNaming(false)
-              setSaved(true)
-            }}>
-            保存
-          </button>
-          <button type="button" className="vc-btn vc-btn-ghost" onClick={() => setNaming(false)}>やめる</button>
-        </div>
-      </Dialog>
     </>
   )
 }
@@ -204,7 +112,7 @@ function CardStage({ card, values }: {
       <CardArtwork catalog={data.catalog} values={values} presentation={presentation} cardRef={cardRef} onOverflow={setOverflow} />
       {overflow && (
         <p role="alert" className="vc-error">
-          項目がカードに入りきりません。下の一覧で表示する項目を減らしてください。
+          項目がカードに入りきりません。自己紹介などの長い文章を短くしてください。
         </p>
       )}
       {error && <p role="alert" className="vc-error">{error}</p>}

@@ -8,7 +8,6 @@ import GenericCardRenderer from '@/components/GenericCardRenderer'
 import { fontMap } from '@/lib/fontMap'
 import { CARD_LANDSCAPE_HEIGHT, CARD_LANDSCAPE_WIDTH, } from '@/lib/cardDimensions'
 import type { CanonicalValue, Catalog, Presentation } from '../contracts'
-import { resolveBlocks } from '../domain/presentation'
 import { designById } from './designs'
 import { standardDesign } from './standard'
 import { toCardValues } from './values'
@@ -27,7 +26,7 @@ export function resolveCard(catalog: Catalog, values: Record<string, CanonicalVa
   const design = designById(presentation.designId)
   return design.definition
     ? { fixed: true, definition: design.definition, slots: design.slots, defaultSurface: design.defaultSurface }
-    : { fixed: false, defaultSurface: undefined, ...standardDesign(catalog, resolveBlocks(presentation, catalog, Object.keys(values)), presentation.theme, !!presentation.background) }
+    : { fixed: false, defaultSurface: undefined, ...standardDesign(catalog, Object.keys(values), presentation.theme, !!presentation.background) }
 }
 
 /** 背景を選んでいないとき、固定デザインは現行と同じ初期背景、おまかせはテーマの背景 */
@@ -58,14 +57,12 @@ export default function CardArtwork({ catalog, values, presentation, maxWidth, c
   const [width, setWidth] = useState(0)
   const [height, setHeight] = useState(0)
 
-  const hidden = new Set(presentation.blocks.filter(b => b.hidden).map(b => b.fieldId))
   const { fixed, definition, slots, defaultSurface } = resolveCard(catalog, values, presentation)
-  const visible = Object.fromEntries(Object.entries(values).filter(([id]) => !hidden.has(id)))
   // 重ねる下地は、指定がなければ現行と同じ初期値を使う（余白の計算にも必要）
   const overlay = definition.overlayKey && !definition.overlayFixed ? getComponent(definition.overlayKey)?.defaultValue : undefined
   const blockValues = {
     ...(overlay ? { [definition.overlayKey!]: overlay } : {}),
-    ...toCardValues(definition, slots, catalog.fields, visible),
+    ...toCardValues(definition, slots, catalog.fields, values),
   }
 
   const background = cardBackground(presentation)

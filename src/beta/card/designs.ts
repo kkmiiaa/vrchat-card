@@ -46,7 +46,7 @@ export const CARD_DESIGNS: CardDesign[] = [
   {
     id: STANDARD_DESIGN_ID,
     label: 'おまかせ',
-    description: '界隈の項目をすべて使い、自動で組み立てる。どの界隈でも使えます',
+    description: '界隈の項目をすべて使い、決まった形に並べる。専用テンプレートがない界隈で使います',
     communityId: null,
     definition: null,
     slots: {},
@@ -94,7 +94,10 @@ export const slotFieldIds = (design: CardDesign): string[] =>
 export const designItems = (design: CardDesign): ReadonlySet<string> | null =>
   design.definition ? new Set([...slotFieldIds(design), ...(design.webOnly ?? [])]) : null
 
-export const designsFor = (communityId: string | null): CardDesign[] =>
-  CARD_DESIGNS.filter(d => d.communityId === null || d.communityId === communityId)
+/** 専用テンプレートがある界隈はそれだけ。ない界隈は「おまかせ」 */
+export function designsFor(communityId: string | null): CardDesign[] {
+  const dedicated = CARD_DESIGNS.filter(d => d.communityId !== null && d.communityId === communityId)
+  return dedicated.length ? dedicated : CARD_DESIGNS.filter(d => d.communityId === null)
+}
 
 export const CARD_BACKGROUNDS = [1, 2, 3, 4, 5].map(n => `/backgrounds/bg_${n}.webp`)

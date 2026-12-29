@@ -49,7 +49,7 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
 
   await field(page, 'vrchat.mic_on_rate').getByRole('slider').fill('90')
   await field(page, 'common.languages').getByRole('button', { name: '日本語' }).click()
-  await field(page, 'common.age_group').getByRole('button', { name: '20代' }).click()
+  await field(page, 'vrchat.gender').getByRole('button', { name: '女性' }).click()
 
   // 下書きは検索に出ない
   await page.goto('/beta/search')
@@ -58,7 +58,7 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
 
   await page.goto('/beta/me')
   await page.getByRole('article', { name: 'VRChat用' }).filter({ hasText: 'e2e-taro' }).getByRole('link', { name: '公開設定' }).click()
-  await expect(page.getByLabel('年代を公開')).not.toBeChecked()
+  await expect(page.getByLabel('性別を公開')).not.toBeChecked()
   await page.getByRole('button', { name: 'この内容で公開する' }).click()
   await page.getByLabel('プロフィールページと検索に載せる').check()
   await expect(page.getByText('公開中').first()).toBeVisible()
@@ -67,7 +67,7 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
   await page.goto('/beta/p/e2e-taro')
   await expect(page.getByRole('heading', { name: 'テスト太郎' })).toBeVisible()
   await expect(page.getByText('90%').first()).toBeVisible()
-  await expect(page.getByText('20代')).toHaveCount(0)
+  await expect(page.getByText('女性')).toHaveCount(0)
   await expectNoHorizontalScroll(page)
 
   await page.goto('/beta/communities/vrchat')
@@ -110,10 +110,12 @@ test('プロフィールページには載せたカードだけが並び、載�
   await expect(page).toHaveURL(/\/beta\/u\/yuzu$/)
 })
 
-test('見せ方を変えても値は変わらず、画像カードを保存できる', async ({ page }) => {
+test('テンプレートと背景を変えても値は変わらず、画像カードを保存できる', async ({ page }) => {
   await page.goto('/beta/edit/p-me?tab=design')
-  await page.getByRole('button', { name: /ナイト/ }).click()
-  await page.getByRole('button', { name: 'おまかせ' }).click()
+  await page.getByRole('button', { name: 'VRChat V2' }).click()
+  await page.getByLabel('背景の画像を選ぶ').setInputFiles('public/backgrounds/bg_2.webp')
+  // 色・書体・並べ替えは利用者に出さない
+  await expect(page.getByLabel('アクセント色')).toHaveCount(0)
 
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: '画像をダウンロード' }).click()
@@ -121,29 +123,16 @@ test('見せ方を変えても値は変わらず、画像カードを保存で�
   expect(fs.statSync(file).size).toBeGreaterThan(10_000)
   await expectNoHorizontalScroll(page)
 
-  // 収まらないときは切り捨てずに警告する
-  const hidden = page.locator('[data-block] input[type="checkbox"]:not(:checked)')
-  while (await hidden.count()) await hidden.first().check()
-  await expect(page.getByRole('alert').filter({ hasText: '入りきりません' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '画像をダウンロード' })).toBeDisabled()
-
   await page.goto('/beta/edit/p-me')
   await expect(field(page, 'vrchat.mic_on_rate').getByRole('slider')).toHaveValue('80')
 })
 
-test('テンプレートの適用・保存・削除と、カードの複製', async ({ page }) => {
+test('テンプレートの適用と、カードの複製', async ({ page }) => {
   await page.goto('/beta/templates?card=p-me')
+  // このカードの界隈で使えるテンプレートだけが出る
+  await expect(page.getByRole('article')).toHaveCount(2)
   await page.getByRole('article', { name: 'VRChat V2' }).getByRole('button', { name: 'このデザインを使う' }).click()
   await expect(page).toHaveURL(/tab=design/)
-  await page.getByRole('button', { name: 'このデザインをテンプレートとして保存' }).click()
-  await page.getByLabel('テンプレート名').fill('じぶん風')
-  await page.getByRole('button', { name: '保存', exact: true }).click()
-
-  await page.goto('/beta/templates')
-  await page.getByRole('button', { name: '自分のテンプレート' }).click()
-  await page.getByRole('article', { name: 'じぶん風' }).getByRole('button', { name: '管理' }).click()
-  await page.getByRole('button', { name: '削除' }).click()
-  await expect(page.getByRole('article', { name: 'じぶん風' })).toHaveCount(0)
 
   await page.goto('/beta/me')
   await page.getByRole('article', { name: 'VRChat用' }).getByRole('button', { name: '複製' }).click()
@@ -208,17 +197,15 @@ test('公開ページはカードと Web を切り替えられ、URL に残る',
 
 test('テンプレートを変えると聞かれる項目が変わり、入力は残る', async ({ page }) => {
   await page.goto('/beta/edit/p-me')
-  await expect(field(page, 'common.interests')).toHaveCount(0)
+  await expect(field(page, 'vrchat.trust_rank')).toHaveCount(0)
   await page.getByRole('tab', { name: /見せ方/ }).click()
-  await page.getByRole('button', { name: 'おまかせ' }).click()
+  await page.getByRole('button', { name: 'VRChat V2' }).click()
   await page.getByRole('tab', { name: /内容/ }).click()
-  await expect(field(page, 'common.interests')).toBeVisible()
-  await field(page, 'common.headline').getByRole('textbox').fill('切り替え確認')
+  await field(page, 'vrchat.trust_rank').getByRole('button', { name: 'Trusted User' }).click()
   await page.getByRole('tab', { name: /見せ方/ }).click()
   await page.getByRole('button', { name: 'VRChat V1' }).click()
-  await expect(page.getByText('このテンプレートに無いので公開されません')).toContainText('ひとこと')
+  await expect(page.getByText('このテンプレートに無いので公開されません')).toContainText('Trust Rank')
   await page.goto('/beta/p/yuzu?view=web')
   await expect(page.locator('.vw')).toBeVisible()
-  await expect(page.locator('.vw')).not.toContainText('切り替え確認')
+  await expect(page.locator('.vw')).not.toContainText('Trusted User')
 })
-

@@ -3,7 +3,7 @@ import type { Card, SearchQuery } from '../../contracts'
 import { COMMON_SECTIONS, SEED_CATALOG, SEED_CARDS, SEED_TEMPLATES, themeById } from '../../data/seed'
 import { similarFields } from '../catalog'
 import { buildForm } from '../form'
-import { applyTemplate, CARD_DEFAULT_VISIBLE, createPresentation, resolveBlocks } from '../presentation'
+import { applyTemplate, createPresentation } from '../presentation'
 import { fieldCoverage, filterableFields, searchCards, toPublicCard } from '../search'
 import { nextFieldValue, normalizeValue } from '../values'
 
@@ -119,28 +119,13 @@ describe('公開投影と検索', () => {
   })
 })
 
-describe('表示構成', () => {
-  const fieldIds = Object.keys(me().values)
-
-  it('名前などの役割を持つ項目はブロックにしない', () => {
-    const blocks = resolveBlocks(createPresentation('p-me', 'web', themeById('paper')), SEED_CATALOG, fieldIds)
-    expect(blocks.map(b => b.fieldId)).not.toContain('f-name')
-    expect(blocks.every(b => !b.hidden)).toBe(true)
-  })
-
-  it('画像カードは初期表示数を超えた項目を非表示で足す', () => {
-    const blocks = resolveBlocks(createPresentation('p-me', 'card', themeById('paper')), SEED_CATALOG, fieldIds)
-    expect(blocks.filter(b => !b.hidden)).toHaveLength(CARD_DEFAULT_VISIBLE)
-    expect(blocks.length).toBeGreaterThan(CARD_DEFAULT_VISIBLE)
-  })
-
-  it('テンプレート適用は見た目だけをコピーし、無い項目も末尾に残る', () => {
-    const template = SEED_TEMPLATES.find(t => t.id === 'tpl-card')!
+describe('テンプレート', () => {
+  it('適用すると見た目の指定だけが写り、入力値は持たない', () => {
+    const template = SEED_TEMPLATES.find(t => t.id === 'tpl-vrchat-v2')!
     const applied = applyTemplate(createPresentation('p-me', 'card', themeById('paper')), template)
-    applied.blocks[0].hidden = true
-    expect(template.blocks[0].hidden).toBe(false)
-    const blocks = resolveBlocks(applied, SEED_CATALOG, fieldIds)
-    expect(blocks.map(b => b.fieldId)).toContain('f-vrc-mic')
+    expect(applied).toMatchObject({ designId: 'vrchat-v2', sourceTemplate: { templateId: template.id, version: template.version } })
+    applied.theme.accent = '#000000'
+    expect(template.theme.accent).not.toBe('#000000')
   })
 })
 

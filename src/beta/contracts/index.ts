@@ -168,19 +168,11 @@ export type Theme = {
   font: 'sans' | 'rounded' | 'serif' | 'mono'
 }
 
-export type PresentationBlock = {
-  fieldId: string
-  rendererKey: string
-  width: 'full' | 'half'
-  hidden: boolean
-}
-
 export type Presentation = {
   id: string
   cardId: string
   medium: Medium
   theme: Theme
-  blocks: PresentationBlock[]
   /** Web 表示の章の並べ方。index は左に目次、single は1列 */
   webLayout?: 'index' | 'single'
   /** カードの土台となるデザイン。未指定は自動で組み立てる「おまかせ」 */
@@ -195,10 +187,8 @@ export type Template = {
   version: number
   name: string
   description: string
-  owner: 'official' | 'user'
   medium: Medium
   theme: Theme
-  blocks: PresentationBlock[]
   designId?: string
   background?: string
   /** おすすめ表示の関係のみ。Field の意味は定義しない */

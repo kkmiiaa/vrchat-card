@@ -27,12 +27,12 @@ import {
   SEED_TEMPLATES,
   themeById,
 } from '../data/seed'
-import { designById, designItems } from '../card/designs'
+import { designById, designItems, designsFor } from '../card/designs'
 import { createPresentation } from '../domain/presentation'
 import { toPublicCard } from '../domain/search'
 import { nextFieldValue, normalizeValue } from '../domain/values'
 
-export const STORAGE_KEY = 'vaacard.beta.v10'
+export const STORAGE_KEY = 'vaacard.beta.v11'
 
 export type BetaData = {
   catalog: Catalog
@@ -174,36 +174,6 @@ function makeActions(update: (fn: (d: BetaData) => BetaData) => void) {
       }))
     },
 
-    saveTemplate(source: Presentation, name: string) {
-      update(d => ({
-        ...d,
-        templates: [
-          ...d.templates,
-          {
-            id: uid('tpl'),
-            version: 1,
-            name,
-            description: '自分で保存したデザイン',
-            owner: 'user',
-            medium: source.medium,
-            theme: { ...source.theme },
-            blocks: source.blocks.map(b => ({ ...b })),
-            designId: source.designId,
-            background: source.background,
-            communityIds: [],
-          },
-        ],
-      }))
-    },
-
-    renameTemplate(id: string, name: string) {
-      update(d => ({ ...d, templates: d.templates.map(t => (t.id === id && t.owner === 'user' ? { ...t, name } : t)) }))
-    },
-
-    deleteTemplate(id: string) {
-      update(d => ({ ...d, templates: d.templates.filter(t => !(t.id === id && t.owner === 'user')) }))
-    },
-
     // ─── 運営 ──────────────────────────────────────────────────────────────
     upsertField(field: Field) {
       update(d => {
@@ -301,16 +271,17 @@ export function useBeta(): Store {
   return store
 }
 
-export function getPresentation(data: BetaData, cardId: string, medium: Medium): Presentation {
-  return (
-    data.presentations.find(p => p.cardId === cardId && p.medium === medium) ??
-    createPresentation(cardId, medium, themeById('aqua'))
-  )
+/** 保存がなければ、その界隈の最初のテンプレートを使う */
+export function getPresentation(data: Pick<BetaData, 'presentations' | 'cards'>, cardId: string, medium: Medium): Presentation {
+  const saved = data.presentations.find(p => p.cardId === cardId && p.medium === medium)
+  if (saved) return saved
+  const communityId = data.cards.find(c => c.id === cardId)?.communityId ?? null
+  return { ...createPresentation(cardId, medium, themeById('aqua')), designId: designsFor(communityId)[0].id }
 }
 
 /** そのカードのテンプレートが持つ項目 */
-export const cardItems = (data: Pick<BetaData, 'presentations'>, cardId: string) =>
-  designItems(designById(data.presentations.find(p => p.cardId === cardId && p.medium === 'card')?.designId))
+export const cardItems = (data: Pick<BetaData, 'presentations' | 'cards'>, cardId: string) =>
+  designItems(designById(getPresentation(data, cardId, 'card').designId))
 
 /** 他の人に見える内容 */
-export const publicCard = (data: Pick<BetaData, 'presentations'>, card: Card) => toPublicCard(card, cardItems(data, card.id))
+export const publicCard = (data: Pick<BetaData, 'presentations' | 'cards'>, card: Card) => toPublicCard(card, cardItems(data, card.id))

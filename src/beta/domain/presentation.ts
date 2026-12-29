@@ -3,10 +3,10 @@ import type { Catalog, Field, Medium, Presentation, PresentationBlock, Template,
 /** 画像カードの初期状態で表示する項目数 */
 export const CARD_DEFAULT_VISIBLE = 5
 
-export function createPresentation(profileId: string, medium: Medium, theme: Theme): Presentation {
+export function createPresentation(cardId: string, medium: Medium, theme: Theme): Presentation {
   return {
-    id: `pr-${profileId}-${medium}`,
-    profileId,
+    id: `pr-${cardId}-${medium}`,
+    cardId,
     medium,
     theme,
     blocks: [],

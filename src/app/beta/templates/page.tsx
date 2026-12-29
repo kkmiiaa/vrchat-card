@@ -3,10 +3,10 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-import type { Profile, Template } from '@/beta/contracts'
+import type { Card, Template } from '@/beta/contracts'
 import { MOCK_ACCOUNT_ID } from '@/beta/data/seed'
 import { applyTemplate } from '@/beta/domain/presentation'
-import { toPublicProfile } from '@/beta/domain/search'
+import { toPublicCard } from '@/beta/domain/search'
 import { getPresentation, useBeta } from '@/beta/store/store'
 import { Dialog } from '@/beta/ui/parts'
 import CardArtwork from '@/beta/card/CardArtwork'
@@ -15,15 +15,15 @@ export default function TemplatesPage() {
   const data = useBeta()
   const router = useRouter()
   const params = useSearchParams()
-  const mine = data.profiles.filter(p => p.accountId === MOCK_ACCOUNT_ID)
-  const [profileId, setProfileId] = useState(params.get('profile') ?? mine[0]?.id)
-  const profile = mine.find(p => p.id === profileId) ?? mine[0]
+  const mine = data.cards.filter(p => p.accountId === MOCK_ACCOUNT_ID)
+  const [cardId, setProfileId] = useState(params.get('card') ?? mine[0]?.id)
+  const card = mine.find(p => p.id === cardId) ?? mine[0]
   const [tab, setTab] = useState<'official' | 'user'>('official')
   const [editing, setEditing] = useState<Template | null>(null)
   const [name, setName] = useState('')
   const list = data.templates.filter(t => t.owner === tab && t.medium === 'card')
 
-  const apply = (template: Template, target: Profile) => {
+  const apply = (template: Template, target: Card) => {
     data.actions.savePresentation(applyTemplate(getPresentation(data, target.id, template.medium), template))
     router.push(`/beta/edit/${target.id}?tab=design`)
   }
@@ -31,17 +31,17 @@ export default function TemplatesPage() {
   return (
     <div className="vc-stack">
       <h1 className="vc-h1">テンプレート</h1>
-      <p className="vc-lead">テンプレートは見た目のひな形です。使わなくてもプロフィールは作れます。適用しても入力した内容は変わりません。</p>
+      <p className="vc-lead">テンプレートは見た目のひな形です。使わなくてもカードは作れます。適用しても入力した内容は変わりません。</p>
 
-      {profile ? (
+      {card ? (
         <label className="vc-label">
-          適用するプロフィール
-          <select className="vc-input" value={profile.id} onChange={e => setProfileId(e.target.value)}>
+          適用するカード
+          <select className="vc-input" value={card.id} onChange={e => setProfileId(e.target.value)}>
             {mine.map(p => <option key={p.id} value={p.id}>{p.internalName}</option>)}
           </select>
         </label>
       ) : (
-        <div><Link href="/beta/create" className="vc-btn vc-btn-primary">まずプロフィールを作る</Link></div>
+        <div><Link href="/beta/create" className="vc-btn vc-btn-primary">まずカードを作る</Link></div>
       )}
 
       <div className="vc-chips" role="group" aria-label="テンプレートの種類">
@@ -52,12 +52,12 @@ export default function TemplatesPage() {
 
       <div className="vc-grid">
         {list.map(template => {
-          const shown = profile && toPublicProfile({ ...profile, status: 'published' })
+          const shown = card && toPublicCard({ ...card, status: 'published' })
           const values = shown?.values ?? {}
           const missing = template.blocks
             .filter(b => values[b.fieldId] === undefined)
             .flatMap(b => data.catalog.fields.find(f => f.id === b.fieldId)?.label ?? [])
-          const presentation = applyTemplate(getPresentation(data, profile?.id ?? '', template.medium), template)
+          const presentation = applyTemplate(getPresentation(data, card?.id ?? '', template.medium), template)
           return (
             <article key={template.id} className="vc-panel vc-stack" style={{ gap: 8 }} aria-label={template.name}>
               <div aria-hidden style={{ height: 240, overflow: 'hidden', borderRadius: 12, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -72,7 +72,7 @@ export default function TemplatesPage() {
               )}
               {missing.length > 0 && <p className="vc-hint">未入力の項目（入れると表示されます）：{missing.join('、')}</p>}
               <div className="vc-row">
-                <button type="button" className="vc-btn vc-btn-primary vc-btn-sm" disabled={!profile} onClick={() => profile && apply(template, profile)}>このデザインを使う</button>
+                <button type="button" className="vc-btn vc-btn-primary vc-btn-sm" disabled={!card} onClick={() => card && apply(template, card)}>このデザインを使う</button>
                 {template.owner === 'user' && (
                   <button type="button" className="vc-btn vc-btn-sm" onClick={() => { setEditing(template); setName(template.name) }}>管理</button>
                 )}
@@ -91,7 +91,7 @@ export default function TemplatesPage() {
             onClick={() => { data.actions.deleteTemplate(editing!.id); setEditing(null) }}>削除</button>
           <button type="button" className="vc-btn vc-btn-ghost" onClick={() => setEditing(null)}>閉じる</button>
         </div>
-        <p className="vc-hint">削除しても、適用済みのプロフィールの見た目は変わりません。</p>
+        <p className="vc-hint">削除しても、適用済みのカードの見た目は変わりません。</p>
       </Dialog>
     </div>
   )

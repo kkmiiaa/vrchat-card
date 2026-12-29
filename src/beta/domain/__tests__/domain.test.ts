@@ -1,37 +1,38 @@
 import { describe, expect, it } from 'vitest'
-import type { Profile, SearchQuery } from '../../contracts'
-import { COMMON_SECTIONS, SEED_CATALOG, SEED_PROFILES, SEED_TEMPLATES, themeById } from '../../data/seed'
+import type { Card, SearchQuery } from '../../contracts'
+import { COMMON_SECTIONS, SEED_CATALOG, SEED_CARDS, SEED_TEMPLATES, themeById } from '../../data/seed'
 import { similarFields } from '../catalog'
 import { buildForm } from '../form'
 import { applyTemplate, CARD_DEFAULT_VISIBLE, createPresentation, resolveBlocks } from '../presentation'
-import { fieldCoverage, filterableFields, searchProfiles, toPublicProfile } from '../search'
+import { fieldCoverage, filterableFields, searchCards, toPublicCard } from '../search'
 import { nextFieldValue, normalizeValue } from '../values'
 
 const field = (id: string) => SEED_CATALOG.fields.find(f => f.id === id)!
-const me = () => structuredClone(SEED_PROFILES.find(p => p.id === 'p-me')!)
+const me = () => structuredClone(SEED_CARDS.find(p => p.id === 'p-me')!)
 const ids = (sections: ReturnType<typeof buildForm>) => sections.flatMap(s => s.entries.map(e => e.field.id))
-const query = (patch: Partial<SearchQuery> = {}): SearchQuery => ({ keyword: '', communityIds: [], communityMatch: 'any', conditions: [], ...patch })
-const found = (profiles: Profile[], patch: Partial<SearchQuery>) => searchProfiles(profiles, SEED_CATALOG, query(patch)).profiles.map(p => p.id)
+const query = (patch: Partial<SearchQuery> = {}): SearchQuery => ({ keyword: '', communityIds: [], conditions: [], ...patch })
+const found = (cards: Card[], patch: Partial<SearchQuery>) => searchCards(cards, SEED_CATALOG, query(patch)).cards.map(p => p.id)
 
 describe('buildForm', () => {
-  it('界隈を選ぶと推奨項目が出て、複数界隈の共通項目は 1 回だけ出る', () => {
-    const list = ids(buildForm(SEED_CATALOG, COMMON_SECTIONS, ['c-vrchat', 'c-trpg']))
+  it('選んだ界隈の項目だけが、基本・界隈・つながるの順で 1 回ずつ出る', () => {
+    const sections = buildForm(SEED_CATALOG, COMMON_SECTIONS, 'c-vrchat')
+    const list = ids(sections)
+    expect(sections.map(s => s.label)).toEqual(['基本', 'VRChat', 'つながる'])
     expect(list).toContain('f-vrc-mic')
-    expect(list).toContain('f-trpg-system')
-    expect(list).not.toContain('f-vt-genre')
-    expect(list.filter(id => id === 'f-active')).toHaveLength(1)
+    expect(list).not.toContain('f-trpg-system')
     expect(new Set(list).size).toBe(list.length)
+    expect(sections.at(-1)!.entries.map(e => e.field.id)).toContain('f-vrc-id')
   })
 
   it('界隈を外しても回答済みの項目は残る', () => {
-    const sections = buildForm(SEED_CATALOG, COMMON_SECTIONS, [], me().values)
+    const sections = buildForm(SEED_CATALOG, COMMON_SECTIONS, null, me().values)
     expect(ids(sections)).toContain('f-vrc-mic')
   })
 
   it('廃止した項目は、回答がある人にだけ出る', () => {
     const catalog = { ...SEED_CATALOG, fields: SEED_CATALOG.fields.map(f => (f.id === 'f-vrc-mic' ? { ...f, lifecycle: 'deprecated' as const } : f)) }
-    expect(ids(buildForm(catalog, COMMON_SECTIONS, ['c-vrchat']))).not.toContain('f-vrc-mic')
-    expect(ids(buildForm(catalog, COMMON_SECTIONS, ['c-vrchat'], me().values))).toContain('f-vrc-mic')
+    expect(ids(buildForm(catalog, COMMON_SECTIONS, 'c-vrchat'))).not.toContain('f-vrc-mic')
+    expect(ids(buildForm(catalog, COMMON_SECTIONS, 'c-vrchat', me().values))).toContain('f-vrc-mic')
   })
 })
 
@@ -53,41 +54,43 @@ describe('値', () => {
 })
 
 describe('公開投影と検索', () => {
-  it('下書き・非公開の値・非公開の所属は含まれない', () => {
-    const profile = me()
-    expect(toPublicProfile({ ...profile, status: 'draft' })).toBeNull()
-    expect(toPublicProfile(profile)!.values).not.toHaveProperty('f-age')
-    profile.communities[0].visibility = 'private'
-    expect(toPublicProfile(profile)!.communityIds).toEqual([])
-    expect(found([profile], { communityIds: ['c-vrchat'] })).toEqual([])
+  it('下書きと非公開の値は含まれない', () => {
+    const card = me()
+    expect(toPublicCard({ ...card, status: 'draft' })).toBeNull()
+    expect(toPublicCard(card)!.values).not.toHaveProperty('f-age')
+  })
+
+  it('一覧に載せないカードは検索に出ない', () => {
+    expect(found([{ ...me(), listed: false }], {})).toEqual([])
   })
 
   it('非公開・検索オフの値では一致しない。公開のままなら表示はされる', () => {
-    const profile = me()
-    profile.values['f-vrc-mic'].searchable = false
+    const card = me()
+    card.values['f-vrc-mic'].searchable = false
     const condition = { fieldId: 'f-vrc-mic', op: 'range' as const, min: 50 }
-    expect(found([profile], { conditions: [condition] })).toEqual([])
-    expect(toPublicProfile(profile)!.values['f-vrc-mic']).toBe(80)
-    profile.values['f-name'].visibility = 'private'
-    expect(found([profile], { keyword: 'ゆず' })).toEqual([])
+    expect(found([card], { conditions: [condition] })).toEqual([])
+    expect(toPublicCard(card)!.values['f-vrc-mic']).toBe(80)
+    card.values['f-name'].visibility = 'private'
+    expect(found([card], { keyword: 'ゆず' })).toEqual([])
   })
 
   it('AND 条件は同じプロフィール内で評価し、0% は未回答と区別する', () => {
-    expect(found(SEED_PROFILES, {
+    expect(found(SEED_CARDS, {
       communityIds: ['c-vrchat'],
       conditions: [{ fieldId: 'f-language', op: 'anyOf', value: ['ja'] }, { fieldId: 'f-vrc-mic', op: 'range', min: 80 }],
     }).sort()).toEqual(['p-me', 'p-mio'])
-    expect(found(SEED_PROFILES, { conditions: [{ fieldId: 'f-vrc-mic', op: 'range', max: 0 }] })).toEqual(['p-sumi'])
+    expect(found(SEED_CARDS, { conditions: [{ fieldId: 'f-vrc-mic', op: 'range', max: 0 }] })).toEqual(['p-sumi'])
   })
 
-  it('界隈横断の「どれか」と「すべて」', () => {
-    const communityIds = ['c-trpg', 'c-vrchat']
-    expect(found(SEED_PROFILES, { communityIds, communityMatch: 'all' })).toEqual(['p-haru'])
-    expect(found(SEED_PROFILES, { communityIds }).length).toBeGreaterThan(1)
+  it('複数の界隈を指定するとどれかのカードが出る', () => {
+    const found2 = found(SEED_CARDS, { communityIds: ['c-trpg', 'c-vtuber'] })
+    expect(found2).toContain('p-haru')
+    expect(found2).toContain('p-neon')
+    expect(found2).not.toContain('p-kai')
   })
 
   it('キーワードは選択肢の表示名でも一致する', () => {
-    expect(found(SEED_PROFILES, { keyword: 'Quest' })).toContain('p-kai')
+    expect(found(SEED_CARDS, { keyword: 'Quest' })).toContain('p-kai')
   })
 
   it('絞り込みに機微な項目を出さない', () => {

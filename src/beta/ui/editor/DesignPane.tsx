@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { toPng } from 'html-to-image'
-import type { CanonicalValue, PresentationBlock, Profile, Theme } from '../../contracts'
+import type { CanonicalValue, PresentationBlock, Card, Theme } from '../../contracts'
 import { THEMES } from '../../data/seed'
 import { resolveBlocks } from '../../domain/presentation'
 import { getPresentation, useBeta } from '../../store/store'
@@ -14,14 +14,14 @@ import { CARD_BACKGROUNDS, CARD_DESIGNS, designById, placedFieldIds, slotFieldId
 const FONT_LABELS: Record<Theme['font'], string> = { sans: 'ゴシック', rounded: '丸ゴシック', serif: '明朝', mono: '等幅' }
 
 type Props = {
-  profile: Profile
+  card: Card
   values: Record<string, CanonicalValue>
 }
 
-export default function DesignPane({ profile, values }: Props) {
+export default function DesignPane({ card, values }: Props) {
   const data = useBeta()
   const { catalog, actions } = data
-  const presentation = getPresentation(data, profile.id, 'card')
+  const presentation = getPresentation(data, card.id, 'card')
   const design = designById(presentation.designId)
   // 固定デザインは枠の位置が決まっているので、表示の有無だけを選ぶ
   const fixed = !!design.definition
@@ -58,12 +58,12 @@ export default function DesignPane({ profile, values }: Props) {
     <>
       <p className="vc-hint">ここで変わるのは見た目だけです。入力した内容・公開設定・検索結果は変わりません。</p>
 
-      <CardStage profile={profile} values={values} onOrientation={o => save({ orientation: o })} />
+      <CardStage card={card} values={values} onOrientation={o => save({ orientation: o })} />
 
       <section className="vc-panel vc-stack">
           <div className="vc-row vc-between">
             <h2 className="vc-h2">カードのデザイン</h2>
-            <Link className="vc-btn vc-btn-sm" href={`/beta/templates?profile=${profile.id}`}>テンプレートから選ぶ</Link>
+            <Link className="vc-btn vc-btn-sm" href={`/beta/templates?card=${card.id}`}>テンプレートから選ぶ</Link>
           </div>
           <div className="vc-chips" role="group" aria-label="カードのデザイン">
             {CARD_DESIGNS.map(d => (
@@ -71,6 +71,12 @@ export default function DesignPane({ profile, values }: Props) {
             ))}
           </div>
           <p className="vc-hint">{design.description}</p>
+          <h3 className="vc-hint">Web の並べ方</h3>
+          <div className="vc-chips" role="group" aria-label="Web の並べ方">
+            {([['index', '目次つき'], ['single', '1列']] as const).map(([id, label]) => (
+              <button key={id} type="button" className="vc-chip" aria-pressed={(presentation.webLayout ?? 'index') === id} onClick={() => save({ webLayout: id })}>{label}</button>
+            ))}
+          </div>
           <h3 className="vc-hint">背景</h3>
           <div className="vc-chips" role="group" aria-label="カードの背景">
             <button type="button" className="vc-chip" aria-pressed={!presentation.background} onClick={() => save({ background: undefined })}>{fixed ? '標準' : 'テーマ色'}</button>
@@ -169,13 +175,13 @@ export default function DesignPane({ profile, values }: Props) {
   )
 }
 
-function CardStage({ profile, values, onOrientation }: {
-  profile: Profile
+function CardStage({ card, values, onOrientation }: {
+  card: Card
   values: Record<string, CanonicalValue>
   onOrientation: (o: 'landscape' | 'portrait') => void
 }) {
   const data = useBeta()
-  const presentation = getPresentation(data, profile.id, 'card')
+  const presentation = getPresentation(data, card.id, 'card')
   const size = cardSize(presentation.orientation)
   const cardRef = useRef<HTMLDivElement>(null)
   const [overflow, setOverflow] = useState(false)
@@ -191,7 +197,7 @@ function CardStage({ profile, values, onOrientation }: {
       const url = await toPng(cardRef.current, { width: size.width, height: cardRef.current.offsetHeight, pixelRatio: 2, cacheBust: true })
       const a = document.createElement('a')
       a.href = url
-      a.download = `vaacard-${profile.handle}.png`
+      a.download = `vaacard-${card.handle}.png`
       a.click()
     } catch {
       setError('画像を作れませんでした。もう一度お試しください。')

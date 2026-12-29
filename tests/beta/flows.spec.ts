@@ -20,12 +20,12 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(overflow, `横スクロール: ${page.url()}`).toBeLessThanOrEqual(1)
 }
 
-async function createProfile(page: Page, name: string, handle: string, communities: string[]) {
+async function createCard(page: Page, name: string, handle: string, community: string) {
   await page.goto('/beta/create')
   await page.getByLabel('名前', { exact: true }).fill(name)
-  await page.getByLabel(/プロフィールのURL/).fill(handle)
+  await page.getByLabel(/カードのURL/).fill(handle)
   await page.getByRole('button', { name: '次へ' }).click()
-  for (const c of communities) await page.getByRole('button', { name: new RegExp(c) }).click()
+  await page.getByRole('button', { name: new RegExp(community) }).click()
   await page.getByRole('button', { name: /入力をはじめる/ }).click()
   await expect(page).toHaveURL(/\/beta\/edit\//)
 }
@@ -33,7 +33,7 @@ async function createProfile(page: Page, name: string, handle: string, communiti
 const field = (page: Page, key: string) => page.locator(`[data-field="${key}"]`)
 
 test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索', async ({ page }) => {
-  await createProfile(page, 'テスト太郎', 'e2e-taro', ['VRChat'])
+  await createCard(page, 'テスト太郎', 'e2e-taro', 'VRChat')
 
   // 界隈の推奨項目が出る。他の界隈の項目は出ない
   await expect(field(page, 'vrchat.mic_on_rate')).toBeVisible()
@@ -60,6 +60,7 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
   await page.getByRole('article', { name: 'VRChat用' }).filter({ hasText: 'e2e-taro' }).getByRole('link', { name: '公開設定' }).click()
   await expect(page.getByLabel('年代を公開')).not.toBeChecked()
   await page.getByRole('button', { name: 'この内容で公開する' }).click()
+  await page.getByLabel('プロフィールページと検索に載せる').check()
   await expect(page.getByText('公開中').first()).toBeVisible()
   await expectNoHorizontalScroll(page)
 
@@ -76,12 +77,8 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
   await expect(page.getByRole('link', { name: /ゆず/ })).toHaveCount(0)
 })
 
-test('界隈を外しても値は残り、非公開設定は回答を消しても保たれる', async ({ page }) => {
-  await createProfile(page, 'はなこ', 'e2e-hana', ['TRPG'])
-  await field(page, 'trpg.systems').getByRole('button', { name: 'ソード・ワールド' }).click()
-  await page.getByRole('button', { name: /TRPG/ }).first().click()
-  await expect(page.getByRole('heading', { name: 'ほかの入力済み項目' })).toBeVisible()
-
+test('非公開設定は回答を消しても保たれる', async ({ page }) => {
+  await createCard(page, 'はなこ', 'e2e-hana', 'TRPG')
   const headline = field(page, 'common.headline').getByRole('textbox')
   await headline.fill('ひみつ')
   await page.getByRole('tab', { name: /公開/ }).click()
@@ -91,6 +88,26 @@ test('界隈を外しても値は残り、非公開設定は回答を消して�
   await headline.fill('書き直し')
   await page.getByRole('tab', { name: /公開/ }).click()
   await expect(page.getByLabel('ひとことを公開')).not.toBeChecked()
+})
+
+test('プロフィールページには載せたカードだけが並び、載せないカードからはたどれない', async ({ page }) => {
+  await createCard(page, 'ひみつの名前', 'e2e-secret', 'TRPG')
+  await page.getByRole('tab', { name: /公開/ }).click()
+  await page.getByRole('button', { name: 'この内容で公開する' }).click()
+
+  await page.goto('/beta/u/yuzu')
+  await expect(page.getByRole('link', { name: /ゆず/ }).filter({ hasText: 'VRChat' })).toHaveCount(1)
+  await expect(page.getByRole('link', { name: /ひみつの名前/ })).toHaveCount(0)
+
+  await page.goto('/beta/p/e2e-secret')
+  await expect(page.locator('a[href^="/beta/u/"]')).toHaveCount(0)
+  await page.goto('/beta/search')
+  await page.getByLabel('キーワード').fill('ひみつの名前')
+  await expect(page.getByRole('status')).toHaveText('0件')
+
+  await page.goto('/beta/p/yuzu')
+  await page.getByRole('link', { name: 'ゆずのカード一覧' }).click()
+  await expect(page).toHaveURL(/\/beta\/u\/yuzu$/)
 })
 
 test('見せ方を変えても値は変わらず、画像カードを保存できる', async ({ page }) => {
@@ -114,8 +131,8 @@ test('見せ方を変えても値は変わらず、画像カードを保存で�
   await expect(field(page, 'vrchat.mic_on_rate').getByRole('slider')).toHaveValue('80')
 })
 
-test('テンプレートの適用・保存・削除と、プロフィールの複製', async ({ page }) => {
-  await page.goto('/beta/templates?profile=p-me')
+test('テンプレートの適用・保存・削除と、カードの複製', async ({ page }) => {
+  await page.goto('/beta/templates?card=p-me')
   await page.getByRole('article', { name: 'VRChat V2' }).getByRole('button', { name: 'このデザインを使う' }).click()
   await expect(page).toHaveURL(/tab=design/)
   await page.getByRole('button', { name: 'このデザインをテンプレートとして保存' }).click()
@@ -149,12 +166,12 @@ test('運営: 項目と界隈を足すと専用テンプレートなしで使え
   await page.getByLabel('項目を追加').selectOption({ label: '推しキャラ（cosplay.favorite）' })
   await expectNoHorizontalScroll(page)
 
-  await createProfile(page, 'こす', 'e2e-cos', ['コスプレ'])
+  await createCard(page, 'こす', 'e2e-cos', 'コスプレ')
   await expect(field(page, 'cosplay.favorite')).toBeVisible()
 })
 
 test('主要画面が横にはみ出さない', async ({ page }) => {
-  for (const path of ['/beta', '/beta/create', '/beta/edit/p-me', '/beta/p/mio', '/beta/p/mio?view=profile', '/beta/me', '/beta/communities', '/beta/communities/trpg', '/beta/search', '/beta/templates', '/beta/admin']) {
+  for (const path of ['/beta', '/beta/create', '/beta/edit/p-me', '/beta/p/mio', '/beta/p/mio?view=web', '/beta/u/yuzu', '/beta/me', '/beta/communities', '/beta/communities/trpg', '/beta/search', '/beta/templates', '/beta/admin']) {
     await page.goto(path)
     await expect(page.locator('.vc-root h1, .vc-root h2').first()).toBeVisible()
     await expectNoHorizontalScroll(page)
@@ -173,12 +190,13 @@ test('公開ページは背景を画面全体に敷き、カードの項目を�
   await expect(page.locator('.vc-stage a[href="https://x.com/yuzu_vrc"]')).toHaveCount(1)
 })
 
-test('公開ページはカードとプロフィールを切り替えられ、URL に残る', async ({ page }) => {
+test('公開ページはカードと Web を切り替えられ、URL に残る', async ({ page }) => {
   await page.goto('/beta/p/yuzu')
-  await page.getByRole('button', { name: 'プロフィール' }).click()
-  await expect(page).toHaveURL(/view=profile/)
+  await page.getByRole('button', { name: 'Web', exact: true }).click()
+  await expect(page).toHaveURL(/view=web/)
+  // 章は入力画面と同じ名前
+  await expect(page.locator('.vw h2')).toHaveText(['基本', 'VRChat'])
   await expect(page.locator('.vw')).toContainText('好きなもの')
-  // 曜日と時刻は1つのマスにまとまる
   await expect(page.locator('.vw')).toContainText('22:00〜01:00')
   await expect(page.locator('.vw a[href="https://x.com/yuzu_vrc"]')).toHaveCount(1)
   await page.reload()

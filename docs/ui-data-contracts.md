@@ -12,15 +12,16 @@
 | D1 | `Field.role`（title / avatar / summary） | 自動レイアウトが `fieldId` を直書きせず名前・画像・ひとことを選ぶため | Field 定義。role ごとに有効な Field は 1 つという制約が必要 |
 | D2 | `Field.sensitivity` | 機微項目の公開・検索を既定でオフにする（RFC §7.1） | Field 定義、値の初期化 |
 | D3 | `Field.scope`（common / community） | 界隈未選択でも出す項目の指定 | RFC の `scope` の値を具体化 |
-| D4 | `ProfileFieldValue.searchable` | RFC §7.1「表示と検索は別」を値に持たせる。RFC の表は `visibility` のみ | 値の保存、検索投影、認可 |
+| D4 | `CardFieldValue.searchable` | RFC §7.1「表示と検索は別」を値に持たせる。RFC の表は `visibility` のみ | 値の保存、検索投影、認可 |
 | D5 | `Answer.state`: answered / declined / unanswered | 0・false・回答しない・未回答の区別。`unanswered` は回答を消しても公開設定を保つため | 値の保存。「未回答＝行なし」にする場合は公開設定の保存先が別途必要 |
-| D6 | `ProfileCommunity.visibility` を UI で操作 | RFC どおり | 界隈ページの母集団 |
+| D6 | `Card.communityId`（1枚1界隈、作成後は変えない）と `Card.listed`。RFC の Profile Community（複数所属）は使わない | 知られたくない界隈を別のカードと URL に分けるため | 値と公開設定はカードの単位。RFC の「Profile」にあたる値の持ち主は `Card` |
+| D11 | `Profile`（slug / 表示名 / 自己紹介 / リンク）を追加 | その人のカード一覧（現行の `/u/[slug]`） | 公開するカードの選別。非掲載のカードから持ち主をたどれないこと |
 | D7 | `Presentation.orientation` | 画像カードの縦横 | 表示構成 |
 | D8 | `PresentationBlock.width / hidden` | RFC の placement の具体化（1 次元の並び＋幅） | 自由配置が必要になったら拡張 |
 | D9 | `Community.tagline / emoji / color` | 界隈一覧の表示 | Community 定義 |
-| D10 | `Presentation` は Profile × medium につき 1 件 | 画面を単純にするための UI 側の制限。RFC は複数を許容 | 複数化は契約変更なしで可能 |
+| D10 | `Presentation` は Card × medium につき 1 件 | 画面を単純にするための UI 側の制限。RFC は複数を許容 | 複数化は契約変更なしで可能 |
 
-共通項目の並びとセクション名は現在 `COMMON_SECTIONS`（`src/beta/data/seed.ts`）の固定データ。**運営管理にするなら保存先が必要**。
+章（入力画面と Web 表示で共通。基本 → 界隈 → つながる）の共通項目の並びと名前は現在 `COMMON_SECTIONS`（`src/beta/data/seed.ts`）の固定データ。**運営管理にするなら保存先が必要**。
 
 ### カードデザインと枠の対応（追加）
 
@@ -53,15 +54,15 @@ UI の検証は補助であり、**サーバーは同じ規則を必ず再検証
 
 | 条件 | ページ・画像 | 検索の一致 |
 |---|---|---|
-| Profile が draft | 出ない | しない |
+| Card が draft | 出ない | しない |
+| `listed` が false | URL を知っていれば出る。プロフィールページには出ない | しない |
 | 値が private | 出ない | しない（`searchable` は false に固定） |
 | 値が public, searchable=false | 出る | しない |
 | 値が public, searchable=true, ブロック hidden | 出ない | **する** |
-| 所属が private | 所属を出さない | 界隈の母集団に含めない |
 
-- 他人に返してよい形は `PublicProfile`。非公開の値・`internalName`・`accountId` を含めない。
+- 他人に返してよい形は `PublicCard`。非公開の値・`internalName`・`accountId` を含めない。
 - モックは全データがブラウザにあるため、**この分離は画面上の挙動確認でしかない**。実装ではサーバー側で投影と認可を行う。
-- 検索条件は AND。同一 Profile 内で評価する。界隈の複数指定は `any` / `all`。
+- 検索条件は AND。同一 Card 内で評価する。界隈の複数指定は「どれか」。
 - キーワードは handle と、`searchable` な値（選択肢は表示名）が対象。
 - 並びは `updatedAt` の降順（暫定）。
 
@@ -72,10 +73,11 @@ UI の検証は補助であり、**サーバーは同じ規則を必ず再検証
 | 領域 | 操作 | 必要な保証 |
 |---|---|---|
 | カタログ | Field / Community / CommunityField の取得 | 公開読み取り。キャッシュ可 |
-| Profile | 自分の一覧・作成・複製・削除・更新 | 所有者のみ。`handle` の一意性と予約語 |
+| Profile | 表示名・自己紹介・リンクの取得と更新、公開ページ（slug → 掲載カード） | 所有者のみ更新。非掲載・下書きのカードを返さない。同じアカウントのカード同士を外から結び付けられないこと |
+| Card | 自分の一覧・作成・複製・削除・更新 | 所有者のみ。`handle` の一意性と予約語 |
 | 値 | 回答の保存・消去、visibility / searchable の変更 | 型検証、`fieldVersion` の記録、競合検出（複数端末の自動保存） |
-| 公開 | draft ⇔ published、所属の公開範囲 | 停止・削除時に検索投影・キャッシュ・OGP を失効 |
-| 公開ページ | handle → PublicProfile + カードの Presentation | 非公開は 404。**存在の有無を推測させない**。SSR と OGP メタデータ |
+| 公開 | draft ⇔ published、掲載（`listed`）の変更 | 停止・削除時に検索投影・キャッシュ・OGP を失効 |
+| 公開ページ | handle → PublicCard + カードの Presentation | 非公開は 404。**存在の有無を推測させない**。SSR と OGP メタデータ |
 | 表示構成 | Presentation の保存、ユーザー Template の保存・改名・削除 | 所有者のみ。テーマの値（CSS 文字列）は許可形式のみ受け付ける |
 | 検索 | `SearchQuery` → `SearchResult` | ページング（契約に未定義・要追加）、レート制限、件数からの推測防止 |
 | 画像 | アイコンのアップロード | 形式・サイズ検査、EXIF 除去、削除時の回収 |
@@ -92,8 +94,8 @@ UI の検証は補助であり、**サーバーは同じ規則を必ず再検証
 
 - ページング、並び替え、通報・ブロック
 - Field の版が上がったときの値の移行
-- アカウントと複数 Profile の関連を外部から隠す要件の範囲
-- 公開 URL の正式な体系（`/beta/p/[handle]` は試作用。既存 `/u/[slug]` との関係は要決定）
+- アカウントと複数 Card の関連を外部から隠す要件の範囲
+- 公開 URL の正式な体系（`/beta/p/[handle]` と `/beta/u/[slug]` は試作用。既存の `/card/…`・`/u/[slug]` への対応付けは要決定）
 - handle 変更時の旧 URL の扱い
 
 ## Field.linkTemplate

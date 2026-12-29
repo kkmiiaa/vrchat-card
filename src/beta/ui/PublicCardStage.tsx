@@ -9,18 +9,18 @@ import { useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useCardMotion } from '@/hooks/useCardMotion'
 import { CARD_BG_FALLBACK, getBackgroundStyle } from '@/utils/backgroundUtils'
-import type { PublicProfile } from '../contracts'
+import type { PublicCard } from '../contracts'
 import CardArtwork, { cardBackground, cardSize, useFittingOrientation } from '../card/CardArtwork'
 import { getPresentation, useBeta } from '../store/store'
-import WebProfile from './WebProfile'
+import CardWebView from './CardWebView'
 
-export type PublicView = 'card' | 'profile'
+export type PublicView = 'card' | 'web'
 
 /** 横長カードは画面の高さに収まる範囲でできるだけ大きく出す */
 const { width: W, height: H } = cardSize('landscape')
 const LANDSCAPE_MAX = `min(1200px, max(640px, calc((100dvh - 220px) * ${W / H})))`
 
-const VIEWS: [PublicView, string][] = [['card', 'カード'], ['profile', 'プロフィール']]
+const VIEWS: [PublicView, string][] = [['card', 'カード'], ['web', 'Web']]
 
 function useCopiedToast() {
   const [toast, setToast] = useState<string | null>(null)
@@ -38,24 +38,24 @@ function useCopiedToast() {
 }
 
 type Props = {
-  profile: PublicProfile
+  card: PublicCard
   /** カード / プロフィールの下に置く操作 */
   children: (view: PublicView) => React.ReactNode
 }
 
-export default function PublicCardStage({ profile, children }: Props) {
+export default function PublicCardStage({ card, children }: Props) {
   const data = useBeta()
   const ref = useRef<HTMLDivElement>(null)
   const orientation = useFittingOrientation(ref)
-  const view: PublicView = useSearchParams().get('view') === 'profile' ? 'profile' : 'card'
-  const presentation = { ...getPresentation(data, profile.id, 'card'), orientation }
+  const view: PublicView = useSearchParams().get('view') === 'web' ? 'web' : 'card'
+  const presentation = { ...getPresentation(data, card.id, 'card'), orientation }
   const bg = cardBackground(presentation)
   const motion = useCardMotion(true)
   const toast = useCopiedToast()
 
   // 表示の切り替えは URL に残し、そのまま送れるようにする
   const show = (next: PublicView) =>
-    window.history.replaceState(null, '', next === 'card' ? window.location.pathname : '?view=profile')
+    window.history.replaceState(null, '', next === 'card' ? window.location.pathname : '?view=web')
 
   return (
     <div className="vc-stage">
@@ -76,11 +76,11 @@ export default function PublicCardStage({ profile, children }: Props) {
         {view === 'card' ? (
           <div style={{ width: '100%', maxWidth: orientation === 'portrait' ? 480 : LANDSCAPE_MAX, margin: '0 auto' }}>
             <div {...motion.props} className={motion.className} style={motion.style}>
-              <CardArtwork catalog={data.catalog} values={profile.values} presentation={presentation} interactive />
+              <CardArtwork catalog={data.catalog} values={card.values} presentation={presentation} interactive />
             </div>
           </div>
         ) : (
-          <WebProfile catalog={data.catalog} profile={profile} presentation={presentation} />
+          <CardWebView catalog={data.catalog} card={card} presentation={presentation} />
         )}
         {children(view)}
       </div>

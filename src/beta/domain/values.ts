@@ -1,4 +1,4 @@
-import type { Answer, CanonicalValue, Field, ProfileFieldValue } from '../contracts'
+import type { Answer, CanonicalValue, Field, CardFieldValue } from '../contracts'
 
 /** 型に合わせて正規化する。回答として扱えないものは null（＝未回答） */
 export function normalizeValue(field: Field, raw: unknown): CanonicalValue | null {
@@ -44,17 +44,17 @@ export function normalizeValue(field: Field, raw: unknown): CanonicalValue | nul
   }
 }
 
-export function answeredValue(entry: ProfileFieldValue | undefined): CanonicalValue | null {
+export function answeredValue(entry: CardFieldValue | undefined): CanonicalValue | null {
   return entry?.answer.state === 'answered' ? entry.answer.value : null
 }
 
 /** 新しい回答を作る。既存の公開・検索設定は引き継ぐ */
 export function nextFieldValue(
   field: Field,
-  previous: ProfileFieldValue | undefined,
+  previous: CardFieldValue | undefined,
   answer: Answer,
   now: string,
-): ProfileFieldValue {
+): CardFieldValue {
   const sensitive = field.sensitivity === 'sensitive'
   const visibility = previous?.visibility ?? (sensitive ? 'private' : 'public')
   const searchable = previous?.searchable ?? (!sensitive && field.searchPolicy !== 'none')

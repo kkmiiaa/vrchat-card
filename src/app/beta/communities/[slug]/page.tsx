@@ -26,7 +26,7 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
         <h1 className="vc-h1">{community.label}</h1>
         <p className="vc-lead">{community.tagline}</p>
         <div className="vc-row">
-          <Link href={`/beta/create?community=${community.slug}`} className="vc-btn vc-btn-primary">この界隈でプロフィールを作る</Link>
+          <Link href={`/beta/create?community=${community.slug}`} className="vc-btn vc-btn-primary">この界隈のカードを作る</Link>
           <Link href={`/beta/search?community=${community.slug}`} className="vc-btn">ほかの界隈と掛け合わせて探す</Link>
         </div>
       </header>

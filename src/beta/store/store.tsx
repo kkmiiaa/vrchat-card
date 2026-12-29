@@ -13,6 +13,7 @@ import type {
   Field,
   Medium,
   Presentation,
+  Card,
   Profile,
   Template,
   Visibility,
@@ -21,6 +22,7 @@ import {
   MOCK_ACCOUNT_ID,
   SEED_CATALOG,
   SEED_PRESENTATIONS,
+  SEED_CARDS,
   SEED_PROFILES,
   SEED_TEMPLATES,
   themeById,
@@ -28,11 +30,12 @@ import {
 import { createPresentation } from '../domain/presentation'
 import { nextFieldValue, normalizeValue } from '../domain/values'
 
-export const STORAGE_KEY = 'vaacard.beta.v7'
+export const STORAGE_KEY = 'vaacard.beta.v8'
 
 export type BetaData = {
   catalog: Catalog
   profiles: Profile[]
+  cards: Card[]
   presentations: Presentation[]
   templates: Template[]
 }
@@ -41,6 +44,7 @@ export const seedData = (): BetaData =>
   structuredClone({
     catalog: SEED_CATALOG,
     profiles: SEED_PROFILES,
+    cards: SEED_CARDS,
     presentations: SEED_PRESENTATIONS,
     templates: SEED_TEMPLATES,
   })
@@ -50,84 +54,94 @@ const now = () => new Date().toISOString()
 
 export const HANDLE_PATTERN = /^[a-z0-9-]{3,30}$/
 
-export function handleError(handle: string, profiles: Profile[], selfId?: string): string | null {
+export function handleError(handle: string, cards: Card[], selfId?: string): string | null {
   if (!HANDLE_PATTERN.test(handle)) return '半角の英小文字・数字・ハイフンで3〜30文字にしてください'
-  if (profiles.some(p => p.handle === handle && p.id !== selfId)) return 'このURLはすでに使われています'
+  if (cards.some(p => p.handle === handle && p.id !== selfId)) return 'このURLはすでに使われています'
   return null
 }
 
 export const randomHandle = () => `me-${Math.random().toString(36).slice(2, 8)}`
 
 function makeActions(update: (fn: (d: BetaData) => BetaData) => void) {
-  const patchProfile = (id: string, fn: (p: Profile, d: BetaData) => Profile) =>
+  const patchCard = (id: string, fn: (p: Card, d: BetaData) => Card) =>
     update(d => ({
       ...d,
-      profiles: d.profiles.map(p => (p.id === id && p.accountId === MOCK_ACCOUNT_ID ? { ...fn(p, d), updatedAt: now() } : p)),
+      cards: d.cards.map(p => (p.id === id && p.accountId === MOCK_ACCOUNT_ID ? { ...fn(p, d), updatedAt: now() } : p)),
     }))
 
   return {
-    createProfile(input: { handle: string; internalName: string; displayName: string; communityIds: string[] }) {
+    updateProfile(patch: Partial<Pick<Profile, 'displayName' | 'bio' | 'links'>>) {
+      update(d => ({ ...d, profiles: d.profiles.map(p => (p.accountId === MOCK_ACCOUNT_ID ? { ...p, ...patch } : p)) }))
+    },
+
+    /** copyFrom があれば名前とアイコンだけを写す。以後は連動しない */
+    createCard(input: { handle: string; internalName: string; displayName: string; communityId: string | null; copyFrom?: string }) {
       const id = uid('p')
       update(d => {
         const nameField = d.catalog.fields.find(f => f.role === 'title')
-        const values: Profile['values'] = {}
+        const source = d.cards.find(c => c.id === input.copyFrom && c.accountId === MOCK_ACCOUNT_ID)
+        const avatarField = d.catalog.fields.find(f => f.role === 'avatar')
+        const avatar = avatarField && source?.values[avatarField.id]
+        const values: Card['values'] = avatarField && avatar ? { [avatarField.id]: structuredClone(avatar) } : {}
         if (nameField && input.displayName.trim()) {
           values[nameField.id] = nextFieldValue(nameField, undefined, { state: 'answered', value: input.displayName.trim() }, now())
         }
-        const profile: Profile = {
+        const card: Card = {
           id,
           accountId: MOCK_ACCOUNT_ID,
           handle: input.handle,
           internalName: input.internalName,
           status: 'draft',
-          communities: input.communityIds.map(communityId => ({ communityId, visibility: 'public' })),
+          communityId: input.communityId,
+          listed: false,
           values,
           createdAt: now(),
           updatedAt: now(),
         }
-        return { ...d, profiles: [...d.profiles, profile] }
+        return { ...d, cards: [...d.cards, card] }
       })
       return id
     },
 
     /** 別名義を自動で結び付けないため、複製は明示操作のみ。複製先は下書き */
-    duplicateProfile(sourceId: string) {
+    duplicateCard(sourceId: string) {
       const id = uid('p')
       update(d => {
-        const source = d.profiles.find(p => p.id === sourceId && p.accountId === MOCK_ACCOUNT_ID)
+        const source = d.cards.find(p => p.id === sourceId && p.accountId === MOCK_ACCOUNT_ID)
         if (!source) return d
-        const copy: Profile = {
+        const copy: Card = {
           ...structuredClone(source),
           id,
           handle: randomHandle(),
           internalName: `${source.internalName} のコピー`,
           status: 'draft',
+          listed: false,
           createdAt: now(),
           updatedAt: now(),
         }
         const presentations = d.presentations
-          .filter(p => p.profileId === sourceId)
-          .map(p => ({ ...structuredClone(p), id: `pr-${id}-${p.medium}`, profileId: id }))
-        return { ...d, profiles: [...d.profiles, copy], presentations: [...d.presentations, ...presentations] }
+          .filter(p => p.cardId === sourceId)
+          .map(p => ({ ...structuredClone(p), id: `pr-${id}-${p.medium}`, cardId: id }))
+        return { ...d, cards: [...d.cards, copy], presentations: [...d.presentations, ...presentations] }
       })
       return id
     },
 
-    deleteProfile(id: string) {
+    deleteCard(id: string) {
       update(d => ({
         ...d,
-        profiles: d.profiles.filter(p => !(p.id === id && p.accountId === MOCK_ACCOUNT_ID)),
-        presentations: d.presentations.filter(p => p.profileId !== id),
+        cards: d.cards.filter(p => !(p.id === id && p.accountId === MOCK_ACCOUNT_ID)),
+        presentations: d.presentations.filter(p => p.cardId !== id),
       }))
     },
 
-    updateProfile(id: string, patch: Partial<Pick<Profile, 'handle' | 'internalName' | 'status' | 'communities'>>) {
-      patchProfile(id, p => ({ ...p, ...patch }))
+    updateCard(id: string, patch: Partial<Pick<Card, 'handle' | 'internalName' | 'status' | 'listed'>>) {
+      patchCard(id, p => ({ ...p, ...patch }))
     },
 
     /** answer が null なら未回答に戻す */
-    setAnswer(profileId: string, fieldId: string, answer: Answer | null) {
-      patchProfile(profileId, (p, d) => {
+    setAnswer(cardId: string, fieldId: string, answer: Answer | null) {
+      patchCard(cardId, (p, d) => {
         const field = d.catalog.fields.find(f => f.id === fieldId)
         if (!field) return p
         let next: Answer = answer ?? { state: 'unanswered' }
@@ -141,8 +155,8 @@ function makeActions(update: (fn: (d: BetaData) => BetaData) => void) {
       })
     },
 
-    setFieldPolicy(profileId: string, fieldId: string, policy: { visibility?: Visibility; searchable?: boolean }) {
-      patchProfile(profileId, p => {
+    setFieldPolicy(cardId: string, fieldId: string, policy: { visibility?: Visibility; searchable?: boolean }) {
+      patchCard(cardId, p => {
         const current = p.values[fieldId]
         if (!current) return p
         const next = { ...current, ...policy }
@@ -286,9 +300,9 @@ export function useBeta(): Store {
   return store
 }
 
-export function getPresentation(data: BetaData, profileId: string, medium: Medium): Presentation {
+export function getPresentation(data: BetaData, cardId: string, medium: Medium): Presentation {
   return (
-    data.presentations.find(p => p.profileId === profileId && p.medium === medium) ??
-    createPresentation(profileId, medium, themeById('aqua'))
+    data.presentations.find(p => p.cardId === cardId && p.medium === medium) ??
+    createPresentation(cardId, medium, themeById('aqua'))
   )
 }

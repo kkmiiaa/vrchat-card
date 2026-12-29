@@ -9,10 +9,11 @@ import type {
   CommunityField,
   Field,
   Presentation,
-  Profile,
+  Card,
   Template,
   Theme,
   Visibility,
+  Profile,
 } from '../contracts'
 
 export const MOCK_ACCOUNT_ID = 'acc-me'
@@ -84,43 +85,42 @@ export const SEED_COMMUNITIES: Community[] = [
 ]
 
 /** 共通項目の並びとセクション。common の Field は界隈に紐づかずに出る */
-export const COMMON_SECTIONS: { label: string; fieldIds: string[] }[] = [
-  { label: '基本', fieldIds: ['f-avatar', 'f-name', 'f-headline', 'f-about'] },
-  { label: 'あなたのこと', fieldIds: ['f-language', 'f-active', 'f-interest', 'f-age'] },
-  { label: 'つながる', fieldIds: ['f-x', 'f-discord', 'f-link'] },
+export const COMMON_SECTIONS: { label: string; fieldIds: string[]; contacts?: boolean }[] = [
+  { label: '基本', fieldIds: ['f-avatar', 'f-name', 'f-headline', 'f-about', 'f-language', 'f-active', 'f-interest', 'f-age'] },
+  { label: 'つながる', fieldIds: ['f-x', 'f-discord', 'f-link'], contacts: true },
 ]
 
 function cf(communityId: string, fieldId: string, priority: number, extra: Partial<CommunityField> = {}): CommunityField {
-  return { communityId, fieldId, priority, recommendation: 'recommended', formSection: 'くわしく', filterOrder: priority, ...extra }
+  return { communityId, fieldId, priority, recommendation: 'recommended', filterOrder: priority, ...extra }
 }
 
 export const SEED_COMMUNITY_FIELDS: CommunityField[] = [
-  cf('c-vrchat', 'f-language', 0, { formSection: '基本' }),
-  cf('c-vrchat', 'f-vrc-env', 1, { formSection: 'プレイ' }),
-  cf('c-vrchat', 'f-vrc-mic', 2, { formSection: 'プレイ' }),
-  cf('c-vrchat', 'f-active', 3, { formSection: 'プレイ' }),
-  cf('c-vrchat', 'f-vrc-friend', 4, { formSection: '交流' }),
-  cf('c-vrchat', 'f-vrc-trust', 5, { formSection: '交流', recommendation: 'optional', filterOrder: null }),
+  cf('c-vrchat', 'f-language', 0),
+  cf('c-vrchat', 'f-vrc-env', 1),
+  cf('c-vrchat', 'f-vrc-mic', 2),
+  cf('c-vrchat', 'f-active', 3),
+  cf('c-vrchat', 'f-vrc-friend', 4),
+  cf('c-vrchat', 'f-vrc-trust', 5, { recommendation: 'optional', filterOrder: null }),
 
-  cf('c-vrchat', 'f-vrc-id', 0, { formSection: '基本', filterOrder: null }),
-  cf('c-vrchat', 'f-vrc-gender', 6, { formSection: '基本', recommendation: 'optional', filterOrder: null }),
-  ...(['blue', 'green', 'yellow', 'red'] as const).map((color, i) => cf('c-vrchat', `f-vrc-status-${color}`, 7 + i, { formSection: 'ステータス', filterOrder: null })),
+  cf('c-vrchat', 'f-vrc-id', 0, { filterOrder: null }),
+  cf('c-vrchat', 'f-vrc-gender', 6, { recommendation: 'optional', filterOrder: null }),
+  ...(['blue', 'green', 'yellow', 'red'] as const).map((color, i) => cf('c-vrchat', `f-vrc-status-${color}`, 7 + i, { filterOrder: null })),
 
-  ...['touch', 'near', 'sugar', 'weapon', 'violence', 'adult'].map((id, i) => cf('c-vrchat', `f-vrc-ok-${id}`, 11 + i, { formSection: 'OK・NG', filterOrder: null })),
-  ...['days', 'weekday-start', 'weekday-end', 'holiday-start', 'holiday-end'].map((id, i) => cf('c-vrchat', `f-vrc-${id}`, 17 + i, { formSection: '遊ぶ時間', filterOrder: null })),
+  ...['touch', 'near', 'sugar', 'weapon', 'violence', 'adult'].map((id, i) => cf('c-vrchat', `f-vrc-ok-${id}`, 11 + i, { filterOrder: null })),
+  ...['days', 'weekday-start', 'weekday-end', 'holiday-start', 'holiday-end'].map((id, i) => cf('c-vrchat', `f-vrc-${id}`, 17 + i, { filterOrder: null })),
 
-  cf('c-trpg', 'f-trpg-system', 1, { formSection: '卓' }),
-  cf('c-trpg', 'f-trpg-role', 2, { formSection: '卓' }),
-  cf('c-trpg', 'f-trpg-style', 3, { formSection: '卓' }),
-  cf('c-trpg', 'f-active', 4, { formSection: '卓' }),
-  cf('c-trpg', 'f-trpg-beginner', 5, { formSection: '交流' }),
-  cf('c-trpg', 'f-language', 6, { formSection: '交流', recommendation: 'optional' }),
+  cf('c-trpg', 'f-trpg-system', 1),
+  cf('c-trpg', 'f-trpg-role', 2),
+  cf('c-trpg', 'f-trpg-style', 3),
+  cf('c-trpg', 'f-active', 4),
+  cf('c-trpg', 'f-trpg-beginner', 5),
+  cf('c-trpg', 'f-language', 6, { recommendation: 'optional' }),
 
-  cf('c-vtuber', 'f-vt-platform', 1, { formSection: '配信' }),
-  cf('c-vtuber', 'f-vt-genre', 2, { formSection: '配信' }),
-  cf('c-vtuber', 'f-active', 3, { formSection: '配信' }),
-  cf('c-vtuber', 'f-vt-collab', 4, { formSection: '交流' }),
-  cf('c-vtuber', 'f-language', 5, { formSection: '交流' }),
+  cf('c-vtuber', 'f-vt-platform', 1),
+  cf('c-vtuber', 'f-vt-genre', 2),
+  cf('c-vtuber', 'f-active', 3),
+  cf('c-vtuber', 'f-vt-collab', 4),
+  cf('c-vtuber', 'f-language', 5),
 ]
 
 export const SEED_CATALOG: Catalog = {
@@ -160,9 +160,9 @@ export const SEED_TEMPLATES: Template[] = [
   },
 ]
 
-// ─── Profile ─────────────────────────────────────────────────────────────────
+// ─── Card ─────────────────────────────────────────────────────────────────
 
-function values(entries: Record<string, CanonicalValue | Answer>, privateIds: string[] = []): Profile['values'] {
+function values(entries: Record<string, CanonicalValue | Answer>, privateIds: string[] = []): Card['values'] {
   return Object.fromEntries(
     Object.entries(entries).map(([fieldId, raw]) => {
       const answer: Answer = typeof raw === 'object' && !Array.isArray(raw) ? raw : { state: 'answered', value: raw }
@@ -173,13 +173,13 @@ function values(entries: Record<string, CanonicalValue | Answer>, privateIds: st
   )
 }
 
-function profile(
+function card(
   id: string,
   handle: string,
-  communityIds: string[],
+  communityId: string,
   entries: Record<string, CanonicalValue | Answer>,
-  extra: Partial<Profile> & { privateIds?: string[] } = {},
-): Profile {
+  extra: Partial<Card> & { privateIds?: string[] } = {},
+): Card {
   const { privateIds, ...rest } = extra
   return {
     id,
@@ -187,7 +187,8 @@ function profile(
     handle,
     internalName: handle,
     status: 'published',
-    communities: communityIds.map(communityId => ({ communityId, visibility: 'public' })),
+    communityId,
+    listed: true,
     values: values(entries, privateIds),
     createdAt: SEED_DATE,
     updatedAt: SEED_DATE,
@@ -195,8 +196,8 @@ function profile(
   }
 }
 
-export const SEED_PROFILES: Profile[] = [
-  profile('p-me', 'yuzu', ['c-vrchat'], {
+export const SEED_CARDS: Card[] = [
+  card('p-me', 'yuzu', 'c-vrchat', {
     'f-name': 'ゆず', 'f-headline': '夜のワールド巡りが好きです', 'f-about': '写真を撮るのが好きで、静かなワールドによくいます。\n初対面はちょっと緊張するので、話しかけてもらえると嬉しいです。',
     'f-language': ['ja', 'en'], 'f-active': ['night', 'weekend'], 'f-interest': ['ワールド巡り', '写真', '音楽'], 'f-x': 'yuzu_vrc', 'f-discord': 'yuzu.vr', 'f-vrc-id': 'ゆず_yuzu',
     'f-vrc-env': ['pcvr'], 'f-vrc-mic': 80, 'f-vrc-friend': 'interested', 'f-age': '20s',
@@ -204,35 +205,52 @@ export const SEED_PROFILES: Profile[] = [
     'f-vrc-ok-touch': 'ok', 'f-vrc-ok-near': 'great', 'f-vrc-ok-sugar': 'maybe', 'f-vrc-ok-weapon': 'maybe', 'f-vrc-ok-violence': 'ng', 'f-vrc-ok-adult': 'maybe',
     'f-vrc-days': ['fri', 'sat', 'sun'], 'f-vrc-weekday-start': 'h22', 'f-vrc-weekday-end': 'h1', 'f-vrc-holiday-start': 'h21', 'f-vrc-holiday-end': 'h2',
   }, { accountId: MOCK_ACCOUNT_ID, internalName: 'VRChat用', privateIds: ['f-age'] }),
-  profile('p-me-trpg', 'kurogane', ['c-trpg'], {
+  card('p-me-trpg', 'kurogane', 'c-trpg', {
     'f-name': '黒鐘', 'f-headline': 'KP修行中', 'f-about': 'ホラー系シナリオが好きです。', 'f-language': ['ja'], 'f-trpg-system': ['coc', 'emoklore'], 'f-trpg-role': ['pl', 'gm'], 'f-trpg-style': ['voice'], 'f-trpg-beginner': true,
   }, { accountId: MOCK_ACCOUNT_ID, internalName: 'TRPG用', status: 'draft' }),
 
-  profile('p-mio', 'mio', ['c-vrchat', 'c-vtuber'], {
+  card('p-mio', 'mio', 'c-vrchat', {
     'f-name': '澪 / Mio', 'f-headline': 'VRから雑談配信してます', 'f-about': '夜はだいたい配信かワールド巡りをしています。歌うのが好きです。',
     'f-vrc-id': 'Mio_ch', 'f-discord': 'mio.ch', 'f-vrc-gender': 'female', 'f-vrc-trust': 'trusted',
     'f-vrc-status-blue': '歌いにきて', 'f-vrc-status-green': 'Join歓迎', 'f-vrc-status-yellow': '配信準備中', 'f-vrc-status-red': '配信中',
     'f-vrc-ok-touch': 'ok', 'f-vrc-ok-near': 'ok', 'f-vrc-ok-sugar': 'ng', 'f-vrc-ok-adult': 'maybe',
-    'f-vrc-days': ['tue', 'thu', 'sat', 'sun'], 'f-vrc-weekday-start': 'h21', 'f-vrc-weekday-end': 'h0', 'f-vrc-holiday-start': 'h20', 'f-vrc-holiday-end': 'h2', 'f-language': ['ja'], 'f-active': ['night', 'latenight'], 'f-interest': ['歌', 'アバター改変'], 'f-vrc-env': ['pcvr'], 'f-vrc-mic': 95, 'f-vrc-friend': 'anyone', 'f-vt-platform': ['youtube'], 'f-vt-genre': ['chat', 'song'], 'f-vt-collab': true, 'f-x': 'mio_vt',
-  }),
-  profile('p-kai', 'kai-q', ['c-vrchat'], {
+    'f-vrc-days': ['tue', 'thu', 'sat', 'sun'], 'f-vrc-weekday-start': 'h21', 'f-vrc-weekday-end': 'h0', 'f-vrc-holiday-start': 'h20', 'f-vrc-holiday-end': 'h2', 'f-language': ['ja'], 'f-active': ['night', 'latenight'], 'f-interest': ['歌', 'アバター改変'], 'f-vrc-env': ['pcvr'], 'f-vrc-mic': 95, 'f-vrc-friend': 'anyone', 'f-x': 'mio_vt',
+  }, { accountId: 'acc-p-mio' }),
+  card('p-mio-live', 'mio-live', 'c-vtuber', {
+    'f-name': '澪ちゃんねる', 'f-headline': '歌と雑談の配信', 'f-language': ['ja'], 'f-active': ['night'], 'f-vt-platform': ['youtube'], 'f-vt-genre': ['chat', 'song'], 'f-vt-collab': true, 'f-x': 'mio_vt',
+  }, { accountId: 'acc-p-mio' }),
+  card('p-kai', 'kai-q', 'c-vrchat', {
     'f-name': 'Kai', 'f-headline': 'Quest only / learning Japanese', 'f-language': ['en', 'ja'], 'f-active': ['morning', 'weekend'], 'f-vrc-env': ['quest'], 'f-vrc-mic': 40, 'f-vrc-friend': 'anyone',
   }),
-  profile('p-sumi', 'sumi', ['c-vrchat'], {
+  card('p-sumi', 'sumi', 'c-vrchat', {
     'f-name': 'すみ', 'f-headline': '無言勢です。ジェスチャーで話します', 'f-language': ['ja'], 'f-active': ['evening'], 'f-vrc-env': ['desktop'], 'f-vrc-mic': 0, 'f-vrc-friend': 'after',
   }),
-  profile('p-rin', 'rindice', ['c-trpg'], {
+  card('p-rin', 'rindice', 'c-trpg', {
     'f-name': 'りん', 'f-headline': '週末にSW卓を立てています', 'f-language': ['ja'], 'f-active': ['weekend'], 'f-trpg-system': ['sw', 'coc'], 'f-trpg-role': ['gm'], 'f-trpg-style': ['voice', 'text'], 'f-trpg-beginner': true,
   }),
-  profile('p-haru', 'haru-plays', ['c-trpg', 'c-vrchat'], {
-    'f-name': 'はる', 'f-headline': 'テキセ専門', 'f-language': ['ja'], 'f-active': ['latenight'], 'f-trpg-system': ['shinobi'], 'f-trpg-role': ['pl'], 'f-trpg-style': ['text'], 'f-trpg-beginner': false, 'f-vrc-env': ['pcvr'], 'f-vrc-mic': 20,
-  }),
-  profile('p-neon', 'neon', ['c-vtuber'], {
+  card('p-haru', 'haru-plays', 'c-trpg', {
+    'f-name': 'はる', 'f-headline': 'テキセ専門', 'f-language': ['ja'], 'f-active': ['latenight'], 'f-trpg-system': ['shinobi'], 'f-trpg-role': ['pl'], 'f-trpg-style': ['text'], 'f-trpg-beginner': false,
+  }, { accountId: 'acc-p-haru' }),
+  card('p-haru-vr', 'haru-vr', 'c-vrchat', {
+    'f-name': 'はる', 'f-language': ['ja'], 'f-active': ['latenight'], 'f-vrc-env': ['pcvr'], 'f-vrc-mic': 20,
+  }, { accountId: 'acc-p-haru' }),
+  card('p-neon', 'neon', 'c-vtuber', {
     'f-name': '虹川ネオン', 'f-headline': 'ゲーム配信とお絵描き配信', 'f-language': ['ja', 'ko'], 'f-active': ['day', 'night'], 'f-vt-platform': ['youtube', 'twitch'], 'f-vt-genre': ['game', 'art'], 'f-vt-collab': false, 'f-x': 'neon_draws',
   }),
 ]
 
+/** その人のページ。裏の界隈のカードは listed: false にすれば一覧に出ない */
+export const SEED_PROFILES: Profile[] = [
+  { accountId: MOCK_ACCOUNT_ID, slug: 'yuzu', displayName: 'ゆず', bio: '写真と散歩が好きです。', links: ['https://example.com/yuzu'] },
+  ...SEED_CARDS.filter(c => c.accountId !== MOCK_ACCOUNT_ID)
+    .filter((c, i, all) => all.findIndex(x => x.accountId === c.accountId) === i)
+    .map(c => {
+      const name = c.values['f-name'].answer
+      return { accountId: c.accountId, slug: c.handle, displayName: name.state === 'answered' ? String(name.value) : c.handle, bio: '', links: [] }
+    }),
+]
+
 export const SEED_PRESENTATIONS: Presentation[] = [
-  { id: 'pr-me-card', profileId: 'p-me', medium: 'card', theme: themeById('aqua'), blocks: [], orientation: 'landscape', designId: 'vrchat-v1', sourceTemplate: null },
-  { id: 'pr-mio-card', profileId: 'p-mio', medium: 'card', theme: themeById('aqua'), blocks: [], orientation: 'landscape', designId: 'vrchat-v2', sourceTemplate: null },
+  { id: 'pr-me-card', cardId: 'p-me', medium: 'card', theme: themeById('aqua'), blocks: [], orientation: 'landscape', designId: 'vrchat-v1', sourceTemplate: null },
+  { id: 'pr-mio-card', cardId: 'p-mio', medium: 'card', theme: themeById('aqua'), blocks: [], orientation: 'landscape', designId: 'vrchat-v2', sourceTemplate: null },
 ]

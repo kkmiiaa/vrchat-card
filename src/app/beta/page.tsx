@@ -1,13 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { toPublicProfile } from '@/beta/domain/search'
+import { toPublicCard } from '@/beta/domain/search'
 import { useBeta } from '@/beta/store/store'
-import { CommunityTile, FaceDeck, ProfileResultCard } from '@/beta/ui/parts'
+import { CommunityTile, FaceDeck, ResultCard } from '@/beta/ui/parts'
 
 export default function BetaTopPage() {
-  const { catalog, profiles } = useBeta()
-  const published = profiles.map(toPublicProfile).filter(p => p !== null)
+  const { catalog, cards } = useBeta()
+  const published = cards.map(toPublicCard).filter(p => p !== null)
   return (
     <div className="vc-stack-lg">
       <section className="vc-hero">
@@ -20,13 +20,13 @@ export default function BetaTopPage() {
           <i className="lp-drift" style={{ top: 96, right: '12%', color: '#bae6fd', fontSize: 30 }}>#</i>
           <i className="lp-float-e" style={{ top: 170, left: '8%', color: '#cffafe', fontSize: 48 }}>#</i>
         </div>
-        <span className="vc-pill"><b>#</b>プロフィールカード</span>
-        <h1>ひとつのプロフィールを、<br /><span className="lp-gradient-flow">何通りにも。</span></h1>
+        <span className="vc-pill"><b>#</b>自己紹介カード</span>
+        <h1>ひとつのカードを、<br /><span className="lp-gradient-flow">何通りにも。</span></h1>
         <p className="vc-hero-lead">
           一度入力すれば、Webページにも画像カードにも。好きなものや活動時間で、気の合う人が見つかります。
         </p>
         <div className="vc-row" style={{ justifyContent: 'center' }}>
-          <Link href="/beta/create" className="vc-btn vc-btn-primary lp-btn-shine">プロフィールを作る</Link>
+          <Link href="/beta/create" className="vc-btn vc-btn-primary lp-btn-shine">カードを作る</Link>
           <Link href="/beta/search" className="vc-btn">人をさがす</Link>
         </div>
         <p className="vc-hint">テンプレート選びも画像づくりも、あとからで大丈夫。</p>
@@ -40,15 +40,15 @@ export default function BetaTopPage() {
         </div>
         <div className="vc-grid">
           {catalog.communities.filter(c => c.lifecycle === 'active').map(c => (
-            <CommunityTile key={c.id} community={c} count={published.filter(p => p.communityIds.includes(c.id)).length} />
+            <CommunityTile key={c.id} community={c} count={published.filter(p => p.listed && p.communityId === c.id).length} />
           ))}
         </div>
       </section>
 
       <section className="vc-stack">
-        <h2 className="vc-h1">新しいプロフィール</h2>
+        <h2 className="vc-h1">新しいカード</h2>
         <div className="vc-grid">
-          {published.slice(-6).reverse().map(p => <ProfileResultCard key={p.id} profile={p} />)}
+          {published.slice(-6).reverse().map(p => <ResultCard key={p.id} card={p} />)}
         </div>
       </section>
 

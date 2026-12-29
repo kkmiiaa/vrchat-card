@@ -421,8 +421,8 @@ type TemplateDefinition = {
 | Field・Community・Template | `src/beta/data/seed.ts`（モック） | 運営管理の意味・界隈・表示ひな形 |
 | カード | `src/beta/card/CardArtwork.tsx` | 現行の `GenericCardRenderer` で描画 |
 | カードデザイン | `src/beta/card/designs.ts` / `standard.ts` / `values.ts` | 枠と Field の対応表、自動レイアウト、値の変換 |
-| 公開ページの中身 | `src/beta/ui/ProfilePageView.tsx` | 幅に合ったカード |
-| Web プロフィール | `src/beta/ui/WebProfile.tsx` / `card/webProfile.ts` | 全項目のマス目。大きさは Data Type で決まる |
+| 公開ページの中身 | `src/beta/ui/CardPreview.tsx` | 幅に合ったカード |
+| カードの Web 表示 | `src/beta/ui/CardWebView.tsx` / `card/cardWebView.ts` | 章ごとの行。章は入力画面と同じ |
 
 Input と Renderer は型適合性だけを宣言し、`fieldId` ごとの分岐を持たない。
 

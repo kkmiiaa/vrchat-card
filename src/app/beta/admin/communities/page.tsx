@@ -10,7 +10,7 @@ import { useBeta } from '@/beta/store/store'
 import AdminNav from '@/beta/ui/AdminNav'
 
 export default function CommunityAdminPage() {
-  const { catalog, profiles, actions } = useBeta()
+  const { catalog, cards, actions } = useBeta()
   const [selected, setSelected] = useState(catalog.communities[0]?.id)
   const [label, setLabel] = useState('')
   const [slug, setSlug] = useState('')
@@ -39,7 +39,7 @@ export default function CommunityAdminPage() {
           e.preventDefault()
           if (!label.trim() || !slug || slugError) return
           const id = `c-${slug}`
-          actions.upsertCommunity({ id, slug, label: label.trim(), tagline: `${label.trim()}のプロフィールを共有しよう`, emoji: '✨', color: '#00aadb', lifecycle: 'active' })
+          actions.upsertCommunity({ id, slug, label: label.trim(), tagline: `${label.trim()}のカードを共有しよう`, emoji: '✨', color: '#00aadb', lifecycle: 'active' })
           setSelected(id)
           setLabel('')
           setSlug('')
@@ -76,7 +76,7 @@ export default function CommunityAdminPage() {
                   const fieldId = e.target.value
                   if (!fieldId) return
                   const searchable = !['none', 'text'].includes(fieldById(fieldId).searchPolicy)
-                  save([...links, { communityId: community.id, fieldId, recommendation: 'recommended', priority: links.length, formSection: 'くわしく', filterOrder: searchable ? links.length : null }])
+                  save([...links, { communityId: community.id, fieldId, recommendation: 'recommended', priority: links.length, filterOrder: searchable ? links.length : null }])
                 }}>
                 <option value="">カタログから選ぶ…</option>
                 {catalog.fields.filter(f => f.lifecycle === 'active' && !links.some(l => l.fieldId === f.id)).map(f => (
@@ -86,11 +86,11 @@ export default function CommunityAdminPage() {
             </label>
             <div className="vc-table-wrap">
               <table className="vc-table">
-                <thead><tr><th>項目</th><th>推奨度</th><th>フォームの見出し</th><th>絞り込み</th><th>入力率 / 検索可能率</th><th>順序</th></tr></thead>
+                <thead><tr><th>項目</th><th>推奨度</th><th>絞り込み</th><th>入力率 / 検索可能率</th><th>順序</th></tr></thead>
                 <tbody>
                   {links.map((link, i) => {
                     const field = fieldById(link.fieldId)
-                    const cov = fieldCoverage(profiles, community.id, field.id)
+                    const cov = fieldCoverage(cards, community.id, field.id)
                     const rate = (n: number) => (cov.total ? `${Math.round((n / cov.total) * 100)}%` : '—')
                     const filterable = !['none', 'text'].includes(field.searchPolicy)
                     return (
@@ -103,7 +103,6 @@ export default function CommunityAdminPage() {
                             <option value="optional">任意</option>
                           </select>
                         </td>
-                        <td><input className="vc-input" aria-label={`${field.label}の見出し`} value={link.formSection} onChange={e => patch(link.fieldId, { formSection: e.target.value })} /></td>
                         <td>
                           {filterable ? (
                             <label className="vc-check"><input type="checkbox" aria-label={`${field.label}を絞り込みに出す`} checked={link.filterOrder !== null} onChange={e => patch(link.fieldId, { filterOrder: e.target.checked ? i : null })} /></label>
@@ -125,7 +124,7 @@ export default function CommunityAdminPage() {
 
           <section className="vc-panel vc-stack">
             <h2 className="vc-h2">利用者に出るフォーム（プレビュー）</h2>
-            {buildForm(catalog, COMMON_SECTIONS, [community.id]).map(s => (
+            {buildForm(catalog, COMMON_SECTIONS, community.id).map(s => (
               <div key={s.label}>
                 <b>{s.label}</b>
                 <div className="vc-chips" style={{ gap: 4 }}>

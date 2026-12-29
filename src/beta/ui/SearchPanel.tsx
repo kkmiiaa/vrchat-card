@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 import type { Field, SearchCondition } from '../contracts'
-import { filterableFields, isActiveCondition, searchProfiles } from '../domain/search'
+import { filterableFields, isActiveCondition, searchCards } from '../domain/search'
 import { useBeta } from '../store/store'
-import { ProfileResultCard } from './parts'
+import { ResultCard } from './parts'
 
 function Filter({ field, condition, onChange }: {
   field: Field
@@ -55,10 +55,9 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityIds = []
   fixedCommunityId?: string
   initialCommunityIds?: string[]
 }) {
-  const { catalog, profiles } = useBeta()
+  const { catalog, cards } = useBeta()
   const [keyword, setKeyword] = useState('')
   const [picked, setPicked] = useState<string[]>(initialCommunityIds)
-  const [match, setMatch] = useState<'any' | 'all'>('any')
   const [conditions, setConditions] = useState<Record<string, SearchCondition>>({})
   const [open, setOpen] = useState(false)
 
@@ -66,7 +65,7 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityIds = []
   const filters = filterableFields(catalog, communityIds)
   // 画面に出ていない条件は結果に影響させない
   const active = filters.map(f => conditions[f.id]).filter(c => c && isActiveCondition(c))
-  const result = searchProfiles(profiles, catalog, { keyword, communityIds, communityMatch: match, conditions: active })
+  const result = searchCards(cards, catalog, { keyword, communityIds, conditions: active })
 
   return (
     <div className="vc-stack">
@@ -86,12 +85,6 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityIds = []
               )
             })}
           </div>
-          {picked.length > 1 && (
-            <label className="vc-check">
-              <input type="checkbox" checked={match === 'all'} onChange={e => setMatch(e.target.checked ? 'all' : 'any')} />
-              選んだ界隈すべてに所属する人だけ
-            </label>
-          )}
         </div>
       )}
 
@@ -119,7 +112,7 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityIds = []
       <p className="vc-hint" role="status">{result.total}件</p>
       {result.total === 0 && <p className="vc-panel">当てはまる人がいません。条件を減らしてみてください。</p>}
       <div className="vc-grid">
-        {result.profiles.map(p => <ProfileResultCard key={p.id} profile={p} />)}
+        {result.cards.map(p => <ResultCard key={p.id} card={p} />)}
       </div>
     </div>
   )

@@ -206,52 +206,57 @@ body:has(.vc-stage) { overflow-x: clip; }
 .vc-stage-bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 100% 0, rgba(255,255,255,.1), transparent 45%), radial-gradient(circle at 0 100%, rgba(255,255,255,.08), transparent 40%), rgba(0,0,0,.1); }
 .vc-banner { position: relative; z-index: 1; }
 
-/* Web プロフィール: 文字は固定の大きさ。PC は左に固定の欄と右に4列、スマホは1列 */
-.vw { position: relative; width: 100%; max-width: 1080px; color: #1f2937; }
+/* カードの Web 表示: 文字は固定の大きさ。章ごとに「項目名：値」を並べる */
+.vw { position: relative; width: 100%; max-width: 1040px; color: #1f2937; }
 .vw ul { list-style: none; }
-.vw-body { position: relative; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; padding: 24px; }
+.vw-body { position: relative; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; align-items: start; padding: 32px; }
 .vw-identity { position: sticky; top: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.vw-photo { width: 100%; aspect-ratio: 1; border-radius: 24px; object-fit: cover; display: grid; place-items: center; background: #e5e7eb; color: #9ca3af; font-size: 20px; }
-.vw-name { margin-top: 6px; font-size: 30px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.vw-photo { width: 128px; height: 128px; border-radius: 32px; object-fit: cover; display: grid; place-items: center; background: #e5e7eb; color: #9ca3af; }
+.vw-name { margin-top: 6px; font-size: 28px; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
 .vw-summary { margin-bottom: 6px; font-size: 14px; color: #6b7280; }
-.vw-contact { display: flex; align-items: center; gap: 10px; min-height: 46px; width: 100%; padding: 0 12px; border: 0; border-radius: 10px; background: rgba(255,255,255,.85); color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.vw-contact { display: flex; align-items: center; gap: 10px; min-height: 44px; width: 100%; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.08); color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; transition: transform .15s, box-shadow .15s; }
 .vw-contact:hover { transform: scale(1.02); box-shadow: 0 2px 12px rgba(0,170,219,.3); }
-.vw-contact img { width: 26px; height: 26px; object-fit: contain; }
+.vw-contact img { width: 24px; height: 24px; object-fit: contain; }
 .vw-contact small { font-size: 11px; color: #6b7280; }
 .vw-contact span { min-width: 0; overflow-wrap: anywhere; }
 .vw-contact em { margin-left: auto; flex-shrink: 0; font-size: 11px; font-style: normal; color: #9ca3af; }
-.vw-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 12px; }
-.vw-grid section { grid-column: span var(--wide); display: flex; flex-direction: column; gap: 6px; min-width: 0; animation: fade-up .5s ease both; }
-/* 1行に収まらない英語の見出しは2行目に落として隠す。マスの上端を揃えるため */
-.vw-grid h2 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; height: 20px; overflow: hidden; font-size: 14px; line-height: 20px; font-weight: 800; }
-.vw-grid h2 span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.vw-grid h2 small { white-space: nowrap; font-size: 11px; font-weight: 400; color: #9ca3af; }
-.vw-box { flex: 1; min-width: 0; padding: 14px; border-radius: 10px; background: rgba(255,255,255,.85); font-size: 15px; line-height: 1.8; overflow-wrap: anywhere; }
-.vw-box[data-center="true"] { display: grid; place-items: center; text-align: center; font-weight: 700; line-height: 1.5; }
+.vw-index { display: grid; gap: 2px; margin-top: 8px; padding-top: 12px; border-top: 1px solid rgba(0,0,0,.1); }
+.vw-index button { border: 0; border-radius: 999px; background: transparent; padding: 6px 14px; color: #6b7280; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.vw-index button:hover { background: #00aadb; color: #fff; }
+.vw-chapters { display: grid; gap: 28px; min-width: 0; }
+.vw-chapters section { scroll-margin-top: 16px; animation: fade-up .5s ease both; }
+.vw-chapters h2 { padding-bottom: 4px; border-bottom: 1px solid rgba(0,0,0,.1); font-size: 13px; font-weight: 800; letter-spacing: .08em; color: #0089b3; }
+.vw-chapters dl > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px dashed rgba(0,0,0,.08); }
+.vw-chapters dl > div[data-wide="true"] { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.vw-chapters dt { padding-top: 3px; font-size: 12px; color: #6b7280; }
+.vw-chapters dd { min-width: 0; font-size: 15px; line-height: 1.8; overflow-wrap: anywhere; }
 .vw-text { white-space: pre-wrap; }
-.vw-short span { display: block; }
-.vw-number { font-size: 32px; font-weight: 800; color: #00aadb; }
-.vw-number small { font-size: 15px; }
+.vw-number small { margin-left: 1px; }
 .vw-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.vw-chips li { padding: 2px 12px; border-radius: 999px; background: #e0f5fb; color: #0089b3; font-size: 13px; }
-.vw-status li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.vw-status i { width: 10px; height: 10px; flex-shrink: 0; border-radius: 50%; }
-.vw-marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
-.vw-marks small { display: block; font-size: 11px; color: #6b7280; }
-.vw-marks b { font-size: 22px; line-height: 1.4; }
-.vw-days { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.vw-days li { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #e5e7eb; color: #9ca3af; font-size: 12px; }
+.vw-chips li { padding: 0 12px; border-radius: 999px; background: #e0f5fb; color: #0089b3; font-size: 13px; }
+.vw-status, .vw-marks { display: flex; flex-wrap: wrap; column-gap: 18px; }
+.vw-status li { display: flex; align-items: center; gap: 6px; }
+.vw-status i { width: 9px; height: 9px; flex-shrink: 0; border-radius: 50%; }
+.vw-marks li { display: flex; align-items: center; gap: 6px; }
+.vw-marks small { font-size: 13px; }
+.vw-days { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.vw-days li { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #e5e7eb; color: #9ca3af; font-size: 11px; }
 .vw-days li[data-on="true"] { background: #00aadb; color: #fff; }
-.vw-time { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.vw-time { display: flex; align-items: center; gap: 8px; max-width: 360px; font-size: 12px; }
 .vw-time u { flex: 1; min-width: 24px; height: 8px; position: relative; overflow: hidden; border-radius: 9px; background: #e5e7eb; }
 .vw-time b { position: absolute; top: 0; bottom: 0; background: #00aadb; }
 .vw-time em { white-space: nowrap; font-style: normal; }
+/* 1列: 中央に細く置く */
+.vw[data-layout="single"] { max-width: 600px; }
+.vw[data-layout="single"] .vw-body { display: block; }
+.vw[data-layout="single"] .vw-identity { position: static; margin-bottom: 28px; text-align: center; }
+.vw[data-layout="single"] .vw-photo { margin: 0 auto; }
+.vw[data-layout="single"] .vw-contact { text-align: left; }
 @media (max-width: 860px) {
-  .vw { max-width: 560px; }
-  .vw-body { display: block; padding: 14px; }
-  .vw-identity { position: static; }
-  .vw-photo { width: 132px; margin: 0 auto; }
-  .vw-name, .vw-summary { text-align: center; }
-  .vw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 20px; }
-  .vw-grid section { grid-column: span var(--narrow); }
+  .vw { max-width: 600px; }
+  .vw-body { display: block; padding: 18px; }
+  .vw-identity { position: static; margin-bottom: 24px; text-align: center; }
+  .vw-photo { margin: 0 auto; }
+  .vw-index { display: flex; justify-content: center; flex-wrap: wrap; }
+  .vw-chapters dl > div { grid-template-columns: 88px minmax(0, 1fr); }
 }

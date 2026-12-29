@@ -92,7 +92,6 @@ export type CommunityField = {
   recommendation: 'recommended' | 'optional'
   /** フォーム内の順序 */
   priority: number
-  formSection: string
   /** null は検索条件に出さない */
   filterOrder: number | null
 }
@@ -103,7 +102,7 @@ export type Catalog = {
   communityFields: CommunityField[]
 }
 
-// ─── Profile ─────────────────────────────────────────────────────────────────
+// ─── Card ─────────────────────────────────────────────────────────────────
 
 export type Visibility = 'public' | 'private'
 
@@ -116,7 +115,7 @@ export type Answer =
   | { state: 'declined' }
   | { state: 'unanswered' }
 
-export type ProfileFieldValue = {
+export type CardFieldValue = {
   fieldId: string
   fieldVersion: number
   answer: Answer
@@ -126,12 +125,17 @@ export type ProfileFieldValue = {
   updatedAt: string
 }
 
-export type ProfileCommunity = {
-  communityId: string
-  visibility: Visibility
+/** その人のページ。持っているカードの一覧になる */
+export type Profile = {
+  accountId: string
+  /** 公開 URL（/beta/u/…）の識別子 */
+  slug: string
+  displayName: string
+  bio: string
+  links: string[]
 }
 
-export type Profile = {
+export type Card = {
   id: string
   accountId: string
   /** 公開 URL の識別子 */
@@ -139,8 +143,11 @@ export type Profile = {
   /** 本人だけが見る管理名（例: 「VRChat用」） */
   internalName: string
   status: 'draft' | 'published'
-  communities: ProfileCommunity[]
-  values: Record<string, ProfileFieldValue>
+  /** 1枚のカードは1つの界隈のもの。作成後は変えない */
+  communityId: string | null
+  /** プロフィールページと検索に載せるか。false は URL を知っている人だけが見る */
+  listed: boolean
+  values: Record<string, CardFieldValue>
   createdAt: string
   updatedAt: string
 }
@@ -170,12 +177,14 @@ export type PresentationBlock = {
 
 export type Presentation = {
   id: string
-  profileId: string
+  cardId: string
   medium: Medium
   theme: Theme
   blocks: PresentationBlock[]
   /** 画像カードの向き */
   orientation: 'landscape' | 'portrait'
+  /** Web 表示の章の並べ方。index は左に目次、single は1列 */
+  webLayout?: 'index' | 'single'
   /** カードの土台となるデザイン。未指定は自動で組み立てる「おまかせ」 */
   designId?: string
   /** 背景画像。未指定はテーマの背景 */
@@ -202,10 +211,11 @@ export type Template = {
 // ─── 公開投影 ────────────────────────────────────────────────────────────────
 
 /** 他人に渡してよい情報だけを持つ形。非公開の値はそもそも含めない */
-export type PublicProfile = {
+export type PublicCard = {
   id: string
   handle: string
-  communityIds: string[]
+  communityId: string | null
+  listed: boolean
   /** 表示してよい値（公開かつ回答あり） */
   values: Record<string, CanonicalValue>
   /** 検索に使ってよい fieldId */
@@ -224,13 +234,11 @@ export type SearchCondition =
 export type SearchQuery = {
   keyword: string
   communityIds: string[]
-  /** 複数界隈を指定したときの結合方法 */
-  communityMatch: 'any' | 'all'
   /** すべて満たす（AND） */
   conditions: SearchCondition[]
 }
 
 export type SearchResult = {
-  profiles: PublicProfile[]
+  cards: PublicCard[]
   total: number
 }

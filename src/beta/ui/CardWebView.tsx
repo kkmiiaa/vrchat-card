@@ -1,15 +1,14 @@
 'use client'
 
 /**
- * Web プロフィール。カードの背景と下地の上に、公開している全項目をマス目で並べる。
- * PC は左に写真・名前・SNS、右に4列。スマホは1列で、小さいマスだけ2つ並ぶ。
- * 文字は画面幅で拡大縮小しない。
+ * カードの Web 表示。カードの背景と下地の上に、公開している全項目を章ごとの行で並べる。
+ * 並べ方は「目次つき」（PC は左に目次）と「1列」。文字は画面幅で拡大縮小しない。
  */
 import { OVERLAY_DEFAULT_V2, overlayComponent, type OverlayValue } from '@/blocks/overlay'
-import type { CanonicalValue, Catalog, Field, Presentation, PublicProfile } from '../contracts'
+import type { CanonicalValue, Catalog, Field, Presentation, PublicCard } from '../contracts'
 import { FONTS } from '../card/CardArtwork'
 import { designById } from '../card/designs'
-import { buildWebProfile, packRows, type CompositeKind, type Tile, type TilePart } from '../card/webProfile'
+import { buildWebView, type CompositeKind, type Row, type RowPart } from '../card/cardWebView'
 import { formatValue } from '../domain/values'
 
 const Frame = overlayComponent.CardItem!
@@ -24,7 +23,7 @@ function FieldBody({ field, value }: { field: Field; value: CanonicalValue }) {
     return <ul className="vw-chips">{list(field, value).map(v => <li key={v}>{v}</li>)}</ul>
   }
   if (field.dataType === 'number') return <p className="vw-number">{value}<small>{field.unit}</small></p>
-  return <p className="vw-short">{list(field, value).map(v => <span key={v}>{v}</span>)}</p>
+  return <p>{list(field, value).join('・')}</p>
 }
 
 const STATUS_COLORS: Record<string, string> = { blue: '#60a5fa', green: '#4ade80', yellow: '#facc15', red: '#f87171' }
@@ -32,7 +31,7 @@ const STATUS_COLORS: Record<string, string> = { blue: '#60a5fa', green: '#4ade80
 /** 印は選択肢の順（よい → よくない）で色を付ける */
 const MARK_COLORS = ['#22c55e', '#22c55e', '#f59e0b', '#ef4444']
 
-function Status({ parts }: { parts: TilePart[] }) {
+function Status({ parts }: { parts: RowPart[] }) {
   return (
     <ul className="vw-status">
       {parts.map(p => <li key={p.prop}><i style={{ background: STATUS_COLORS[p.prop] }} />{String(p.value)}</li>)}
@@ -40,7 +39,7 @@ function Status({ parts }: { parts: TilePart[] }) {
   )
 }
 
-function Marks({ parts }: { parts: TilePart[] }) {
+function Marks({ parts }: { parts: RowPart[] }) {
   return (
     <ul className="vw-marks">
       {parts.map(p => (
@@ -53,12 +52,12 @@ function Marks({ parts }: { parts: TilePart[] }) {
   )
 }
 
-const hourOf = (part: TilePart | undefined) => part ? parseInt(formatValue(part.field, part.value), 10) : null
+const hourOf = (part: RowPart | undefined) => part ? parseInt(formatValue(part.field, part.value), 10) : null
 
-function Activity({ parts }: { parts: TilePart[] }) {
+function Activity({ parts }: { parts: RowPart[] }) {
   const byProp = Object.fromEntries(parts.map(p => [p.prop, p]))
   const days = byProp.days
-  const text = (part: TilePart | undefined) => part ? formatValue(part.field, part.value) : '？'
+  const text = (part: RowPart | undefined) => part ? formatValue(part.field, part.value) : '？'
   return (
     <>
       {days && (
@@ -86,16 +85,16 @@ function Activity({ parts }: { parts: TilePart[] }) {
   )
 }
 
-const COMPOSITE_BODIES: Record<CompositeKind, (props: { parts: TilePart[] }) => React.ReactNode> = {
+const COMPOSITE_BODIES: Record<CompositeKind, (props: { parts: RowPart[] }) => React.ReactNode> = {
   status: Status,
   marks: Marks,
   activity: Activity,
 }
 
-function TileBody({ tile }: { tile: Tile }) {
-  if (tile.kind === 'field') return <FieldBody field={tile.field} value={tile.value} />
-  const Body = COMPOSITE_BODIES[tile.kind]
-  return <Body parts={tile.parts} />
+function RowBody({ row }: { row: Row }) {
+  if (row.kind === 'field') return <FieldBody field={row.field} value={row.value} />
+  const Body = COMPOSITE_BODIES[row.kind]
+  return <Body parts={row.parts} />
 }
 
 function Contact({ field, value }: { field: Field; value: CanonicalValue }) {
@@ -123,16 +122,15 @@ function Contact({ field, value }: { field: Field; value: CanonicalValue }) {
   return <button type="button" className="vw-contact" onClick={copy}>{body}</button>
 }
 
-export default function WebProfile({ catalog, profile, presentation }: { catalog: Catalog; profile: PublicProfile; presentation: Presentation }) {
-  const { values } = profile
-  const { identity: { avatar, title, summary }, contacts, tiles } = buildWebProfile(catalog, values, profile.communityIds, presentation.designId)
-  const sizes = tiles.map(t => t.size)
-  const wide = packRows(sizes, 4)
-  const narrow = packRows(sizes, 2)
+export default function CardWebView({ catalog, card, presentation }: { catalog: Catalog; card: PublicCard; presentation: Presentation }) {
+  const { values } = card
+  const { identity: { avatar, title, summary }, contacts, chapters } = buildWebView(catalog, values, card.communityId, presentation.designId)
+  const layout = presentation.webLayout ?? 'index'
   const frame = (designById(presentation.designId).definition?.overlayFixed ?? OVERLAY_DEFAULT_V2) as OverlayValue
+  const chapterId = (i: number) => `chapter-${card.id}-${i}`
 
   return (
-    <div className="vw" style={{ fontFamily: FONTS[presentation.theme.font] }}>
+    <div className="vw" data-layout={layout} style={{ fontFamily: FONTS[presentation.theme.font] }}>
       {/* 下地はカードと同じ描画部品を使い、内容の高さに合わせて伸ばす */}
       <Frame value={{ ...frame, inset: { top: 0, right: 0, bottom: 0, left: 0 } }} ctx={undefined as never} />
       <div className="vw-body">
@@ -144,12 +142,26 @@ export default function WebProfile({ catalog, profile, presentation }: { catalog
           {title && <p className="vw-name">{String(values[title.id])}</p>}
           {summary && <p className="vw-summary">{String(values[summary.id])}</p>}
           {contacts.map(f => <Contact key={f.id} field={f} value={values[f.id]} />)}
+          {layout === 'index' && chapters.length > 1 && (
+            <nav className="vw-index" aria-label="目次">
+              {chapters.map((c, i) => (
+                <button key={c.label} type="button" onClick={() => document.getElementById(chapterId(i))?.scrollIntoView({ behavior: 'smooth' })}>{c.label}</button>
+              ))}
+            </nav>
+          )}
         </aside>
-        <div className="vw-grid">
-          {tiles.map((tile, i) => (
-            <section key={tile.key} style={{ '--wide': wide[i], '--narrow': narrow[i] } as React.CSSProperties}>
-              <h2><span>{tile.label}</span>{tile.subLabel && <small>{tile.subLabel}</small>}</h2>
-              <div className="vw-box" data-center={tile.kind === 'field' && tile.size === 'S'}><TileBody tile={tile} /></div>
+        <div className="vw-chapters">
+          {chapters.map((chapter, i) => (
+            <section key={chapter.label} id={chapterId(i)}>
+              <h2>{chapter.label}</h2>
+              <dl>
+                {chapter.rows.map(row => (
+                  <div key={row.key} data-wide={row.kind === 'field' && row.field.dataType === 'longText'}>
+                    <dt>{row.label}</dt>
+                    <dd><RowBody row={row} /></dd>
+                  </div>
+                ))}
+              </dl>
             </section>
           ))}
         </div>

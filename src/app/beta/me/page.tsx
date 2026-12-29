@@ -9,9 +9,10 @@ import { Dialog } from '@/beta/ui/parts'
 import ShareButtons from '@/beta/ui/ShareButtons'
 
 export default function MyPage() {
-  const { catalog, profiles, actions } = useBeta()
+  const { catalog, profiles, cards, actions } = useBeta()
+  const me = profiles.find(p => p.accountId === MOCK_ACCOUNT_ID)!
   const router = useRouter()
-  const mine = profiles.filter(p => p.accountId === MOCK_ACCOUNT_ID)
+  const mine = cards.filter(p => p.accountId === MOCK_ACCOUNT_ID)
   const [deleting, setDeleting] = useState<string | null>(null)
   const target = mine.find(p => p.id === deleting)
   const nameField = catalog.fields.find(f => f.role === 'title')
@@ -19,42 +20,57 @@ export default function MyPage() {
   return (
     <div className="vc-stack">
       <div className="vc-row vc-between">
-        <h1 className="vc-h1">マイプロフィール</h1>
-        <Link href="/beta/create" className="vc-btn vc-btn-primary">新しく作る</Link>
+        <h1 className="vc-h1">マイページ</h1>
+        <Link href="/beta/create" className="vc-btn vc-btn-primary">新しいカードを作る</Link>
       </div>
-      <p className="vc-lead">活動名義や目的ごとに分けられます。プロフィール同士は他の人からは結び付きません。</p>
 
-      {mine.length === 0 && <p className="vc-panel">まだプロフィールがありません。</p>}
+      <section className="vc-panel vc-stack">
+        <div className="vc-row vc-between">
+          <h2 className="vc-h2">プロフィール</h2>
+          <Link href={`/beta/u/${me.slug}`} className="vc-btn vc-btn-sm">プロフィールページを見る</Link>
+        </div>
+        <p className="vc-hint">あなたのカード一覧になるページです。載せるカードは、カードごとに公開設定で選びます。</p>
+        <label className="vc-label" htmlFor="me-name">表示名</label>
+        <input id="me-name" className="vc-input" value={me.displayName} maxLength={30} onChange={e => actions.updateProfile({ displayName: e.target.value })} />
+        <label className="vc-label" htmlFor="me-bio">自己紹介</label>
+        <textarea id="me-bio" className="vc-input" rows={2} value={me.bio} maxLength={200} onChange={e => actions.updateProfile({ bio: e.target.value })} />
+        <label className="vc-label" htmlFor="me-links">リンク（1行に1つ）</label>
+        <textarea id="me-links" className="vc-input" rows={2} value={me.links.join('\n')} onChange={e => actions.updateProfile({ links: e.target.value.split('\n') })} />
+      </section>
+
+      <h2 className="vc-h2">カード</h2>
+      {mine.length === 0 && <p className="vc-panel">まだカードがありません。</p>}
       <div className="vc-grid">
-        {mine.map(profile => {
-          const entry = nameField && profile.values[nameField.id]
+        {mine.map(card => {
+          const entry = nameField && card.values[nameField.id]
           const name = entry?.answer.state === 'answered' ? String(entry.answer.value) : '名前未設定'
-          const published = profile.status === 'published'
+          const published = card.status === 'published'
           return (
-            <article key={profile.id} className="vc-panel vc-stack" style={{ gap: 10 }} aria-label={profile.internalName}>
+            <article key={card.id} className="vc-panel vc-stack" style={{ gap: 10 }} aria-label={card.internalName}>
               <div className="vc-row vc-between">
-                <h2 className="vc-h2">{profile.internalName}</h2>
+                <h2 className="vc-h2">{card.internalName}</h2>
                 <span className={published ? 'vc-tag vc-tag-ok' : 'vc-tag'}>{published ? '公開中' : '下書き'}</span>
+                {published && !card.listed && <span className="vc-tag">一覧に載せない</span>}
               </div>
               <div>
                 <b>{name}</b>
-                <div className="vc-hint">/beta/p/{profile.handle}</div>
+                <div className="vc-hint">/beta/p/{card.handle}</div>
                 <div className="vc-chips" style={{ gap: 4 }}>
-                  {catalog.communities.filter(c => profile.communities.some(x => x.communityId === c.id)).map(c => (
+                  {catalog.communities.filter(c => c.id === card.communityId).map(c => (
                     <span key={c.id} className="vc-tag">{c.emoji} {c.label}</span>
                   ))}
                 </div>
               </div>
               <div className="vc-row">
-                <Link href={`/beta/edit/${profile.id}`} className="vc-btn vc-btn-primary vc-btn-sm">編集</Link>
-                <Link href={`/beta/p/${profile.handle}`} className="vc-btn vc-btn-sm">表示</Link>
-                <Link href={`/beta/edit/${profile.id}?tab=publish`} className="vc-btn vc-btn-sm">公開設定</Link>
+                <Link href={`/beta/edit/${card.id}`} className="vc-btn vc-btn-primary vc-btn-sm">編集</Link>
+                <Link href={`/beta/p/${card.handle}`} className="vc-btn vc-btn-sm">表示</Link>
+                <Link href={`/beta/edit/${card.id}?tab=publish`} className="vc-btn vc-btn-sm">公開設定</Link>
               </div>
-              {published && <div className="vc-row"><ShareButtons handle={profile.handle} /></div>}
+              {published && <div className="vc-row"><ShareButtons handle={card.handle} /></div>}
               <div className="vc-row">
                 <button type="button" className="vc-btn vc-btn-ghost vc-btn-sm"
-                  onClick={() => router.push(`/beta/edit/${actions.duplicateProfile(profile.id)}`)}>複製</button>
-                <button type="button" className="vc-btn vc-btn-ghost vc-btn-sm vc-btn-danger" onClick={() => setDeleting(profile.id)}>削除</button>
+                  onClick={() => router.push(`/beta/edit/${actions.duplicateCard(card.id)}`)}>複製</button>
+                <button type="button" className="vc-btn vc-btn-ghost vc-btn-sm vc-btn-danger" onClick={() => setDeleting(card.id)}>削除</button>
               </div>
             </article>
           )
@@ -67,7 +83,7 @@ export default function MyPage() {
         <div><button type="button" className="vc-btn vc-btn-sm" onClick={() => setDeleting('reset')}>初期状態に戻す</button></div>
       </section>
 
-      <Dialog open={!!deleting} onClose={() => setDeleting(null)} title={deleting === 'reset' ? '試作データを戻しますか？' : 'プロフィールを削除しますか？'}>
+      <Dialog open={!!deleting} onClose={() => setDeleting(null)} title={deleting === 'reset' ? '試作データを戻しますか？' : 'カードを削除しますか？'}>
         <p className="vc-lead">
           {deleting === 'reset' ? '作成・変更した内容がすべて消えます。' : `「${target?.internalName}」の内容とデザインが消えます。元に戻せません。`}
         </p>
@@ -75,7 +91,7 @@ export default function MyPage() {
           <button type="button" className="vc-btn vc-btn-danger"
             onClick={() => {
               if (deleting === 'reset') actions.reset()
-              else if (deleting) actions.deleteProfile(deleting)
+              else if (deleting) actions.deleteCard(deleting)
               setDeleting(null)
             }}>
             {deleting === 'reset' ? '戻す' : '削除する'}

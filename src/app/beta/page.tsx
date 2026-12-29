@@ -11,18 +11,25 @@ export default function BetaTopPage() {
   return (
     <div className="vc-stack-lg">
       <section className="vc-hero">
-        <div className="vc-stack">
-          <h1>ひとつの<br />プロフィールを、<br /><em>何通りにも。</em></h1>
-          <p className="vc-lead">
-            一度入力すれば、Webページにも画像カードにも。見た目はいつでも着せ替え。
-            好きなものや活動時間で、気の合う人が見つかります。
-          </p>
-          <div className="vc-row">
-            <Link href="/beta/create" className="vc-btn vc-btn-primary">プロフィールを作る</Link>
-            <Link href="/beta/search" className="vc-btn">人をさがす</Link>
-          </div>
-          <p className="vc-hint">テンプレート選びも画像づくりも、あとからで大丈夫。</p>
+        <div className="vc-bubbles" aria-hidden>
+          <i className="lp-float-e" style={{ top: -30, right: -40, width: 256, height: 256, border: '2px solid #e0f2fe' }} />
+          <i className="lp-float-b" style={{ top: 60, left: -90, width: 300, height: 300, border: '1px solid #cffafe' }} />
+          <i className="lp-float-a" style={{ top: 30, right: '18%', width: 20, height: 20, background: 'rgba(186,230,253,.6)' }} />
+          <i className="lp-float-d" style={{ top: 120, left: '10%', width: 12, height: 12, background: 'rgba(165,243,252,.7)' }} />
+          <i className="lp-float-f" style={{ top: 420, right: '12%', width: 24, height: 24, background: 'rgba(207,250,254,.8)' }} />
+          <i className="lp-drift" style={{ top: 96, right: '12%', color: '#bae6fd', fontSize: 30 }}>#</i>
+          <i className="lp-float-e" style={{ top: 170, left: '8%', color: '#cffafe', fontSize: 48 }}>#</i>
         </div>
+        <span className="vc-pill"><b>#</b>プロフィールカード</span>
+        <h1>ひとつのプロフィールを、<br /><span className="lp-gradient-flow">何通りにも。</span></h1>
+        <p className="vc-hero-lead">
+          一度入力すれば、Webページにも画像カードにも。好きなものや活動時間で、気の合う人が見つかります。
+        </p>
+        <div className="vc-row" style={{ justifyContent: 'center' }}>
+          <Link href="/beta/create" className="vc-btn vc-btn-primary lp-btn-shine">プロフィールを作る</Link>
+          <Link href="/beta/search" className="vc-btn">人をさがす</Link>
+        </div>
+        <p className="vc-hint">テンプレート選びも画像づくりも、あとからで大丈夫。</p>
         <FaceDeck />
       </section>
 

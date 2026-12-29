@@ -39,7 +39,7 @@ export default function CommunityAdminPage() {
           e.preventDefault()
           if (!label.trim() || !slug || slugError) return
           const id = `c-${slug}`
-          actions.upsertCommunity({ id, slug, label: label.trim(), tagline: `${label.trim()}のプロフィールを共有しよう`, emoji: '✨', color: '#0878a0', lifecycle: 'active' })
+          actions.upsertCommunity({ id, slug, label: label.trim(), tagline: `${label.trim()}のプロフィールを共有しよう`, emoji: '✨', color: '#00aadb', lifecycle: 'active' })
           setSelected(id)
           setLabel('')
           setSlug('')

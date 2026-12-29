@@ -68,9 +68,9 @@ export const SEED_FIELDS: Field[] = [
 // ─── Community ───────────────────────────────────────────────────────────────
 
 export const SEED_COMMUNITIES: Community[] = [
-  { id: 'c-vrchat', slug: 'vrchat', label: 'VRChat', tagline: 'ワールドで会う前に、ちょっと知っておく', emoji: '🥽', color: '#0878a0', lifecycle: 'active' },
-  { id: 'c-trpg', slug: 'trpg', label: 'TRPG', tagline: '同卓する人を、システムと遊び方から探す', emoji: '🎲', color: '#7a4bb5', lifecycle: 'active' },
-  { id: 'c-vtuber', slug: 'vtuber', label: 'VTuber', tagline: '配信者とリスナー、コラボ相手をつなぐ', emoji: '🎙️', color: '#c2417a', lifecycle: 'active' },
+  { id: 'c-vrchat', slug: 'vrchat', label: 'VRChat', tagline: 'ワールドで会う前に、ちょっと知っておく', emoji: '🥽', color: '#00aadb', lifecycle: 'active' },
+  { id: 'c-trpg', slug: 'trpg', label: 'TRPG', tagline: '同卓する人を、システムと遊び方から探す', emoji: '🎲', color: '#06b6d4', lifecycle: 'active' },
+  { id: 'c-vtuber', slug: 'vtuber', label: 'VTuber', tagline: '配信者とリスナー、コラボ相手をつなぐ', emoji: '🎙️', color: '#14b8a6', lifecycle: 'active' },
 ]
 
 /** 共通項目の並びとセクション。common の Field は界隈に紐づかずに出る */
@@ -116,7 +116,7 @@ export const SEED_CATALOG: Catalog = {
 
 export const THEMES: Theme[] = [
   { id: 'paper', label: 'ペーパー', background: '#f4efe6', surface: '#fffdf8', text: '#22201c', subText: '#6f675a', accent: '#b4532a', radius: 14, font: 'sans' },
-  { id: 'aqua', label: 'アクア', background: 'linear-gradient(160deg,#d8f3fb 0%,#eaf7f2 55%,#f3eefc 100%)', surface: 'rgba(255,255,255,0.82)', text: '#12303a', subText: '#4f6b75', accent: '#0878a0', radius: 22, font: 'rounded' },
+  { id: 'aqua', label: 'アクア', background: 'linear-gradient(160deg,#d8f3fb 0%,#eaf7f2 55%,#f3eefc 100%)', surface: 'rgba(255,255,255,0.82)', text: '#12303a', subText: '#6b7f8c', accent: '#00aadb', radius: 22, font: 'rounded' },
   { id: 'night', label: 'ナイト', background: 'linear-gradient(165deg,#10142a 0%,#1d1640 60%,#341a4a 100%)', surface: 'rgba(255,255,255,0.08)', text: '#f4f2ff', subText: '#b7b1d8', accent: '#8ee3ff', radius: 18, font: 'sans' },
   { id: 'sakura', label: 'さくら', background: 'linear-gradient(170deg,#ffe9ef 0%,#fff6ee 100%)', surface: '#ffffff', text: '#3d2430', subText: '#86606f', accent: '#c2417a', radius: 26, font: 'rounded' },
   { id: 'terminal', label: 'ターミナル', background: '#0d1110', surface: '#141b19', text: '#d9f7e6', subText: '#85ab99', accent: '#5be49b', radius: 4, font: 'mono' },

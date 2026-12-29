@@ -287,6 +287,6 @@ export function useBeta(): Store {
 export function getPresentation(data: BetaData, profileId: string, medium: Medium): Presentation {
   return (
     data.presentations.find(p => p.profileId === profileId && p.medium === medium) ??
-    createPresentation(profileId, medium, themeById(medium === 'card' ? 'aqua' : 'paper'))
+    createPresentation(profileId, medium, themeById('aqua'))
   )
 }

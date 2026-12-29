@@ -4,8 +4,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { use, useState } from 'react'
 import { MOCK_ACCOUNT_ID } from '@/beta/data/seed'
-import { toPublicCard } from '@/beta/domain/search'
-import { useBeta } from '@/beta/store/store'
+import { useBeta, publicCard } from '@/beta/store/store'
 import ContentPane from '@/beta/ui/editor/ContentPane'
 import DesignPane from '@/beta/ui/editor/DesignPane'
 import PublishPane from '@/beta/ui/editor/PublishPane'
@@ -36,7 +35,7 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
   }
 
   // プレビューは「公開したら他の人に見える内容」と同じにする
-  const shown = toPublicCard({ ...card, status: 'published' })!
+  const shown = publicCard(data, { ...card, status: 'published' })!
   const cardMode = tab === 'design'
   const goto = (key: string) => {
     setPreview(false)

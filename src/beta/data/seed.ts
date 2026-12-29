@@ -198,23 +198,22 @@ function card(
 
 export const SEED_CARDS: Card[] = [
   card('p-me', 'yuzu', 'c-vrchat', {
-    'f-name': 'ゆず', 'f-headline': '夜のワールド巡りが好きです', 'f-about': '写真を撮るのが好きで、静かなワールドによくいます。\n初対面はちょっと緊張するので、話しかけてもらえると嬉しいです。',
-    'f-language': ['ja', 'en'], 'f-active': ['night', 'weekend'], 'f-interest': ['ワールド巡り', '写真', '音楽'], 'f-x': 'yuzu_vrc', 'f-discord': 'yuzu.vr', 'f-vrc-id': 'ゆず_yuzu',
-    'f-vrc-env': ['pcvr'], 'f-vrc-mic': 80, 'f-vrc-friend': 'interested', 'f-age': '20s',
+    'f-name': 'ゆず', 'f-about': '写真を撮るのが好きで、静かなワールドによくいます。\n初対面はちょっと緊張するので、話しかけてもらえると嬉しいです。',
+    'f-language': ['ja', 'en'], 'f-x': 'yuzu_vrc', 'f-discord': 'yuzu.vr', 'f-vrc-id': 'ゆず_yuzu',
+    'f-vrc-env': ['pcvr'], 'f-vrc-mic': 80, 'f-vrc-friend': 'interested',
     'f-vrc-status-blue': '話しかけて！', 'f-vrc-status-green': 'だれでもJoin OK', 'f-vrc-status-yellow': '作業中かも', 'f-vrc-status-red': 'そっとしてね',
     'f-vrc-ok-touch': 'ok', 'f-vrc-ok-near': 'great', 'f-vrc-ok-sugar': 'maybe', 'f-vrc-ok-weapon': 'maybe', 'f-vrc-ok-violence': 'ng', 'f-vrc-ok-adult': 'maybe',
-    'f-vrc-days': ['fri', 'sat', 'sun'], 'f-vrc-weekday-start': 'h22', 'f-vrc-weekday-end': 'h1', 'f-vrc-holiday-start': 'h21', 'f-vrc-holiday-end': 'h2',
-  }, { accountId: MOCK_ACCOUNT_ID, internalName: 'VRChat用', privateIds: ['f-age'] }),
+  }, { accountId: MOCK_ACCOUNT_ID, internalName: 'VRChat用' }),
   card('p-me-trpg', 'kurogane', 'c-trpg', {
     'f-name': '黒鐘', 'f-headline': 'KP修行中', 'f-about': 'ホラー系シナリオが好きです。', 'f-language': ['ja'], 'f-trpg-system': ['coc', 'emoklore'], 'f-trpg-role': ['pl', 'gm'], 'f-trpg-style': ['voice'], 'f-trpg-beginner': true,
   }, { accountId: MOCK_ACCOUNT_ID, internalName: 'TRPG用', status: 'draft' }),
 
   card('p-mio', 'mio', 'c-vrchat', {
-    'f-name': '澪 / Mio', 'f-headline': 'VRから雑談配信してます', 'f-about': '夜はだいたい配信かワールド巡りをしています。歌うのが好きです。',
+    'f-name': '澪 / Mio', 'f-about': '夜はだいたい配信かワールド巡りをしています。歌うのが好きです。',
     'f-vrc-id': 'Mio_ch', 'f-discord': 'mio.ch', 'f-vrc-gender': 'female', 'f-vrc-trust': 'trusted',
     'f-vrc-status-blue': '歌いにきて', 'f-vrc-status-green': 'Join歓迎', 'f-vrc-status-yellow': '配信準備中', 'f-vrc-status-red': '配信中',
     'f-vrc-ok-touch': 'ok', 'f-vrc-ok-near': 'ok', 'f-vrc-ok-sugar': 'ng', 'f-vrc-ok-adult': 'maybe',
-    'f-vrc-days': ['tue', 'thu', 'sat', 'sun'], 'f-vrc-weekday-start': 'h21', 'f-vrc-weekday-end': 'h0', 'f-vrc-holiday-start': 'h20', 'f-vrc-holiday-end': 'h2', 'f-language': ['ja'], 'f-active': ['night', 'latenight'], 'f-interest': ['歌', 'アバター改変'], 'f-vrc-env': ['pcvr'], 'f-vrc-mic': 95, 'f-vrc-friend': 'anyone', 'f-x': 'mio_vt',
+    'f-vrc-days': ['tue', 'thu', 'sat', 'sun'], 'f-vrc-weekday-start': 'h21', 'f-vrc-weekday-end': 'h0', 'f-vrc-holiday-start': 'h20', 'f-vrc-holiday-end': 'h2', 'f-language': ['ja'], 'f-vrc-env': ['pcvr'], 'f-vrc-mic': 95, 'f-vrc-friend': 'anyone', 'f-x': 'mio_vt',
   }, { accountId: 'acc-p-mio' }),
   card('p-mio-live', 'mio-live', 'c-vtuber', {
     'f-name': '澪ちゃんねる', 'f-headline': '歌と雑談の配信', 'f-language': ['ja'], 'f-active': ['night'], 'f-vt-platform': ['youtube'], 'f-vt-genre': ['chat', 'song'], 'f-vt-collab': true, 'f-x': 'mio_vt',

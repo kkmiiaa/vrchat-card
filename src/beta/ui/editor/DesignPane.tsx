@@ -9,7 +9,7 @@ import { resolveBlocks } from '../../domain/presentation'
 import { getPresentation, useBeta } from '../../store/store'
 import { Dialog } from '../parts'
 import CardArtwork, { cardSize } from '../../card/CardArtwork'
-import { CARD_BACKGROUNDS, CARD_DESIGNS, designById, placedFieldIds, slotFieldIds } from '../../card/designs'
+import { CARD_BACKGROUNDS, designById, designItems, designsFor, placedFieldIds, slotFieldIds } from '../../card/designs'
 
 const FONT_LABELS: Record<Theme['font'], string> = { sans: 'ゴシック', rounded: '丸ゴシック', serif: '明朝', mono: '等幅' }
 
@@ -35,6 +35,9 @@ export default function DesignPane({ card, values }: Props) {
         return { label, names: catalog.fields.filter(f => values[f.id] !== undefined && !placed.has(f.id)).map(f => f.label) }
       }).filter(o => o.names.length > 0)
     : []
+  // 入力済みだが、このテンプレートに無いので公開されない項目
+  const items = designItems(design)
+  const unused = items ? catalog.fields.filter(f => card.values[f.id]?.answer.state === 'answered' && !items.has(f.id)).map(f => f.label) : []
   // 非公開や未回答に戻した項目の並びも保持する
   const listed = new Set(blocks.map(b => b.fieldId))
   const dormant = presentation.blocks.filter(b => !listed.has(b.fieldId))
@@ -56,7 +59,7 @@ export default function DesignPane({ card, values }: Props) {
 
   return (
     <>
-      <p className="vc-hint">ここで変わるのは見た目だけです。入力した内容・公開設定・検索結果は変わりません。</p>
+      <p className="vc-hint">テンプレートを変えると、聞かれる項目と公開される項目が変わります。入力した内容は消えません。</p>
 
       <CardStage card={card} values={values} onOrientation={o => save({ orientation: o })} />
 
@@ -66,11 +69,12 @@ export default function DesignPane({ card, values }: Props) {
             <Link className="vc-btn vc-btn-sm" href={`/beta/templates?card=${card.id}`}>テンプレートから選ぶ</Link>
           </div>
           <div className="vc-chips" role="group" aria-label="カードのデザイン">
-            {CARD_DESIGNS.map(d => (
+            {designsFor(card.communityId).map(d => (
               <button key={d.id} type="button" className="vc-chip" aria-pressed={design.id === d.id} onClick={() => save({ designId: d.id })}>{d.label}</button>
             ))}
           </div>
           <p className="vc-hint">{design.description}</p>
+          {unused.length > 0 && <p className="vc-hint">このテンプレートに無いので公開されません（入力は残ります）: {unused.join('、')}</p>}
           <h3 className="vc-hint">Web の並べ方</h3>
           <div className="vc-chips" role="group" aria-label="Web の並べ方">
             {([['index', '目次つき'], ['single', '1列']] as const).map(([id, label]) => (

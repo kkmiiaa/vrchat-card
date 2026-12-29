@@ -7,6 +7,7 @@ import type { Card, Template } from '@/beta/contracts'
 import { MOCK_ACCOUNT_ID } from '@/beta/data/seed'
 import { applyTemplate } from '@/beta/domain/presentation'
 import { toPublicCard } from '@/beta/domain/search'
+import { designById, designItems, designsFor } from '@/beta/card/designs'
 import { getPresentation, useBeta } from '@/beta/store/store'
 import { Dialog } from '@/beta/ui/parts'
 import CardArtwork from '@/beta/card/CardArtwork'
@@ -21,7 +22,9 @@ export default function TemplatesPage() {
   const [tab, setTab] = useState<'official' | 'user'>('official')
   const [editing, setEditing] = useState<Template | null>(null)
   const [name, setName] = useState('')
-  const list = data.templates.filter(t => t.owner === tab && t.medium === 'card')
+  // このカードの界隈で使えるテンプレートだけを出す
+  const usable = new Set(designsFor(card?.communityId ?? null).map(d => d.id))
+  const list = data.templates.filter(t => t.owner === tab && t.medium === 'card' && usable.has(designById(t.designId).id))
 
   const apply = (template: Template, target: Card) => {
     data.actions.savePresentation(applyTemplate(getPresentation(data, target.id, template.medium), template))
@@ -31,7 +34,7 @@ export default function TemplatesPage() {
   return (
     <div className="vc-stack">
       <h1 className="vc-h1">テンプレート</h1>
-      <p className="vc-lead">テンプレートは見た目のひな形です。使わなくてもカードは作れます。適用しても入力した内容は変わりません。</p>
+      <p className="vc-lead">テンプレートは、カードの項目と見た目を決めます。使わなくてもカードは作れます。切り替えて無くなる項目は公開されませんが、入力した内容は残ります。</p>
 
       {card ? (
         <label className="vc-label">
@@ -52,7 +55,7 @@ export default function TemplatesPage() {
 
       <div className="vc-grid">
         {list.map(template => {
-          const shown = card && toPublicCard({ ...card, status: 'published' })
+          const shown = card && toPublicCard({ ...card, status: 'published' }, designItems(designById(template.designId)))
           const values = shown?.values ?? {}
           const missing = template.blocks
             .filter(b => values[b.fieldId] === undefined)

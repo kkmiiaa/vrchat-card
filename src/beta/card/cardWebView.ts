@@ -5,7 +5,7 @@ import type { LayoutNode } from '@/blocks/types'
 import type { CanonicalValue, Card, Catalog, Field } from '../contracts'
 import { COMMON_SECTIONS } from '../data/seed'
 import { buildForm } from '../domain/form'
-import { CARD_DESIGNS, designById } from './designs'
+import { CARD_DESIGNS, designById, designItems } from './designs'
 
 export type RowPart = { prop: string; field: Field; value: CanonicalValue }
 
@@ -60,7 +60,7 @@ export function buildWebView(
 
   const answered = Object.fromEntries(Object.keys(values).map(id => [id, { answer: { state: 'answered' } }])) as unknown as Card['values']
   const contactLabel = COMMON_SECTIONS.find(s => s.contacts)?.label
-  const sections = buildForm(catalog, COMMON_SECTIONS, communityId, answered).map(s => ({
+  const sections = buildForm(catalog, COMMON_SECTIONS, communityId, answered, designItems(designById(designId))).map(s => ({
     label: s.label,
     fields: s.entries.map(e => e.field).filter(f => values[f.id] !== undefined && !heading.has(f.id)),
   }))

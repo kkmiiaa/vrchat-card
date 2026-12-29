@@ -1,13 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { toPublicCard } from '@/beta/domain/search'
-import { useBeta } from '@/beta/store/store'
+import { useBeta, publicCard } from '@/beta/store/store'
 import { CommunityTile, FaceDeck, ResultCard } from '@/beta/ui/parts'
 
 export default function BetaTopPage() {
-  const { catalog, cards } = useBeta()
-  const published = cards.map(toPublicCard).filter(p => p !== null)
+  const data = useBeta()
+  const { catalog, cards } = data
+  const published = cards.map(c => publicCard(data, c)).filter(p => p !== null)
   return (
     <div className="vc-stack-lg">
       <section className="vc-hero">

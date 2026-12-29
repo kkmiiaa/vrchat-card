@@ -196,11 +196,29 @@ test('公開ページはカードと Web を切り替えられ、URL に残る',
   await expect(page).toHaveURL(/view=web/)
   // 章は入力画面と同じ名前
   await expect(page.locator('.vw h2')).toHaveText(['基本', 'VRChat'])
-  await expect(page.locator('.vw')).toContainText('好きなもの')
-  await expect(page.locator('.vw')).toContainText('22:00〜01:00')
+  // テンプレート（V1）に無い項目は出ない
+  await expect(page.locator('.vw')).toContainText('使う言語')
+  await expect(page.locator('.vw')).not.toContainText('好きなもの')
   await expect(page.locator('.vw a[href="https://x.com/yuzu_vrc"]')).toHaveCount(1)
   await page.reload()
   await expect(page.locator('.vw')).toBeVisible()
   await page.getByRole('button', { name: 'カード', exact: true }).click()
   await expect(page).not.toHaveURL(/view=/)
 })
+
+test('テンプレートを変えると聞かれる項目が変わり、入力は残る', async ({ page }) => {
+  await page.goto('/beta/edit/p-me')
+  await expect(field(page, 'common.interests')).toHaveCount(0)
+  await page.getByRole('tab', { name: /見せ方/ }).click()
+  await page.getByRole('button', { name: 'おまかせ' }).click()
+  await page.getByRole('tab', { name: /内容/ }).click()
+  await expect(field(page, 'common.interests')).toBeVisible()
+  await field(page, 'common.headline').getByRole('textbox').fill('切り替え確認')
+  await page.getByRole('tab', { name: /見せ方/ }).click()
+  await page.getByRole('button', { name: 'VRChat V1' }).click()
+  await expect(page.getByText('このテンプレートに無いので公開されません')).toContainText('ひとこと')
+  await page.goto('/beta/p/yuzu?view=web')
+  await expect(page.locator('.vw')).toBeVisible()
+  await expect(page.locator('.vw')).not.toContainText('切り替え確認')
+})
+

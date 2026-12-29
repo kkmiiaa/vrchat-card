@@ -4,15 +4,17 @@ import Link from 'next/link'
 import { useState } from 'react'
 import type { Card } from '../../contracts'
 import { formatValue } from '../../domain/values'
-import { handleError, useBeta } from '../../store/store'
+import { cardItems, handleError, useBeta } from '../../store/store'
 import ShareButtons from '../ShareButtons'
 
 export default function PublishPane({ card }: { card: Card }) {
-  const { catalog, cards, actions } = useBeta()
+  const data = useBeta()
+  const { catalog, cards, actions } = data
   const published = card.status === 'published'
   const [handle, setHandle] = useState(card.handle)
   const error = handleError(handle, cards, card.id)
-  const answered = catalog.fields.filter(f => card.values[f.id]?.answer.state === 'answered')
+  const items = cardItems(data, card.id)
+  const answered = catalog.fields.filter(f => card.values[f.id]?.answer.state === 'answered' && (!items || items.has(f.id)))
 
   return (
     <>

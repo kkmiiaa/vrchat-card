@@ -15,6 +15,10 @@ export type CardDesign = {
   id: string
   label: string
   description: string
+  /** 使える界隈。null はどの界隈でも使える */
+  communityId: string | null
+  /** カードには置かず、Web 表示にだけ出す項目 */
+  webOnly?: string[]
   /** null は入力済みの項目から自動で組み立てる */
   definition: TemplateDefinition | null
   /** 枠の既定の見た目（テンプレート行の設定） */
@@ -42,7 +46,8 @@ export const CARD_DESIGNS: CardDesign[] = [
   {
     id: STANDARD_DESIGN_ID,
     label: 'おまかせ',
-    description: '入力した項目から自動で組み立てる。どの界隈でも使えます',
+    description: '界隈の項目をすべて使い、自動で組み立てる。どの界隈でも使えます',
+    communityId: null,
     definition: null,
     slots: {},
   },
@@ -50,6 +55,7 @@ export const CARD_DESIGNS: CardDesign[] = [
     id: 'vrchat-v1',
     label: 'VRChat V1',
     description: 'いまの V1 カード',
+    communityId: 'c-vrchat',
     ...productionDesign('vrchat-simple', cardV1Definition),
     slots: {
       profileImage: 'f-avatar', name: 'f-name', selfIntro: 'f-about', gender: 'f-vrc-gender',
@@ -63,6 +69,7 @@ export const CARD_DESIGNS: CardDesign[] = [
     id: 'vrchat-v2',
     label: 'VRChat V2',
     description: 'いまの Glass カード',
+    communityId: 'c-vrchat',
     ...productionDesign('vrchat-glass', null),
     slots: {
       profileImage: 'f-avatar', name: 'f-name', selfIntro: 'f-about', gender: 'f-vrc-gender',
@@ -79,6 +86,16 @@ export const designById = (id: string | undefined): CardDesign =>
 
 export const slotFieldIds = (design: CardDesign): string[] =>
   Object.values(design.slots).flatMap(source => (typeof source === 'string' ? [source] : Object.values(source)))
+
+/**
+ * テンプレートが持つ項目。入力・カード・Web 表示・公開・検索はこの範囲だけを扱う。
+ * null は範囲を限らない（おまかせ）。
+ */
+export const designItems = (design: CardDesign): ReadonlySet<string> | null =>
+  design.definition ? new Set([...slotFieldIds(design), ...(design.webOnly ?? [])]) : null
+
+export const designsFor = (communityId: string | null): CardDesign[] =>
+  CARD_DESIGNS.filter(d => d.communityId === null || d.communityId === communityId)
 
 export const CARD_BACKGROUNDS = [1, 2, 3, 4, 5].map(n => `/backgrounds/bg_${n}.webp`)
 

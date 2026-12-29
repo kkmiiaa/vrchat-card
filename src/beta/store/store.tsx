@@ -27,10 +27,12 @@ import {
   SEED_TEMPLATES,
   themeById,
 } from '../data/seed'
+import { designById, designItems } from '../card/designs'
 import { createPresentation } from '../domain/presentation'
+import { toPublicCard } from '../domain/search'
 import { nextFieldValue, normalizeValue } from '../domain/values'
 
-export const STORAGE_KEY = 'vaacard.beta.v8'
+export const STORAGE_KEY = 'vaacard.beta.v9'
 
 export type BetaData = {
   catalog: Catalog
@@ -306,3 +308,10 @@ export function getPresentation(data: BetaData, cardId: string, medium: Medium):
     createPresentation(cardId, medium, themeById('aqua'))
   )
 }
+
+/** そのカードのテンプレートが持つ項目 */
+export const cardItems = (data: Pick<BetaData, 'presentations'>, cardId: string) =>
+  designItems(designById(data.presentations.find(p => p.cardId === cardId && p.medium === 'card')?.designId))
+
+/** 他の人に見える内容 */
+export const publicCard = (data: Pick<BetaData, 'presentations'>, card: Card) => toPublicCard(card, cardItems(data, card.id))

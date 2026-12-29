@@ -4,8 +4,9 @@ import type { Card } from '../../contracts'
 import { COMMON_SECTIONS } from '../../data/seed'
 import { buildForm, type FormEntry } from '../../domain/form'
 import { answeredValue } from '../../domain/values'
+import { designById } from '../../card/designs'
 import { inputFor } from '../../inputs'
-import { useBeta } from '../../store/store'
+import { cardItems, getPresentation, useBeta } from '../../store/store'
 
 function FieldRow({ card, entry }: { card: Card; entry: FormEntry }) {
   const { catalog, actions } = useBeta()
@@ -47,9 +48,11 @@ function FieldRow({ card, entry }: { card: Card; entry: FormEntry }) {
 }
 
 export default function ContentPane({ card }: { card: Card }) {
-  const { catalog } = useBeta()
+  const data = useBeta()
+  const { catalog } = data
+  const template = designById(getPresentation(data, card.id, 'card').designId)
   const community = catalog.communities.find(c => c.id === card.communityId)
-  const sections = buildForm(catalog, COMMON_SECTIONS, card.communityId, card.values)
+  const sections = buildForm(catalog, COMMON_SECTIONS, card.communityId, card.values, cardItems(data, card.id))
   const entries = sections.flatMap(s => s.entries)
   const filled = entries.filter(e => card.values[e.field.id]?.answer.state === 'answered').length
 
@@ -58,6 +61,7 @@ export default function ContentPane({ card }: { card: Card }) {
       <section className="vc-panel vc-stack">
         <h2 className="vc-h2">{community ? `${community.emoji} ${community.label} のカード` : '界隈を選ばないカード'}</h2>
         <p className="vc-hint">1枚のカードは1つの界隈用です。ほかの界隈では、別のカードを作ります。</p>
+        <p className="vc-hint">聞かれる項目は、テンプレート「{template.label}」で決まります。「見せ方」で変えられます。</p>
         <p className="vc-hint" aria-live="polite">入力済み {filled} / {entries.length} 項目（すべて任意です）</p>
       </section>
 

@@ -1,12 +1,12 @@
 'use client'
 
-import { toPublicCard } from '@/beta/domain/search'
-import { useBeta } from '@/beta/store/store'
+import { useBeta, publicCard } from '@/beta/store/store'
 import { CommunityTile } from '@/beta/ui/parts'
 
 export default function CommunitiesPage() {
-  const { catalog, cards } = useBeta()
-  const published = cards.map(toPublicCard).filter(p => p !== null)
+  const data = useBeta()
+  const { catalog, cards } = data
+  const published = cards.map(c => publicCard(data, c)).filter(p => p !== null)
   return (
     <div className="vc-stack">
       <h1 className="vc-h1">界隈</h1>

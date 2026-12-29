@@ -9,13 +9,17 @@ import type {
   SearchResult,
 } from '../contracts'
 
-/** 公開してよい情報だけを取り出す。下書きは null */
-export function toPublicCard(card: Card): PublicCard | null {
+/** テンプレートが持つ項目。null は範囲なし */
+export type Items = ReadonlySet<string> | null
+export type ItemsOf = (card: Card) => Items
+
+/** 公開してよい情報だけを取り出す。テンプレートに無い項目は、値が残っていても出さない。下書きは null */
+export function toPublicCard(card: Card, items: Items): PublicCard | null {
   if (card.status !== 'published') return null
   const values: Record<string, CanonicalValue> = {}
   const searchableFieldIds: string[] = []
   for (const entry of Object.values(card.values)) {
-    if (entry.visibility !== 'public' || entry.answer.state !== 'answered') continue
+    if (entry.visibility !== 'public' || entry.answer.state !== 'answered' || (items && !items.has(entry.fieldId))) continue
     values[entry.fieldId] = entry.answer.value
     if (entry.searchable) searchableFieldIds.push(entry.fieldId)
   }
@@ -69,12 +73,12 @@ function keywordMatches(card: PublicCard, fields: Map<string, Field>, keyword: s
   return words.every(w => haystack.includes(w))
 }
 
-export function searchCards(cards: Card[], catalog: Catalog, query: SearchQuery): SearchResult {
+export function searchCards(cards: Card[], catalog: Catalog, query: SearchQuery, itemsOf: ItemsOf): SearchResult {
   const fields = new Map(catalog.fields.map(f => [f.id, f]))
   const conditions = query.conditions.filter(isActiveCondition)
 
   const matched = cards
-    .map(toPublicCard)
+    .map(c => toPublicCard(c, itemsOf(c)))
     .filter((p): p is PublicCard => p !== null)
     // 一覧に載せないカードは検索にも出さない
     .filter(p => p.listed)
@@ -110,9 +114,9 @@ export function filterableFields(catalog: Catalog, communityIds: string[]): Fiel
 export type Coverage = { total: number; answered: number; searchable: number }
 
 /** 界隈ごとの入力率・検索可能率（RFC §7 の指標） */
-export function fieldCoverage(cards: Card[], communityId: string, fieldId: string): Coverage {
+export function fieldCoverage(cards: Card[], communityId: string, fieldId: string, itemsOf: ItemsOf): Coverage {
   const members = cards.filter(p => p.communityId === communityId)
   const answered = members.filter(p => p.values[fieldId]?.answer.state === 'answered')
-  const searchable = members.filter(p => toPublicCard(p)?.searchableFieldIds.includes(fieldId))
+  const searchable = members.filter(p => toPublicCard(p, itemsOf(p))?.searchableFieldIds.includes(fieldId))
   return { total: members.length, answered: answered.length, searchable: searchable.length }
 }

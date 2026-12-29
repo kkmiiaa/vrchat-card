@@ -4,8 +4,7 @@
 import Link from 'next/link'
 import { use } from 'react'
 import { MOCK_ACCOUNT_ID } from '@/beta/data/seed'
-import { toPublicCard } from '@/beta/domain/search'
-import { useBeta } from '@/beta/store/store'
+import { useBeta, publicCard } from '@/beta/store/store'
 import { ResultCard } from '@/beta/ui/parts'
 
 export default function ProfilePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -26,7 +25,7 @@ export default function ProfilePage({ params }: { params: Promise<{ slug: string
   // 本人以外には、公開して一覧に載せたカードだけを出す
   const cards = data.cards
     .filter(c => c.accountId === profile.accountId)
-    .map(toPublicCard)
+    .map(c => publicCard(data, c))
     .flatMap(c => (c && c.listed ? [c] : []))
   const links = profile.links.filter(url => /^https?:\/\//i.test(url))
 

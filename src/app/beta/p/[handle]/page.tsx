@@ -3,8 +3,7 @@
 import Link from 'next/link'
 import { use } from 'react'
 import { MOCK_ACCOUNT_ID } from '@/beta/data/seed'
-import { toPublicCard } from '@/beta/domain/search'
-import { useBeta } from '@/beta/store/store'
+import { useBeta, publicCard } from '@/beta/store/store'
 import PublicCardStage from '@/beta/ui/PublicCardStage'
 import ShareButtons from '@/beta/ui/ShareButtons'
 
@@ -13,7 +12,7 @@ export default function PublicCardPage({ params }: { params: Promise<{ handle: s
   const data = useBeta()
   const card = data.cards.find(p => p.handle === handle)
   const owner = card?.accountId === MOCK_ACCOUNT_ID
-  const shown = card && toPublicCard(owner ? { ...card, status: 'published' } : card)
+  const shown = card && publicCard(data, owner ? { ...card, status: 'published' } : card)
 
   if (!card || !shown) {
     return (

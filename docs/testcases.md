@@ -1632,3 +1632,7 @@ labelInset 機能（`LabelDef.dir`）の横並び・縦並び・センタリン�
 | カードとプロフィールの切り替えが URL に残り、プロフィールに全項目が出る | E2E (`tests/beta/flows.spec.ts`) |
 | Web 表示: 公開値を1回ずつ出し、章の名前と順番が入力画面と同じ | ユニット (`src/beta/card/__tests__/cardWebView.test.ts`) |
 | 載せないカードはプロフィールページ・検索に出ず、持ち主のページへたどれない | E2E (`tests/beta/flows.spec.ts`) |
+| テンプレートに無い項目は、公開・検索・入力画面に出ない | ユニット (`src/beta/domain/__tests__/domain.test.ts`) |
+| 例のデータは、テンプレートに無い項目を持たない | ユニット (`src/beta/card/__tests__/cardWebView.test.ts`) |
+| テンプレートを変えると聞かれる項目が変わり、入力は残る | E2E (`tests/beta/flows.spec.ts`) |
+

@@ -34,6 +34,11 @@
   既存の `templates` テーブルの定義に対応表を持たせる案があるが、物理設計は未確定。
 - モックに追加した Field: `vrchat.user_name`、`vrchat.gender`（sensitive）、`vrchat.status_blue / green / yellow / red`。
 
+### テンプレートが持つ項目
+
+`CardDesign` は `communityId`（使える界隈）、`slots`（枠と Field の対応）、`webOnly`（Web 表示だけの項目）を持つ。
+項目の範囲は `slots` と `webOnly` の和。サーバーは公開の投影と検索の両方で、この範囲を適用する。
+
 ## 2. 値の規則
 
 | Data Type | 正規化値 | 回答にならないもの | 検索 |
@@ -55,6 +60,7 @@ UI の検証は補助であり、**サーバーは同じ規則を必ず再検証
 | 条件 | ページ・画像 | 検索の一致 |
 |---|---|---|
 | Card が draft | 出ない | しない |
+| 値の項目がテンプレートに無い | 出ない（値は保存したまま） | しない |
 | `listed` が false | URL を知っていれば出る。プロフィールページには出ない | しない |
 | 値が private | 出ない | しない（`searchable` は false に固定） |
 | 値が public, searchable=false | 出る | しない |

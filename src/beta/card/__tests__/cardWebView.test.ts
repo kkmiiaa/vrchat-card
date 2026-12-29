@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { COMMON_SECTIONS, SEED_CATALOG, SEED_CARDS } from '../../data/seed'
+import { COMMON_SECTIONS, SEED_CATALOG, SEED_CARDS, SEED_PRESENTATIONS } from '../../data/seed'
 import { buildForm } from '../../domain/form'
 import { toPublicCard } from '../../domain/search'
+import { designById, designItems } from '../designs'
 import { buildWebView } from '../cardWebView'
 
+const designOf = (id: string) => SEED_PRESENTATIONS.find(p => p.cardId === id)?.designId
 const build = (id: string) => {
-  const card = toPublicCard({ ...SEED_CARDS.find(c => c.id === id)!, status: 'published' })!
-  return { card, ...buildWebView(SEED_CATALOG, card.values, card.communityId, 'vrchat-v1') }
+  const card = toPublicCard({ ...SEED_CARDS.find(c => c.id === id)!, status: 'published' }, designItems(designById(designOf(id))))!
+  return { card, ...buildWebView(SEED_CATALOG, card.values, card.communityId, designOf(id)) }
 }
 
 describe('カードの Web 表示', () => {
@@ -27,7 +29,13 @@ describe('カードの Web 表示', () => {
     expect(chapters.map(c => c.label)).toEqual(['基本', 'VRChat'])
   })
 
-  it('曜日と時刻は、選んでいるデザインに枠がなくても1行になる', () => {
-    expect(build('p-me').chapters.flatMap(c => c.rows).filter(r => r.kind === 'activity')).toHaveLength(1)
+  it('曜日と時刻は1行になる', () => {
+    expect(build('p-mio').chapters.flatMap(c => c.rows).filter(r => r.kind === 'activity')).toHaveLength(1)
+  })
+
+  it.each(SEED_CARDS.map(c => c.id))('例のデータ %s は、テンプレートに無い項目を持たない', id => {
+    const items = designItems(designById(designOf(id)))
+    const held = Object.keys(SEED_CARDS.find(c => c.id === id)!.values)
+    expect(held.filter(f => items && !items.has(f))).toEqual([])
   })
 })

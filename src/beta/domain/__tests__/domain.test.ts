@@ -11,7 +11,7 @@ const field = (id: string) => SEED_CATALOG.fields.find(f => f.id === id)!
 const me = () => structuredClone(SEED_CARDS.find(p => p.id === 'p-me')!)
 const ids = (sections: ReturnType<typeof buildForm>) => sections.flatMap(s => s.entries.map(e => e.field.id))
 const query = (patch: Partial<SearchQuery> = {}): SearchQuery => ({ keyword: '', communityIds: [], conditions: [], ...patch })
-const found = (cards: Card[], patch: Partial<SearchQuery>) => searchCards(cards, SEED_CATALOG, query(patch)).cards.map(p => p.id)
+const found = (cards: Card[], patch: Partial<SearchQuery>) => searchCards(cards, SEED_CATALOG, query(patch), () => null).cards.map(p => p.id)
 
 describe('buildForm', () => {
   it('選んだ界隈の項目だけが、基本・界隈・つながるの順で 1 回ずつ出る', () => {
@@ -56,8 +56,23 @@ describe('値', () => {
 describe('公開投影と検索', () => {
   it('下書きと非公開の値は含まれない', () => {
     const card = me()
-    expect(toPublicCard({ ...card, status: 'draft' })).toBeNull()
-    expect(toPublicCard(card)!.values).not.toHaveProperty('f-age')
+    expect(toPublicCard({ ...card, status: 'draft' }, null)).toBeNull()
+    card.values['f-language'].visibility = 'private'
+    expect(toPublicCard(card, null)!.values).not.toHaveProperty('f-language')
+  })
+
+  it('テンプレートに無い項目は、値があっても公開も検索もしない', () => {
+    const card = me()
+    const items = new Set(['f-name'])
+    expect(Object.keys(toPublicCard(card, items)!.values)).toEqual(['f-name'])
+    const condition = { fieldId: 'f-vrc-mic', op: 'range' as const, min: 50 }
+    expect(searchCards([card], SEED_CATALOG, { keyword: '', communityIds: [], conditions: [condition] }, () => items).total).toBe(0)
+  })
+
+  it('テンプレートを指定すると、入力画面はその項目だけになる', () => {
+    const items = new Set(['f-name', 'f-vrc-gender', 'f-x'])
+    const sections = buildForm(SEED_CATALOG, COMMON_SECTIONS, 'c-vrchat', me().values, items)
+    expect(ids(sections).sort()).toEqual([...items].sort())
   })
 
   it('一覧に載せないカードは検索に出ない', () => {
@@ -69,7 +84,7 @@ describe('公開投影と検索', () => {
     card.values['f-vrc-mic'].searchable = false
     const condition = { fieldId: 'f-vrc-mic', op: 'range' as const, min: 50 }
     expect(found([card], { conditions: [condition] })).toEqual([])
-    expect(toPublicCard(card)!.values['f-vrc-mic']).toBe(80)
+    expect(toPublicCard(card, null)!.values['f-vrc-mic']).toBe(80)
     card.values['f-name'].visibility = 'private'
     expect(found([card], { keyword: 'ゆず' })).toEqual([])
   })
@@ -100,7 +115,7 @@ describe('公開投影と検索', () => {
 
   it('カバレッジは下書きを検索可能に数えない', () => {
     const draft = { ...me(), status: 'draft' as const }
-    expect(fieldCoverage([draft], 'c-vrchat', 'f-vrc-mic')).toEqual({ total: 1, answered: 1, searchable: 0 })
+    expect(fieldCoverage([draft], 'c-vrchat', 'f-vrc-mic', () => null)).toEqual({ total: 1, answered: 1, searchable: 0 })
   })
 })
 

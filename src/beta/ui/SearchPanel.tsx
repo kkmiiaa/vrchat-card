@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import type { Field, SearchCondition } from '../contracts'
 import { filterableFields, isActiveCondition, searchCards } from '../domain/search'
-import { useBeta } from '../store/store'
+import { cardItems, useBeta } from '../store/store'
 import { ResultCard } from './parts'
 
 function Filter({ field, condition, onChange }: {
@@ -55,7 +55,8 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityIds = []
   fixedCommunityId?: string
   initialCommunityIds?: string[]
 }) {
-  const { catalog, cards } = useBeta()
+  const data = useBeta()
+  const { catalog, cards } = data
   const [keyword, setKeyword] = useState('')
   const [picked, setPicked] = useState<string[]>(initialCommunityIds)
   const [conditions, setConditions] = useState<Record<string, SearchCondition>>({})
@@ -65,7 +66,7 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityIds = []
   const filters = filterableFields(catalog, communityIds)
   // 画面に出ていない条件は結果に影響させない
   const active = filters.map(f => conditions[f.id]).filter(c => c && isActiveCondition(c))
-  const result = searchCards(cards, catalog, { keyword, communityIds, conditions: active })
+  const result = searchCards(cards, catalog, { keyword, communityIds, conditions: active }, c => cardItems(data, c.id))
 
   return (
     <div className="vc-stack">

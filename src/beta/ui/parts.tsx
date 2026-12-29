@@ -3,8 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import type { Community, PublicCard } from '../contracts'
-import { toPublicCard } from '../domain/search'
-import { useBeta, getPresentation } from '../store/store'
+import { useBeta, getPresentation, publicCard } from '../store/store'
 import CardArtwork from '../card/CardArtwork'
 
 export function CommunityTile({ community, count }: { community: Community; count: number }) {
@@ -59,7 +58,7 @@ export function FaceDeck() {
   if (!faces.length) return null
   const card = faces[index % faces.length]
   // 公開ページと同じ投影を通し、非公開の値や所属を出さない
-  const shown = toPublicCard(card)!
+  const shown = publicCard(data, card)!
   return (
     <div aria-hidden style={{ width: '100%', maxWidth: 560, margin: '0 auto', pointerEvents: 'none' }}>
       <CardArtwork catalog={data.catalog} values={shown.values} presentation={getPresentation(data, card.id, 'card')} />

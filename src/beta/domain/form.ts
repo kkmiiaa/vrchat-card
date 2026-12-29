@@ -25,11 +25,14 @@ export function buildForm(
   commonSections: CommonSections,
   communityId: string | null,
   values: Card['values'] = {},
+  /** テンプレートが持つ項目。指定するとその範囲だけを出す */
+  items: ReadonlySet<string> | null = null,
 ): FormSection[] {
   const byId = new Map(catalog.fields.map(f => [f.id, f]))
   const community = catalog.communities.find(c => c.id === communityId)
   const links = catalog.communityFields.filter(cf => cf.communityId === community?.id).sort((a, b) => a.priority - b.priority)
-  const usable = (f: Field | undefined): f is Field => !!f && (f.lifecycle === 'active' || values[f.id]?.answer.state === 'answered')
+  const usable = (f: Field | undefined): f is Field =>
+    !!f && (!items || items.has(f.id)) && (f.lifecycle === 'active' || values[f.id]?.answer.state === 'answered')
   const contactSection = commonSections.find(s => s.contacts)
 
   const placed = new Set<string>()
@@ -49,12 +52,14 @@ export function buildForm(
   }
   const fieldsOf = (ids: string[]) => ids.map(id => byId.get(id)).filter(usable)
   const commons = catalog.fields.filter(f => f.scope === 'common' && usable(f))
-  const linked = fieldsOf(links.map(l => l.fieldId))
+  // テンプレートの項目は、界隈の推奨に入っていなくても出す
+  const extras = items ? catalog.fields.filter(f => f.scope !== 'common' && usable(f)) : []
+  const linked = [...new Set([...fieldsOf(links.map(l => l.fieldId)), ...extras])]
 
   for (const section of commonSections.filter(s => !s.contacts)) {
     fieldsOf(section.fieldIds).forEach(f => push(section.label, f))
   }
-  linked.filter(f => !isContact(f)).forEach(f => push(community!.label, f))
+  linked.filter(f => !isContact(f)).forEach(f => push(community?.label ?? OTHER_COMMON, f))
   // 運営が後から追加した共通項目
   commons.filter(f => !isContact(f) && !contactSection?.fieldIds.includes(f.id)).forEach(f => push(OTHER_COMMON, f))
   if (contactSection) {
@@ -62,7 +67,7 @@ export function buildForm(
       .forEach(f => push(contactSection.label, f))
   }
 
-  for (const [fieldId, entry] of Object.entries(values)) {
+  for (const [fieldId, entry] of items ? [] : Object.entries(values)) {
     if (entry.answer.state === 'unanswered') continue
     const f = byId.get(fieldId)
     if (f) push(ORPHANED, f)

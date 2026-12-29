@@ -6,11 +6,12 @@ import type { CommunityField } from '@/beta/contracts'
 import { COMMON_SECTIONS } from '@/beta/data/seed'
 import { buildForm } from '@/beta/domain/form'
 import { fieldCoverage, filterableFields } from '@/beta/domain/search'
-import { useBeta } from '@/beta/store/store'
+import { useBeta, cardItems } from '@/beta/store/store'
 import AdminNav from '@/beta/ui/AdminNav'
 
 export default function CommunityAdminPage() {
-  const { catalog, cards, actions } = useBeta()
+  const data = useBeta()
+  const { catalog, cards, actions } = data
   const [selected, setSelected] = useState(catalog.communities[0]?.id)
   const [label, setLabel] = useState('')
   const [slug, setSlug] = useState('')
@@ -90,7 +91,7 @@ export default function CommunityAdminPage() {
                 <tbody>
                   {links.map((link, i) => {
                     const field = fieldById(link.fieldId)
-                    const cov = fieldCoverage(cards, community.id, field.id)
+                    const cov = fieldCoverage(cards, community.id, field.id, c => cardItems(data, c.id))
                     const rate = (n: number) => (cov.total ? `${Math.round((n / cov.total) * 100)}%` : '—')
                     const filterable = !['none', 'text'].includes(field.searchPolicy)
                     return (

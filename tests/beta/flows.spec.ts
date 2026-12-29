@@ -154,7 +154,7 @@ test('運営: 項目と界隈を足すと専用テンプレートなしで使え
 })
 
 test('主要画面が横にはみ出さない', async ({ page }) => {
-  for (const path of ['/beta', '/beta/create', '/beta/edit/p-me', '/beta/p/mio', '/beta/me', '/beta/communities', '/beta/communities/trpg', '/beta/search', '/beta/templates', '/beta/admin']) {
+  for (const path of ['/beta', '/beta/create', '/beta/edit/p-me', '/beta/p/mio', '/beta/p/mio?view=profile', '/beta/me', '/beta/communities', '/beta/communities/trpg', '/beta/search', '/beta/templates', '/beta/admin']) {
     await page.goto(path)
     await expect(page.locator('.vc-root h1, .vc-root h2').first()).toBeVisible()
     await expectNoHorizontalScroll(page)
@@ -177,12 +177,12 @@ test('公開ページはカードとプロフィールを切り替えられ、UR
   await page.goto('/beta/p/yuzu')
   await page.getByRole('button', { name: 'プロフィール' }).click()
   await expect(page).toHaveURL(/view=profile/)
-  await expect(page.locator('.vc-web')).toContainText('好きなもの')
-  // カードの部品を使う: 曜日と時刻は1つの帯にまとまる
-  await expect(page.locator('.vc-web')).toContainText('22:00 – 01:00')
-  await expect(page.locator('.vc-web a[href="https://x.com/yuzu_vrc"]')).toHaveCount(1)
+  await expect(page.locator('.vw')).toContainText('好きなもの')
+  // 曜日と時刻は1つのマスにまとまる
+  await expect(page.locator('.vw')).toContainText('22:00〜01:00')
+  await expect(page.locator('.vw a[href="https://x.com/yuzu_vrc"]')).toHaveCount(1)
   await page.reload()
-  await expect(page.locator('.vc-web')).toBeVisible()
+  await expect(page.locator('.vw')).toBeVisible()
   await page.getByRole('button', { name: 'カード', exact: true }).click()
   await expect(page).not.toHaveURL(/view=/)
 })

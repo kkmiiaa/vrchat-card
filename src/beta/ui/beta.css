@@ -189,7 +189,9 @@ textarea.vc-input { resize: vertical; }
 .vp-card-footer { flex-shrink: 0; text-align: right; font-size: 12px; color: var(--p-sub); padding-top: 8px; }
 
 /* 公開ページ: 背景を画面全体に敷く */
-.vc-stage { min-height: 100dvh; overflow-x: hidden; }
+.vc-stage { min-height: 100dvh; overflow-x: clip; }
+/* body がスクロール枠になると sticky が効かないので、このページだけ clip にする */
+body:has(.vc-stage) { overflow-x: clip; }
 .vc-stage-top { padding: 14px 24px; background: rgba(255,255,255,.2); border-bottom: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(12px); }
 .vc-stage-top a { font-size: 20px; font-weight: 900; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.3); }
 .vc-stage-body { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 40px 16px; }
@@ -204,12 +206,52 @@ textarea.vc-input { resize: vertical; }
 .vc-stage-bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 100% 0, rgba(255,255,255,.1), transparent 45%), radial-gradient(circle at 0 100%, rgba(255,255,255,.08), transparent 40%), rgba(0,0,0,.1); }
 .vc-banner { position: relative; z-index: 1; }
 
-/* Web プロフィール: カードの部品を背景の上に直接流す */
-.vc-web { position: relative; width: 100%; max-width: 900px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px 8px; }
-.vc-web > :not(:first-child) { position: relative; }
-.vc-web-head { width: 100%; max-width: 560px; margin: 0 auto; }
-.vc-web-contacts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.vc-web-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 0 16px; border: 1px solid rgba(255,255,255,.8); border-radius: 999px; background: rgba(255,255,255,.85); color: #1f2937; font: inherit; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; cursor: pointer; }
-.vc-web-chip small { color: #6b7280; font-size: 10px; }
-.vc-web-flow { columns: 2 340px; column-gap: 8px; }
-.vc-web-part { break-inside: avoid; margin-bottom: 4px; animation: fade-up .5s ease both; }
+/* Web プロフィール: 文字は固定の大きさ。PC は左に固定の欄と右に4列、スマホは1列 */
+.vw { position: relative; width: 100%; max-width: 1080px; color: #1f2937; }
+.vw ul { list-style: none; }
+.vw-body { position: relative; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; padding: 24px; }
+.vw-identity { position: sticky; top: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.vw-photo { width: 100%; aspect-ratio: 1; border-radius: 24px; object-fit: cover; display: grid; place-items: center; background: #e5e7eb; color: #9ca3af; font-size: 20px; }
+.vw-name { margin-top: 6px; font-size: 30px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.vw-summary { margin-bottom: 6px; font-size: 14px; color: #6b7280; }
+.vw-contact { display: flex; align-items: center; gap: 10px; min-height: 46px; width: 100%; padding: 0 12px; border: 0; border-radius: 10px; background: rgba(255,255,255,.85); color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.vw-contact:hover { transform: scale(1.02); box-shadow: 0 2px 12px rgba(0,170,219,.3); }
+.vw-contact img { width: 26px; height: 26px; object-fit: contain; }
+.vw-contact small { font-size: 11px; color: #6b7280; }
+.vw-contact span { min-width: 0; overflow-wrap: anywhere; }
+.vw-contact em { margin-left: auto; flex-shrink: 0; font-size: 11px; font-style: normal; color: #9ca3af; }
+.vw-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 12px; }
+.vw-grid section { grid-column: span var(--wide); display: flex; flex-direction: column; gap: 6px; min-width: 0; animation: fade-up .5s ease both; }
+/* 1行に収まらない英語の見出しは2行目に落として隠す。マスの上端を揃えるため */
+.vw-grid h2 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; height: 20px; overflow: hidden; font-size: 14px; line-height: 20px; font-weight: 800; }
+.vw-grid h2 span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vw-grid h2 small { white-space: nowrap; font-size: 11px; font-weight: 400; color: #9ca3af; }
+.vw-box { flex: 1; min-width: 0; padding: 14px; border-radius: 10px; background: rgba(255,255,255,.85); font-size: 15px; line-height: 1.8; overflow-wrap: anywhere; }
+.vw-box[data-center="true"] { display: grid; place-items: center; text-align: center; font-weight: 700; line-height: 1.5; }
+.vw-text { white-space: pre-wrap; }
+.vw-short span { display: block; }
+.vw-number { font-size: 32px; font-weight: 800; color: #00aadb; }
+.vw-number small { font-size: 15px; }
+.vw-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.vw-chips li { padding: 2px 12px; border-radius: 999px; background: #e0f5fb; color: #0089b3; font-size: 13px; }
+.vw-status li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.vw-status i { width: 10px; height: 10px; flex-shrink: 0; border-radius: 50%; }
+.vw-marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.vw-marks small { display: block; font-size: 11px; color: #6b7280; }
+.vw-marks b { font-size: 22px; line-height: 1.4; }
+.vw-days { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.vw-days li { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #e5e7eb; color: #9ca3af; font-size: 12px; }
+.vw-days li[data-on="true"] { background: #00aadb; color: #fff; }
+.vw-time { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.vw-time u { flex: 1; min-width: 24px; height: 8px; position: relative; overflow: hidden; border-radius: 9px; background: #e5e7eb; }
+.vw-time b { position: absolute; top: 0; bottom: 0; background: #00aadb; }
+.vw-time em { white-space: nowrap; font-style: normal; }
+@media (max-width: 860px) {
+  .vw { max-width: 560px; }
+  .vw-body { display: block; padding: 14px; }
+  .vw-identity { position: static; }
+  .vw-photo { width: 132px; margin: 0 auto; }
+  .vw-name, .vw-summary { text-align: center; }
+  .vw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 20px; }
+  .vw-grid section { grid-column: span var(--narrow); }
+}

@@ -422,6 +422,7 @@ type TemplateDefinition = {
 | カード | `src/beta/card/CardArtwork.tsx` | 現行の `GenericCardRenderer` で描画 |
 | カードデザイン | `src/beta/card/designs.ts` / `standard.ts` / `values.ts` | 枠と Field の対応表、自動レイアウト、値の変換 |
 | 公開ページの中身 | `src/beta/ui/ProfilePageView.tsx` | 幅に合ったカード |
+| Web プロフィール | `src/beta/ui/WebProfile.tsx` / `card/webProfile.ts` | 全項目のマス目。大きさは Data Type で決まる |
 
 Input と Renderer は型適合性だけを宣言し、`fieldId` ごとの分岐を持たない。
 

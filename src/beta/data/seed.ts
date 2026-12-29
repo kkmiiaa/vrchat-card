@@ -45,8 +45,8 @@ export const SEED_FIELDS: Field[] = [
   field({ id: 'f-language', key: 'common.languages', label: '使う言語', dataType: 'multiChoice', defaultInput: 'chips', defaultRenderer: 'chips', scope: 'common', searchPolicy: 'anyOf', options: opts([['ja', '日本語'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文']]) }),
   field({ id: 'f-active', key: 'common.active_time', label: '活動時間', dataType: 'multiChoice', defaultInput: 'chips', defaultRenderer: 'chips', scope: 'common', searchPolicy: 'anyOf', options: opts([['morning', '朝'], ['day', '昼'], ['evening', '夕方'], ['night', '夜'], ['latenight', '深夜'], ['weekend', '休日']]) }),
   field({ id: 'f-interest', key: 'common.interests', label: '好きなもの', dataType: 'tags', defaultInput: 'tags', defaultRenderer: 'chips', scope: 'common', searchPolicy: 'text', constraints: { maxItems: 10, maxLength: 20 } }),
-  field({ id: 'f-x', key: 'common.x_account', label: 'X', linkTemplate: 'https://x.com/{value}', dataType: 'handle', defaultInput: 'handle', defaultRenderer: 'account', scope: 'common' }),
-  field({ id: 'f-discord', key: 'common.discord', label: 'Discord', dataType: 'handle', defaultInput: 'handle', defaultRenderer: 'account', scope: 'common' }),
+  field({ id: 'f-x', key: 'common.x_account', label: 'X', icon: '/icon_x.png', linkTemplate: 'https://x.com/{value}', dataType: 'handle', defaultInput: 'handle', defaultRenderer: 'account', scope: 'common' }),
+  field({ id: 'f-discord', key: 'common.discord', label: 'Discord', icon: '/icon_discord.png', dataType: 'handle', defaultInput: 'handle', defaultRenderer: 'account', scope: 'common' }),
   field({ id: 'f-link', key: 'common.website', label: 'リンク', dataType: 'url', defaultInput: 'url', defaultRenderer: 'link', scope: 'common' }),
   field({ id: 'f-age', key: 'common.age_group', label: '年代', dataType: 'singleChoice', defaultInput: 'choice', defaultRenderer: 'text', scope: 'common', sensitivity: 'sensitive', searchPolicy: 'anyOf', options: opts([['10s', '10代'], ['20s', '20代'], ['30s', '30代'], ['40plus', '40代以上']]) }),
 
@@ -55,7 +55,7 @@ export const SEED_FIELDS: Field[] = [
   field({ id: 'f-vrc-trust', key: 'vrchat.trust_rank', label: 'Trust Rank', dataType: 'singleChoice', defaultInput: 'choice', defaultRenderer: 'text', searchPolicy: 'anyOf', options: opts([['visitor', 'Visitor'], ['new', 'New User'], ['user', 'User'], ['known', 'Known User'], ['trusted', 'Trusted User']]) }),
   field({ id: 'f-vrc-friend', key: 'vrchat.friend_policy', label: 'フレンド申請', dataType: 'singleChoice', defaultInput: 'choice', defaultRenderer: 'text', searchPolicy: 'anyOf', options: opts([['anyone', 'だれでもOK'], ['interested', '気になったら許可'], ['after', '仲良くなってから許可'], ['no', '送らないでください']]) }),
 
-  field({ id: 'f-vrc-id', key: 'vrchat.user_name', label: 'VRChatの名前', dataType: 'handle', defaultInput: 'handle', defaultRenderer: 'account' }),
+  field({ id: 'f-vrc-id', key: 'vrchat.user_name', label: 'VRChatの名前', icon: '/icon_vrchat.png', dataType: 'handle', defaultInput: 'handle', defaultRenderer: 'account' }),
   field({ id: 'f-vrc-gender', key: 'vrchat.gender', label: '性別', dataType: 'singleChoice', defaultInput: 'choice', defaultRenderer: 'text', sensitivity: 'sensitive', searchPolicy: 'anyOf', options: opts([['male', '男性'], ['female', '女性'], ['other', 'その他']]) }),
   ...(['blue', 'green', 'yellow', 'red'] as const).map(color => field({ id: `f-vrc-status-${color}`, key: `vrchat.status_${color}`, label: `ステータス（${{ blue: '青', green: '緑', yellow: '黄', red: '赤' }[color]}）`, dataType: 'shortText', defaultInput: 'text', defaultRenderer: 'text', constraints: { maxLength: 20 } })),
 

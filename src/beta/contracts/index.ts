@@ -59,6 +59,8 @@ export type Field = {
   unit?: string
   /** 値を開く先。`{value}` を入力値に置き換える。未指定の handle はコピーする */
   linkTemplate?: string
+  /** 値の前に出すアイコン画像。未指定は項目名を出す */
+  icon?: string
   options?: OptionDef[]
   constraints?: FieldConstraints
   defaultInput: string

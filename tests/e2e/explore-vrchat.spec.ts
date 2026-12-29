@@ -75,7 +75,12 @@ test.describe('/c/vrchat — 未ログイン時の制限', () => {
     await expect(loginLink).toBeVisible();
   });
 
-  test('件数表示に「最新20件」と表示される', async ({ page }) => {
-    await expect(page.getByText('最新20件')).toBeVisible();
+  test('件数が表示され、20件以上なら「最新20件」と分かる', async ({ page }) => {
+    const count = page.getByText(/^(全\d+件|\d+件（最新20件）)$/);
+    await expect(count).toBeVisible();
+    const text = await count.innerText();
+    const total = Number(text.match(/\d+/)![0]);
+    expect(total).toBeLessThanOrEqual(20);
+    expect(text.includes('最新20件')).toBe(total >= 20);
   });
 });

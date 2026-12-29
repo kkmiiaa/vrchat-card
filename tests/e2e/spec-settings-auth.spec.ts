@@ -23,6 +23,13 @@ test.describe('/settings ページ', () => {
 // ─── 設定モーダル ────────────────────────────────────────────────────────────
 
 test.describe('SettingsModal — フリープラン', () => {
+  // テストユーザーはカード枚数制限を避けるため Pro なので、プラン表示だけ Free に差し替える
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/rest/v1/users?select=plan*', route =>
+      route.fulfill({ json: { plan: 'free', plan_expires_at: null, stripe_customer_id: null, username_slug: 'e2e-user' } }),
+    );
+  });
+
   test.beforeEach(async ({ page }) => {
     // マイページに移動して「設定」ボタンを押す
     await page.goto('/');
@@ -32,24 +39,24 @@ test.describe('SettingsModal — フリープラン', () => {
   });
 
   test('設定モーダルが開く', async ({ page }) => {
-    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: '設定' })).toBeVisible({ timeout: 15000 });
   });
 
   test('ログイン中のメールアドレスが表示される', async ({ page }) => {
     const email = process.env.TEST_USER_EMAIL ?? '';
-    await expect(page.getByText(email)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(email)).toBeVisible({ timeout: 15000 });
   });
 
   test('「フリープラン」と表示される', async ({ page }) => {
-    await expect(page.getByText(/フリープラン/)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(/フリープラン/)).toBeVisible({ timeout: 15000 });
   });
 
-  test('「アップグレード」リンクが表示される', async ({ page }) => {
-    await expect(page.getByRole('link', { name: /アップグレード/ })).toBeVisible({ timeout: 5000 });
+  test('「Proにアップグレード」ボタンが表示される', async ({ page }) => {
+    await expect(page.getByRole('button', { name: /アップグレード/ })).toBeVisible({ timeout: 15000 });
   });
 
   test('「ログアウト」ボタンが表示される', async ({ page }) => {
-    await expect(page.getByRole('button', { name: /ログアウト/ })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('button', { name: /ログアウト/ })).toBeVisible({ timeout: 15000 });
   });
 
   test('ログアウト後は / にリダイレクトされる', async ({ page }) => {

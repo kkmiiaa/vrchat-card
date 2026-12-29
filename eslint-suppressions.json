@@ -265,16 +265,6 @@
       "count": 2
     }
   },
-  "tests/e2e/regression-card-save.spec.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "tests/e2e/spec-draft.spec.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "tests/e2e/spec-legacy-maker.spec.ts": {
     "@typescript-eslint/no-unused-vars": {
       "count": 1

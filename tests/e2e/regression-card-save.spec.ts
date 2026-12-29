@@ -4,15 +4,8 @@
  * カードを作成→入力→保存→再読み込みでデータが維持されることを確認する。
  * 既存ユーザーのカードデータが失われていないことの保証に相当する。
  */
-import { test, expect, Page } from '@playwright/test';
-
-async function createCard(page: Page, templateName: string): Promise<string> {
-  await page.goto('/card/new');
-  await page.getByText(templateName).click();
-  await page.waitForURL(/\/card\/[a-zA-Z0-9-]+(\/edit|\?|$)/, { timeout: 15000 });
-  const match = page.url().match(/\/card\/([a-zA-Z0-9-]+)/);
-  return match?.[1] ?? '';
-}
+import { test, expect } from '@playwright/test';
+import { createCard, openSection } from './helpers';
 
 async function scrollToProfileSection(page: import('@playwright/test').Page): Promise<void> {
   await page.locator('aside').evaluate(el => el.scrollTop = 500);
@@ -28,7 +21,7 @@ test.describe('V1 カード — 保存と再読み込み', () => {
 
   test('Standard テンプレートを作成してエディタが開く', async ({ page }) => {
     cardId = await createCard(page, 'Simple');
-    await expect(page).toHaveURL(`/card/${cardId}`);
+    await expect(page).toHaveURL(`/card/${cardId}/edit`);
     await expect(page.locator('body')).not.toContainText('500');
   });
 
@@ -58,7 +51,6 @@ test.describe('V1 カード — 保存と再読み込み', () => {
     cardId = await createCard(page, 'Simple');
 
     // グラデーション背景を選択（最初のグラデーションボタン）
-    const gradientBtns = page.locator('button').filter({ hasText: '' }).nth(0);
     const gradientSection = page.getByText('グラデーション背景');
     await expect(gradientSection).toBeVisible();
 
@@ -75,17 +67,13 @@ test.describe('V1 カード — 保存と再読み込み', () => {
 
 test.describe('V2 カード — 保存と再読み込み', () => {
   test('Glass テンプレートを作成してエディタが開く', async ({ page }) => {
-    await page.goto('/card/new');
-    await page.getByText('Glass').click();
-    await page.waitForURL(/\/card\/[a-zA-Z0-9-]+(\/edit|\?|$)/, { timeout: 15000 });
+    await createCard(page, 'Glass');
     await expect(page.locator('body')).not.toContainText('500');
     await expect(page.getByText('vaacard').first()).toBeVisible();
   });
 
   test('V2カードに名前を入力→保存→再読み込みで保持される', async ({ page }) => {
-    await page.goto('/card/new');
-    await page.getByText('Glass').click();
-    await page.waitForURL(/\/card\/[a-zA-Z0-9-]+(\/edit|\?|$)/, { timeout: 15000 });
+    await createCard(page, 'Glass');
 
     await scrollToProfileSection(page);
     const nameInput = page.locator('input[type="text"]').first();
@@ -102,28 +90,24 @@ test.describe('V2 カード — 保存と再読み込み', () => {
   });
 
   test('SNS情報を入力→保存→再読み込みで保持される', async ({ page }) => {
-    await page.goto('/card/new');
-    await page.getByText('Glass').click();
-    await page.waitForURL(/\/card\/[a-zA-Z0-9-]+(\/edit|\?|$)/, { timeout: 15000 });
+    await createCard(page, 'Glass');
 
-    await page.getByText('SNS・コンタクト').first().click();
+    await openSection(page, '画像・SNS');
     const vrchatInput = page.getByPlaceholder(/VRChat|vrchat/i).first();
     if (await vrchatInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await vrchatInput.fill('test_vrc_user');
       await page.waitForTimeout(2000);
       await page.reload();
       await page.waitForLoadState('networkidle');
-      await page.getByText('SNS・コンタクト').first().click();
+      await openSection(page, '画像・SNS');
       await expect(page.getByPlaceholder(/VRChat|vrchat/i).first()).toHaveValue('test_vrc_user', { timeout: 5000 });
     }
   });
 
   test('フレンド申請ポリシーを選択→保存→再読み込みで保持される', async ({ page }) => {
-    await page.goto('/card/new');
-    await page.getByText('Glass').click();
-    await page.waitForURL(/\/card\/[a-zA-Z0-9-]+(\/edit|\?|$)/, { timeout: 15000 });
+    await createCard(page, 'Glass');
 
-    await page.getByText('SNS・コンタクト').first().click();
+    await openSection(page, '画像・SNS');
     // フレンド申請のラジオ/セレクト
     const frPolicySection = page.getByText('フレンド申請');
     await expect(frPolicySection).toBeVisible({ timeout: 5000 });
@@ -134,7 +118,7 @@ test.describe('V2 カード — 保存と再読み込み', () => {
       await page.waitForTimeout(2000);
       await page.reload();
       await page.waitForLoadState('networkidle');
-      await page.getByText('SNS・コンタクト').first().click();
+      await openSection(page, '画像・SNS');
       await expect(page.getByText('だれでもOK').first()).toBeVisible({ timeout: 5000 });
     }
   });
@@ -142,11 +126,7 @@ test.describe('V2 カード — 保存と再読み込み', () => {
 
 test.describe('カード共有ページへの遷移', () => {
   test('エディタから共有ページに遷移できる', async ({ page }) => {
-    await page.goto('/card/new');
-    await page.getByText('Simple').click();
-    await page.waitForURL(/\/card\/[a-zA-Z0-9-]+(\/edit|\?|$)/, { timeout: 15000 });
-
-    const cardId = page.url().split('/card/')[1];
+    const cardId = await createCard(page, 'Simple');
 
     // 直接 view ページにアクセス
     await page.goto(`/card/${cardId}`);

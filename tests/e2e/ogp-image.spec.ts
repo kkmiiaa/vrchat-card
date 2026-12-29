@@ -9,6 +9,7 @@
  * 存在するかを Canvas API で確認する。
  */
 import { test, expect, Page } from '@playwright/test';
+import { createCard, saveCard } from './helpers';
 
 /** base64 画像データから指定 RGB に近いピクセルが存在するか検証 */
 async function imageContainsColor(
@@ -75,9 +76,7 @@ async function captureOgpImage(page: Page): Promise<string | null> {
 test.describe('OGP 画像に背景が含まれる', () => {
   test('単色（赤）背景がOGP画像に反映される', async ({ page }) => {
     // カード作成
-    await page.goto('/card/new');
-    await page.getByText('Simple').click();
-    await page.waitForURL(/\/card\/[a-z0-9-]+$/, { timeout: 15000 });
+    await createCard(page, 'Simple');
 
     // 背景設定セクションを開く
     const bgSection = page.getByText(/背景(の)?設定/);
@@ -85,33 +84,12 @@ test.describe('OGP 画像に背景が含まれる', () => {
 
     // 「カラフル」テーマを展開して #ef4444（赤）を選択
     await page.getByText('カラフル').click();
-    // title 属性または aria-label で特定の色スウォッチをクリック
-    const redSwatch = page.locator(`[style*="ef4444"], button[title="#ef4444"]`).first();
-    if (await redSwatch.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await redSwatch.click();
-    } else {
-      // フォールバック：カラフルテーマの17番目のスウォッチ（#ef4444 の位置）
-      // カラフルテーマが展開された後のスウォッチ一覧から赤系を探す
-      const allSwatches = await page.locator('.grid button').all();
-      for (const swatch of allSwatches) {
-        const style = await swatch.getAttribute('style');
-        if (style?.includes('ef4444') || style?.includes('238, 68, 68')) {
-          await swatch.click();
-          break;
-        }
-      }
-    }
+    await page.locator('aside button[style*="rgb(239, 68, 68)"]').first().click();
 
     // imageBase64 キャプチャを開始
     const imagePromise = captureOgpImage(page);
 
-    // 「カードをシェア」ボタンを押す
-    const shareBtn = page.getByRole('button', { name: /カードをシェア|マイページ(へ|に)保存/ }).first();
-    await expect(shareBtn).toBeVisible({ timeout: 5000 });
-    await shareBtn.click();
-
-    // 保存完了を待つ（最大 30 秒）
-    await page.waitForURL(/\/card\/[a-z0-9-]+(\?|$)/, { timeout: 30000 });
+    await saveCard(page);
 
     const imageBase64 = await imagePromise;
     expect(imageBase64, 'imageBase64 が PATCH リクエストに含まれること').toBeTruthy();
@@ -127,18 +105,13 @@ test.describe('OGP 画像に背景が含まれる', () => {
   });
 
   test('グラデーション背景がOGP画像に反映される（白一色でない）', async ({ page }) => {
-    await page.goto('/card/new');
-    await page.getByText('Simple').click();
-    await page.waitForURL(/\/card\/[a-z0-9-]+$/, { timeout: 15000 });
+    await createCard(page, 'Simple');
 
     // imageBase64 キャプチャを開始
     const imagePromise = captureOgpImage(page);
 
-    // デフォルト背景（プリセット画像）のままシェア
-    const shareBtn = page.getByRole('button', { name: /カードをシェア|マイページ(へ|に)保存/ }).first();
-    await expect(shareBtn).toBeVisible({ timeout: 5000 });
-    await shareBtn.click();
-    await page.waitForURL(/\/card\/[a-z0-9-]+(\?|$)/, { timeout: 30000 });
+    // デフォルト背景（プリセット画像）のまま保存
+    await saveCard(page);
 
     const imageBase64 = await imagePromise;
     expect(imageBase64, 'imageBase64 が PATCH リクエストに含まれること').toBeTruthy();

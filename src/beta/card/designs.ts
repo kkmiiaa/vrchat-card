@@ -2,9 +2,11 @@
  * カードデザインの一覧。
  * 現行のカード定義をそのまま使い、「カードの枠 ← Field」の対応だけをデータとして持つ。
  */
-import type { LayoutNode, TemplateDefinition } from '@/blocks/types'
+import type { LayoutNode, SurfaceVariant, TemplateDefinition } from '@/blocks/types'
 import { cardV1Definition } from '@/templates/v1Definition'
-import { cardV2Definition } from '@/templates/v2Definition'
+import { buildCardTemplateFromDefinition } from '@/lib/buildCardTemplate'
+import type { TemplateLayoutRow } from '@/lib/templateLayout'
+import templateRows from './templateRows.json'
 
 /** 枠に入れる Field。複数の値を1つの枠にまとめるブロックは、プロパティごとに指定する */
 export type SlotSource = string | Record<string, string>
@@ -15,6 +17,8 @@ export type CardDesign = {
   description: string
   /** null は入力済みの項目から自動で組み立てる */
   definition: TemplateDefinition | null
+  /** 枠の既定の見た目（テンプレート行の設定） */
+  defaultSurface?: SurfaceVariant
   slots: Record<string, SlotSource>
 }
 
@@ -24,6 +28,15 @@ const STATUS = { blue: 'f-vrc-status-blue', green: 'f-vrc-status-green', yellow:
 
 const OK_NG = { '触る': 'f-vrc-ok-touch', '近距離': 'f-vrc-ok-near', 'お砂糖': 'f-vrc-ok-sugar', '武器': 'f-vrc-ok-weapon', '暴言/暴力': 'f-vrc-ok-violence', '下ネタ': 'f-vrc-ok-adult' }
 const ACTIVITY = { days: 'f-vrc-days', weekdayStart: 'f-vrc-weekday-start', weekdayEnd: 'f-vrc-weekday-end', holidayStart: 'f-vrc-holiday-start', holidayEnd: 'f-vrc-holiday-end' }
+
+/**
+ * 現行と同じく、DB のテンプレート行を優先して組み立てる。
+ * 行は supabase/seed.sql から書き出したもの。接続後はバックエンドから受け取る。
+ */
+function productionDesign(rowId: keyof typeof templateRows, fallback: TemplateDefinition | null) {
+  const { definition, defaultSurface } = buildCardTemplateFromDefinition(fallback, templateRows[rowId] as unknown as TemplateLayoutRow)
+  return { definition, defaultSurface }
+}
 
 export const CARD_DESIGNS: CardDesign[] = [
   {
@@ -37,7 +50,7 @@ export const CARD_DESIGNS: CardDesign[] = [
     id: 'vrchat-v1',
     label: 'VRChat V1',
     description: 'いまの V1 カード',
-    definition: cardV1Definition,
+    ...productionDesign('vrchat-simple', cardV1Definition),
     slots: {
       profileImage: 'f-avatar', name: 'f-name', selfIntro: 'f-about', gender: 'f-vrc-gender',
       language: 'f-language', micOnRate: 'f-vrc-mic', playEnv: 'f-vrc-env',
@@ -50,7 +63,7 @@ export const CARD_DESIGNS: CardDesign[] = [
     id: 'vrchat-v2',
     label: 'VRChat V2',
     description: 'いまの Glass カード',
-    definition: cardV2Definition,
+    ...productionDesign('vrchat-glass', null),
     slots: {
       profileImage: 'f-avatar', name: 'f-name', selfIntro: 'f-about', gender: 'f-vrc-gender',
       age: 'f-age', language: 'f-language', gauge1: 'f-vrc-mic', playEnv: 'f-vrc-env',

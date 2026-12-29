@@ -3,7 +3,9 @@
 /** プロフィールのカード。現行のカードレンダラーで描き、親の幅に合わせて縮小する。 */
 import { useLayoutEffect, useRef, useState } from 'react'
 import { getComponent } from '@/blocks/registry'
+import type { BackgroundValue } from '@/blocks/types'
 import GenericCardRenderer from '@/components/GenericCardRenderer'
+import { fontMap } from '@/lib/fontMap'
 import { CARD_LANDSCAPE_HEIGHT, CARD_LANDSCAPE_WIDTH, CARD_PORTRAIT_HEIGHT, CARD_PORTRAIT_WIDTH } from '@/lib/cardDimensions'
 import type { CanonicalValue, Catalog, Presentation } from '../contracts'
 import { resolveBlocks } from '../domain/presentation'
@@ -13,7 +15,7 @@ import { toCardValues } from './values'
 
 const FONTS: Record<Presentation['theme']['font'], string> = {
   sans: 'var(--font-nunito), var(--font-noto-sans-jp), sans-serif',
-  rounded: '"Hiragino Maru Gothic ProN", var(--font-nunito), var(--font-noto-sans-jp), sans-serif',
+  rounded: fontMap.rounded.style.fontFamily,
   serif: '"Hiragino Mincho ProN", "Yu Mincho", serif',
   mono: 'ui-monospace, "SFMono-Regular", Menlo, monospace',
 }
@@ -45,8 +47,8 @@ export function useFittingOrientation(ref: React.RefObject<HTMLElement | null>):
 export function resolveCard(catalog: Catalog, values: Record<string, CanonicalValue>, presentation: Presentation) {
   const design = designById(presentation.designId)
   return design.definition
-    ? { fixed: true, definition: design.definition, slots: design.slots }
-    : { fixed: false, ...standardDesign(catalog, resolveBlocks(presentation, catalog, Object.keys(values)), presentation.theme, !!presentation.background) }
+    ? { fixed: true, definition: design.definition, slots: design.slots, defaultSurface: design.defaultSurface }
+    : { fixed: false, defaultSurface: undefined, ...standardDesign(catalog, resolveBlocks(presentation, catalog, Object.keys(values)), presentation.theme, !!presentation.background) }
 }
 
 type Props = {
@@ -68,7 +70,7 @@ export default function CardArtwork({ catalog, values, presentation, maxWidth, c
   const [height, setHeight] = useState(0)
 
   const hidden = new Set(presentation.blocks.filter(b => b.hidden).map(b => b.fieldId))
-  const { fixed, definition, slots } = resolveCard(catalog, values, presentation)
+  const { fixed, definition, slots, defaultSurface } = resolveCard(catalog, values, presentation)
   const visible = Object.fromEntries(Object.entries(values).filter(([id]) => !hidden.has(id)))
   // 重ねる下地は、指定がなければ現行と同じ初期値を使う（余白の計算にも必要）
   const overlay = definition.overlayKey && !definition.overlayFixed ? getComponent(definition.overlayKey)?.defaultValue : undefined
@@ -76,6 +78,13 @@ export default function CardArtwork({ catalog, values, presentation, maxWidth, c
     ...(overlay ? { [definition.overlayKey!]: overlay } : {}),
     ...toCardValues(definition, slots, catalog.fields, visible),
   }
+
+  // 背景を選んでいないとき、固定デザインは現行と同じ初期背景、おまかせはテーマの背景
+  const background: BackgroundValue = presentation.background
+    ? { type: 'image', value: presentation.background }
+    : fixed
+      ? (getComponent('background')!.defaultValue as BackgroundValue)
+      : { type: 'color', value: presentation.theme.background }
 
   const size = cardSize(presentation.orientation)
   const orientation = presentation.orientation === 'landscape' ? 'card' : 'web'
@@ -112,14 +121,11 @@ export default function CardArtwork({ catalog, values, presentation, maxWidth, c
           <GenericCardRenderer
             ref={cardRef}
             definition={definition}
+            defaultSurface={defaultSurface}
             values={blockValues}
             orientation={orientation}
             fontFamily={FONTS[presentation.theme.font]}
-            background={
-              presentation.background
-                ? { type: 'image', value: presentation.background }
-                : { type: 'color', value: presentation.theme.background }
-            }
+            background={background}
           />
         </div>
       </div>

@@ -15,7 +15,7 @@ import { CARD_LANDSCAPE_WIDTH, CARD_LANDSCAPE_HEIGHT, CARD_PORTRAIT_WIDTH } from
 export function buildCardTemplateFromDefinition(
   definition: TemplateDefinition | null,
   dbRow: TemplateLayoutRow | null,
-): { template: CardTemplate; formSections: FormSection[] } {
+): { template: CardTemplate; formSections: FormSection[]; definition: TemplateDefinition; defaultSurface?: import('@/blocks/types').SurfaceVariant } {
   // ── block_pool ──────────────────────────────────────────────────────────
   const blockPool = {
     ...(definition?.blockPool ?? {}),
@@ -162,5 +162,5 @@ export function buildCardTemplateFromDefinition(
     },
   }
 
-  return { template, formSections }
+  return { template, formSections, definition: resolvedDefinition, defaultSurface }
 }

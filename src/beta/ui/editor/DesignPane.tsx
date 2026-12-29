@@ -73,7 +73,7 @@ export default function DesignPane({ profile, values }: Props) {
           <p className="vc-hint">{design.description}</p>
           <h3 className="vc-hint">背景</h3>
           <div className="vc-chips" role="group" aria-label="カードの背景">
-            <button type="button" className="vc-chip" aria-pressed={!presentation.background} onClick={() => save({ background: undefined })}>テーマ色</button>
+            <button type="button" className="vc-chip" aria-pressed={!presentation.background} onClick={() => save({ background: undefined })}>{fixed ? '標準' : 'テーマ色'}</button>
             {CARD_BACKGROUNDS.map((src, i) => (
               <button key={src} type="button" className="vc-chip" aria-label={`背景${i + 1}`} aria-pressed={presentation.background === src}
                 onClick={() => save({ background: src })}

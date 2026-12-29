@@ -152,11 +152,11 @@ export const SEED_TEMPLATES: Template[] = [
   },
   {
     id: 'tpl-vrchat-v1', version: 1, name: 'VRChat V1', description: 'いまの V1 カード', owner: 'official', medium: 'card', designId: 'vrchat-v1',
-    background: '/backgrounds/bg_1.webp', theme: themeById('aqua'), orientation: 'landscape', communityIds: ['c-vrchat'], blocks: [],
+    theme: themeById('aqua'), orientation: 'landscape', communityIds: ['c-vrchat'], blocks: [],
   },
   {
     id: 'tpl-vrchat-v2', version: 1, name: 'VRChat V2', description: 'いまの Glass カード', owner: 'official', medium: 'card', designId: 'vrchat-v2',
-    background: '/backgrounds/bg_2.webp', theme: themeById('aqua'), orientation: 'landscape', communityIds: ['c-vrchat'], blocks: [],
+    theme: themeById('aqua'), orientation: 'landscape', communityIds: ['c-vrchat'], blocks: [],
   },
 ]
 
@@ -233,6 +233,6 @@ export const SEED_PROFILES: Profile[] = [
 ]
 
 export const SEED_PRESENTATIONS: Presentation[] = [
-  { id: 'pr-me-card', profileId: 'p-me', medium: 'card', theme: themeById('aqua'), blocks: [], orientation: 'landscape', designId: 'vrchat-v1', background: '/backgrounds/bg_1.webp', sourceTemplate: null },
-  { id: 'pr-mio-card', profileId: 'p-mio', medium: 'card', theme: themeById('aqua'), blocks: [], orientation: 'landscape', designId: 'vrchat-v2', background: '/backgrounds/bg_2.webp', sourceTemplate: null },
+  { id: 'pr-me-card', profileId: 'p-me', medium: 'card', theme: themeById('aqua'), blocks: [], orientation: 'landscape', designId: 'vrchat-v1', sourceTemplate: null },
+  { id: 'pr-mio-card', profileId: 'p-mio', medium: 'card', theme: themeById('aqua'), blocks: [], orientation: 'landscape', designId: 'vrchat-v2', sourceTemplate: null },
 ]

@@ -33,7 +33,7 @@ describe('カードの枠への変換', () => {
     const values = { 'f-vrc-ok-near': 'great', 'f-vrc-ok-adult': 'ng' }
     const v = convert('vrchat-v1', cardV1Definition, values)
     expect(v['mark-grid1']).toMatchObject({ marks: { 1: '◎', 5: '✕' }, custom: [] })
-    expect(v.interactions).toMatchObject({ marks: {}, custom: [{ label: '近距離', mark: '◎' }, { label: '下ネタ', mark: '✕' }] })
+    expect(v.interactions).toMatchObject({ marks: {}, custom: [{ label: '近距離', mark: '◎' }, { label: '下ネタ', mark: '✗' }] })
   })
 
   it('曜日は月曜始まりの真偽値、時刻は HH:00 の文字列にする', () => {

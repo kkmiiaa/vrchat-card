@@ -1,14 +1,13 @@
-/**
- * 背景リファクタの不変条件テスト
- *
- * 変更前の挙動（今は通らない）を先に記述し、
- * 実装後にすべて green になることを確認する。
- */
+/** 背景リファクタの不変条件テスト */
 import { describe, it, expect } from 'vitest'
 import { render } from '@testing-library/react'
 import React from 'react'
 import GenericCardRenderer from '../GenericCardRenderer'
 import type { TemplateDefinition, BackgroundValue } from '@/blocks/types'
+
+// 背景は html-to-image 対策でカードルート直下の先頭の子要素に描画される
+const backgroundLayer = (container: HTMLElement) =>
+  container.firstElementChild?.firstElementChild as HTMLElement
 
 const BASE_DEFINITION: TemplateDefinition = {
   id: 'test',
@@ -44,8 +43,8 @@ describe('GenericCardRenderer — background prop のみ有効（backgroundKey �
         background={RED_BG}
       />
     )
-    const card = container.firstElementChild as HTMLElement
-    expect(card?.style.background).toContain('#ff0000')
+    const bg = backgroundLayer(container)
+    expect(bg.style.background).toContain('#ff0000')
   })
 
   it('background prop がなければカードは transparent', () => {
@@ -56,10 +55,10 @@ describe('GenericCardRenderer — background prop のみ有効（backgroundKey �
         values={{}}
       />
     )
-    const card = container.firstElementChild as HTMLElement
+    const bg = backgroundLayer(container)
     // background prop なし → transparent（bgValueなし）
-    expect(card?.style.background).not.toContain('#ff0000')
-    expect(card?.style.background).not.toContain('#0000ff')
+    expect(bg.style.background).not.toContain('#ff0000')
+    expect(bg.style.background).not.toContain('#0000ff')
   })
 
   it('values に backgroundKey のデータが入っていても無視する', () => {
@@ -71,9 +70,9 @@ describe('GenericCardRenderer — background prop のみ有効（backgroundKey �
         values={{ background: BLUE_BG }}
       />
     )
-    const card = container.firstElementChild as HTMLElement
+    const bg = backgroundLayer(container)
     // values から読まないので青は適用されない
-    expect(card?.style.background).not.toContain('#0000ff')
+    expect(bg.style.background).not.toContain('#0000ff')
   })
 
   it('background prop が values の backgroundKey より優先される', () => {
@@ -85,8 +84,8 @@ describe('GenericCardRenderer — background prop のみ有効（backgroundKey �
         background={RED_BG}
       />
     )
-    const card = container.firstElementChild as HTMLElement
-    expect(card?.style.background).toContain('#ff0000')
-    expect(card?.style.background).not.toContain('#0000ff')
+    const bg = backgroundLayer(container)
+    expect(bg.style.background).toContain('#ff0000')
+    expect(bg.style.background).not.toContain('#0000ff')
   })
 })

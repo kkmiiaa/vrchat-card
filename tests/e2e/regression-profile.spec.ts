@@ -6,6 +6,7 @@
  * - プロフィール編集
  */
 import { test, expect, Page } from '@playwright/test';
+import { createCard } from './helpers';
 
 async function getMyProfileUrl(page: Page): Promise<string | null> {
   await page.goto('/');
@@ -48,16 +49,14 @@ test.describe('プロフィールページ — カード一覧（デグレ防止
     if (!url) return test.skip();
 
     // カードがなければ先に作成
-    await page.goto('/card/new');
-    await page.getByText('Simple').click();
-    await page.waitForURL(/\/card\/[a-zA-Z0-9-]+(\/edit|\?|$)/, { timeout: 15000 });
+    await createCard(page, 'Simple');
 
     // マイページに戻る
     await page.goto(url);
     await page.waitForLoadState('networkidle');
 
     // カードプレビューが表示されていること
-    await expect(page.locator('a[href*="/card/"][href*=""]').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('a[href^="/card/"]:not([href="/card/new"])').first()).toBeVisible({ timeout: 10000 });
   });
 
   test('カードにタイトルがあっても、プロフィールページには表示されない', async ({ page }) => {
@@ -85,17 +84,16 @@ test.describe('プロフィールページ — カード一覧（デグレ防止
     if (!url) return test.skip();
 
     // カード作成
-    await page.goto('/card/new');
-    await page.getByText('Simple').click();
-    await page.waitForURL(/\/card\/[a-zA-Z0-9-]+(\/edit|\?|$)/, { timeout: 15000 });
+    await createCard(page, 'Simple');
 
     await page.goto(url);
     await page.waitForLoadState('networkidle');
 
-    const cardLink = page.locator('a[href*="/card/"][href*=""]').first();
+    const cardLink = page.locator('a[href^="/card/"]:not([href="/card/new"])').first();
     if (await cardLink.isVisible({ timeout: 5000 }).catch(() => false)) {
       await cardLink.click();
-      await expect(page).toHaveURL(/\/card\/[a-zA-Z0-9-]+/);
+      // カードが多いマイページからの遷移は開発サーバーでは時間がかかる
+      await expect(page).toHaveURL(/\/card\/[a-zA-Z0-9-]+/, { timeout: 15000 });
       await expect(page.locator('body')).not.toContainText('500');
     }
   });
@@ -147,6 +145,8 @@ test.describe('プロフィールページ — 編集機能（デグレ防止）
     await nameInput.fill('テストユーザー編集後');
 
     await page.getByRole('button', { name: '保存する' }).click();
-    await expect(page.getByText('✓ 保存しました')).toBeVisible({ timeout: 5000 });
+    // 保存に成功すると編集モードが閉じ、本文に反映される
+    await expect(page.getByRole('button', { name: '保存する' })).toBeHidden({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: 'テストユーザー編集後' })).toBeVisible();
   });
 });

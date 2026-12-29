@@ -338,7 +338,7 @@ export default function TemplateCardsClient({
                             {card.view_count}
                           </span>
                         </div>
-                        <p className="text-[10px] text-gray-300 shrink-0">{relativeDate(card.created_at)}</p>
+                        <p className="text-[10px] text-gray-300 shrink-0" suppressHydrationWarning>{relativeDate(card.created_at)}</p>
                       </div>
                     </div>
                   </Link>

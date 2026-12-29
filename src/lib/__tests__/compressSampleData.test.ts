@@ -42,18 +42,20 @@ describe('compressSampleData', () => {
   })
 
   describe('gallery: { base64: (string | null)[] }', () => {
-    it('base64 配列をすべて null に除去する', async () => {
+    it('base64 と images（File）をすべて null に除去し urls は保持する', async () => {
       const input = {
         gallery: {
           enabled: true,
-          images: ['https://example.com/1.png'],
+          images: [new File([''], '1.png'), null],
+          urls: ['https://example.com/1.png', null],
           base64: ['data:image/jpeg;base64,xyz', null],
         },
       }
       const result = await compressSampleData(input)
       const gallery = result.gallery as Record<string, unknown>
       expect(gallery.base64).toEqual([null, null])
-      expect(gallery.images).toEqual(['https://example.com/1.png'])
+      expect(gallery.images).toEqual([null, null])
+      expect(gallery.urls).toEqual(['https://example.com/1.png', null])
       expect(gallery.enabled).toBe(true)
     })
 

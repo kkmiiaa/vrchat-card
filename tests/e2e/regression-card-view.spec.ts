@@ -9,26 +9,11 @@
  * - 縦横レイアウト切替
  */
 import { test, expect, Page } from '@playwright/test';
+import { createCard, saveCard } from './helpers';
 
 async function createAndViewCard(page: Page, templateName: string) {
-  await page.goto('/card/new');
-  await page.getByText(templateName).click();
-  await page.waitForURL(/\/card\/[a-zA-Z0-9-]+(\/edit|\?|$)/, { timeout: 15000 });
-
-  const match = page.url().match(/\/card\/([a-zA-Z0-9-]+)/);
-  const cardId = match?.[1] ?? '';
-
-  // 未入力確認ダイアログが出た場合に備えて保存してから閲覧ページへ
-  const saveBtn = page.getByRole('button', { name: /マイページに保存/ });
-  if (await saveBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
-    await saveBtn.click();
-    const confirmBtn = page.getByRole('button', { name: /このまま保存する/ });
-    if (await confirmBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await confirmBtn.click();
-    }
-    await page.waitForURL(/\/card\/[a-zA-Z0-9-]+(\?|$)/, { timeout: 15000 });
-  }
-
+  const cardId = await createCard(page, templateName);
+  await saveCard(page);
   await page.goto(`/card/${cardId}`);
   await page.waitForLoadState('networkidle');
   return cardId;
@@ -63,20 +48,19 @@ test.describe('カード共有ページ — オーナー向け機能（デグレ
 
   test('「Xで共有」ボタンが表示される（オーナーとして）', async ({ page }) => {
     await createAndViewCard(page, 'Simple');
-    await expect(page.getByRole('link', { name: /Xで共有/ }).first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('button', { name: 'Xで共有' })).toBeVisible({ timeout: 5000 });
   });
 
-  test('「Xで共有」リンクが Twitter intent URL を持つ', async ({ page }) => {
+  test('「Xで共有」を押すと #vaacard 付きの Twitter intent を開く', async ({ page }) => {
     await createAndViewCard(page, 'Simple');
-    const shareLink = page.getByRole('link', { name: /Xで共有/ }).first();
-    await expect(shareLink).toHaveAttribute('href', /twitter\.com\/intent\/tweet/);
-  });
-
-  test('「Xで共有」URL に #vaacard ハッシュタグが含まれる', async ({ page }) => {
-    await createAndViewCard(page, 'Simple');
-    const shareLink = page.getByRole('link', { name: /Xで共有/ }).first();
-    const href = await shareLink.getAttribute('href');
-    expect(href).toContain('vaacard');
+    // 外部サイトは開かず、window.open に渡された URL だけを記録する
+    await page.evaluate(() => {
+      window.open = url => { (window as unknown as { openedUrl: string }).openedUrl = String(url); return null; };
+    });
+    await page.getByRole('button', { name: 'Xで共有' }).click();
+    const opened = () => page.evaluate(() => (window as unknown as { openedUrl?: string }).openedUrl ?? '');
+    await expect.poll(opened).toMatch(/twitter\.com\/intent\/tweet/);
+    expect(decodeURIComponent(await opened())).toContain('#vaacard');
   });
 
   test('「画像で保存」ボタンが表示される', async ({ page }) => {
@@ -104,19 +88,19 @@ test.describe('カード共有ページ — いいね機能（デグレ防止）
 });
 
 test.describe('カード共有ページ — V1 レイアウト切替（デグレ防止）', () => {
-  test('縦横切替ボタンが表示される（V1テンプレート）', async ({ page }) => {
+  test('カード / Web 切替ボタンが表示される（V1テンプレート）', async ({ page }) => {
     await createAndViewCard(page, 'Simple');
-    // 横ボタンと縦ボタンの両方が表示される
-    await expect(page.getByRole('button', { name: '横' })).toBeVisible({ timeout: 5000 });
-    await expect(page.getByRole('button', { name: '縦' })).toBeVisible({ timeout: 5000 });
+    // 両方のボタンが表示される
+    await expect(page.getByRole('button', { name: 'カード', exact: true })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('button', { name: 'Web', exact: true })).toBeVisible({ timeout: 5000 });
   });
 
-  test('縦レイアウトに切り替えられる', async ({ page }) => {
+  test('Web レイアウトに切り替えられる', async ({ page }) => {
     await createAndViewCard(page, 'Simple');
-    await page.getByRole('button', { name: '縦' }).click();
+    await page.getByRole('button', { name: 'Web', exact: true }).click();
     // レイアウト切替後もエラーが出ないこと
     await expect(page.locator('body')).not.toContainText('500');
-    await page.getByRole('button', { name: '横' }).click();
+    await page.getByRole('button', { name: 'カード', exact: true }).click();
     await expect(page.locator('body')).not.toContainText('500');
   });
 });
@@ -131,13 +115,13 @@ test.describe('カード共有ページ — V2 Glass カード', () => {
   test('V2 でもオーナー向けボタンが表示される', async ({ page }) => {
     await createAndViewCard(page, 'Glass');
     await expect(page.getByRole('link', { name: '編集' }).first()).toBeVisible({ timeout: 5000 });
-    await expect(page.getByRole('link', { name: /Xで共有/ }).first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('button', { name: 'Xで共有' })).toBeVisible({ timeout: 5000 });
   });
 
-  test('V2 縦レイアウト切替ボタンが表示される', async ({ page }) => {
+  test('V2 Web レイアウト切替ボタンが表示される', async ({ page }) => {
     await createAndViewCard(page, 'Glass');
-    await expect(page.getByRole('button', { name: '縦' })).toBeVisible({ timeout: 5000 });
-    await page.getByRole('button', { name: '縦' }).click();
+    await expect(page.getByRole('button', { name: 'Web', exact: true })).toBeVisible({ timeout: 5000 });
+    await page.getByRole('button', { name: 'Web', exact: true }).click();
     await expect(page.locator('body')).not.toContainText('500');
   });
 });

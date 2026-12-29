@@ -93,7 +93,7 @@ describe('空値の「-」表示: テキスト色は subText', () => {
 
   it('language / default: 選択なしのとき「-」は subText 色', () => {
     const { container } = render(
-      languageComponent.CardItem!({ value: [], ctx: CTX })
+      languageComponent.CardItem!({ value: { preset: [], custom: [] }, ctx: CTX })
     )
     expect(getDashSpanColor(container)).toBe(SUB)
   })
@@ -205,7 +205,6 @@ describe('空値の「-」表示: テキスト色は subText', () => {
         value: { display: '', iso: '' },
         ctx: CTX,
         variant: 'default',
-        label: { text: '日付', dir: 'col' },
       })
     )
     expect(getDashSpanColor(container)).toBe(SUB)

@@ -214,9 +214,8 @@ test.describe('マイページヘッダー — 未ログイン（他者のペー
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test('「ログイン」リンクが表示される', async ({ page }) => {
-    const slug = process.env.TEST_PUBLIC_SLUG;
-    if (!slug) test.skip();
-    await page.goto(`/u/${slug}`);
+    // global-setup が作る別ユーザーのマイページ
+    await page.goto('/u/other-user');
     await expect(page.locator('header').getByRole('link', { name: 'ログイン' })).toBeVisible();
   });
 });

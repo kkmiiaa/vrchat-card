@@ -10,6 +10,16 @@ const compat = new FlatCompat({
 });
 
 const eslintConfig = [
+  // `next lint` が暗黙に除外していた生成物を、ESLint CLI では明示的に除外する
+  {
+    ignores: [
+      ".next/**",
+      ".claude/**",
+      "next-env.d.ts",
+      "playwright-report/**",
+      "test-results/**",
+    ],
+  },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
 ];
 

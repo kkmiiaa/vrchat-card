@@ -6,25 +6,8 @@
  * - 画像保存後のトースト文言確認
  * - Xでシェア後の URL 形式確認
  */
-import { test, expect, Page } from '@playwright/test';
-
-async function createCard(page: Page, templateName = 'Simple'): Promise<string> {
-  await page.goto('/card/new');
-  await page.getByText(templateName).click();
-  await page.waitForURL(/\/card\/[a-zA-Z0-9]+\/edit/, { timeout: 15000 });
-  const match = page.url().match(/\/card\/([a-zA-Z0-9]+)\/edit/);
-  return match?.[1] ?? '';
-}
-
-async function saveCard(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /マイページに保存/ }).click();
-  // 未入力確認ダイアログまたは保存後のURLへの遷移を待つ
-  await Promise.race([
-    page.getByRole('button', { name: /このまま保存する/ }).waitFor({ state: 'visible', timeout: 8000 })
-      .then(() => page.getByRole('button', { name: /このまま保存する/ }).click()),
-    page.waitForURL(/\/card\/[a-z0-9]+/, { timeout: 8000 }),
-  ]).catch(() => {});
-}
+import { test, expect } from '@playwright/test';
+import { createCard, saveCard } from './helpers';
 
 // ─── テンプレート選択 ────────────────────────────────────────────────────────
 
@@ -60,8 +43,8 @@ test.describe('カード保存完了モーダル', () => {
     await saveCard(page);
 
     // 完了モーダルの UI 要素
-    await expect(page.getByText(/URLをコピー|コピー/)).toBeVisible({ timeout: 15000 });
-    await expect(page.getByRole('link', { name: /マイページ/ })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('button', { name: new RegExp('/card/') })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'マイページを見る' })).toBeVisible();
   });
 
   test('完了モーダルに「Xでシェア」ボタンがある', async ({ page }) => {
@@ -72,9 +55,10 @@ test.describe('カード保存完了モーダル', () => {
 
   test('完了後のURLに ?created=1 が含まれる', async ({ page }) => {
     await createCard(page);
+    // ?created=1 は表示直後に消えるので、遷移リクエストで確認する
+    const navigation = page.waitForRequest(r => r.isNavigationRequest() && r.url().endsWith('?created=1'));
     await saveCard(page);
-    await page.waitForURL(/\?created=1/, { timeout: 15000 });
-    await expect(page).toHaveURL(/\?created=1/);
+    await navigation;
   });
 });
 
@@ -94,7 +78,8 @@ test.describe('画像ダウンロード後のトースト', () => {
   test('トーストに「マイページに保存」への導線がある', async ({ page }) => {
     await createCard(page);
     await page.getByRole('button', { name: /画像で保存/ }).click();
-    await expect(page.getByText(/マイページに保存/)).toBeVisible({ timeout: 8000 });
+    await expect(page.getByText(/マイページに保存して、URLで共有/)).toBeVisible({ timeout: 8000 });
+    await expect(page.getByRole('button', { name: '保存する', exact: true })).toBeVisible();
   });
 });
 
@@ -104,15 +89,15 @@ test.describe('カード閲覧ページ', () => {
   test('「マイページに保存」後に閲覧ページへ遷移する', async ({ page }) => {
     await createCard(page);
     await saveCard(page);
-    await page.waitForURL(/\/card\/[a-z0-9]+(\?created=1)?$/, { timeout: 15000 });
-    await expect(page).toHaveURL(/\/card\/[a-z0-9]+/);
+    await page.waitForURL(/\/card\/[A-Za-z0-9_-]+(\?created=1)?$/, { timeout: 15000 });
+    await expect(page).toHaveURL(/\/card\/[A-Za-z0-9_-]+/);
     await expect(page.locator('body')).not.toContainText('500');
   });
 
   test('閲覧ページに 3D tilt カードが表示される', async ({ page }) => {
     await createCard(page);
     await saveCard(page);
-    await page.waitForURL(/\/card\/[a-z0-9]+(\?created=1)?$/, { timeout: 15000 });
+    await page.waitForURL(/\/card\/[A-Za-z0-9_-]+(\?created=1)?$/, { timeout: 15000 });
     await page.waitForLoadState('networkidle');
 
     // カードプレビューが表示されている

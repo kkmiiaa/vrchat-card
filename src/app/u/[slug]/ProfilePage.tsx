@@ -528,7 +528,7 @@ const [orientations, setOrientations] = useState<Record<string, 'card' | 'web'>>
             })()}
 
             {cards.length > 0 ? (
-              <div className="grid gap-x-4 gap-y-8" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))' }}>
+              <div className="grid gap-x-4 gap-y-8" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(380px, 100%), 1fr))' }}>
                 {cards.map((card, i) => {
                   const isPortrait = orientations[card.id] === 'web'
                   const colSpan = 'col-span-1'

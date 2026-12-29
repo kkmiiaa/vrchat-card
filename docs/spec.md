@@ -30,6 +30,22 @@
 | `/terms` | 利用規約（静的） | 不要 |
 | `/privacy` | プライバシーポリシー（静的） | 不要 |
 
+### 新 UI（開発中・`/beta`）
+
+Field 中心のプロフィール基盤に向けた試作。モックデータ（localStorage）で動き、既存の URL と DB には影響しない。
+Vercel 本番では 404（`NEXT_PUBLIC_ENABLE_BETA_UI=1` で有効化）。詳細は [ui-renewal.md](./ui-renewal.md)。
+
+| URL | 説明 |
+|-----|------|
+| `/beta` | トップ |
+| `/beta/create` / `/beta/edit/[profileId]` | 作成 / 編集（内容・見せ方・公開） |
+| `/beta/p/[handle]` | Web プロフィール公開ページ |
+| `/beta/me` | 複数プロフィール管理 |
+| `/beta/communities` / `/beta/communities/[slug]` | 界隈一覧 / 界隈内検索 |
+| `/beta/search` | 全体・界隈横断検索 |
+| `/beta/templates` | テンプレートの選択・管理 |
+| `/beta/admin` / `/beta/admin/communities` | 運営: Field カタログ / 界隈の推奨項目（試作・認証なし） |
+
 ### 既存ユーザー導線について
 
 - `/card/vrchat` と `/tools/vrchat-introduction-card` は既存の自己紹介メーカー利用者がアクセスする可能性があるため、**デグレ厳禁**

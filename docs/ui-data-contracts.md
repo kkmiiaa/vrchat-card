@@ -1,0 +1,86 @@
+# 新 UI のデータ契約とバックエンド要求
+
+型の正本は [`src/beta/contracts/index.ts`](../src/beta/contracts/index.ts)。
+ここに書くのは **論理契約** で、物理スキーマ・API の形式は決めていない。DB / API / 検索 / セキュリティは独立レビューの対象。
+
+## 1. RFC との差分（要レビュー）
+
+[RFC](./field-centric-profile-architecture.md) の論理モデルに対して、UI の実装に必要になった追加・具体化。
+
+| # | 差分 | 理由 | 影響範囲 |
+|---|---|---|---|
+| D1 | `Field.role`（title / avatar / summary） | 自動レイアウトが `fieldId` を直書きせず名前・画像・ひとことを選ぶため | Field 定義。role ごとに有効な Field は 1 つという制約が必要 |
+| D2 | `Field.sensitivity` | 機微項目の公開・検索を既定でオフにする（RFC §7.1） | Field 定義、値の初期化 |
+| D3 | `Field.scope`（common / community） | 界隈未選択でも出す項目の指定 | RFC の `scope` の値を具体化 |
+| D4 | `ProfileFieldValue.searchable` | RFC §7.1「表示と検索は別」を値に持たせる。RFC の表は `visibility` のみ | 値の保存、検索投影、認可 |
+| D5 | `Answer.state`: answered / declined / unanswered | 0・false・回答しない・未回答の区別。`unanswered` は回答を消しても公開設定を保つため | 値の保存。「未回答＝行なし」にする場合は公開設定の保存先が別途必要 |
+| D6 | `ProfileCommunity.visibility` を UI で操作 | RFC どおり | 界隈ページの母集団 |
+| D7 | `Presentation.orientation` | 画像カードの縦横 | 表示構成 |
+| D8 | `PresentationBlock.width / hidden` | RFC の placement の具体化（1 次元の並び＋幅） | 自由配置が必要になったら拡張 |
+| D9 | `Community.tagline / emoji / color` | 界隈一覧の表示 | Community 定義 |
+| D10 | `Presentation` は Profile × medium につき 1 件 | 画面を単純にするための UI 側の制限。RFC は複数を許容 | 複数化は契約変更なしで可能 |
+
+共通項目の並びとセクション名は現在 `COMMON_SECTIONS`（`src/beta/data/seed.ts`）の固定データ。**運営管理にするなら保存先が必要**。
+
+## 2. 値の規則
+
+| Data Type | 正規化値 | 回答にならないもの | 検索 |
+|---|---|---|---|
+| shortText / longText | string（`maxLength` まで） | 空白のみ | text（部分一致） |
+| number | number（`min`〜`max` に丸める） | 非有限値 | range |
+| boolean | boolean | — | equals |
+| singleChoice | 選択肢 ID | 未定義の ID | anyOf |
+| multiChoice | 選択肢 ID[]（重複なし） | 空配列、未定義の ID | anyOf |
+| tags | string[]（`maxItems` まで） | 空配列 | text |
+| url | `http(s)://` の文字列 | それ以外のスキーム | なし |
+| handle | 先頭 `@` を除いた文字列 | 空 | なし |
+| image | data URL（モック） / https URL | — | なし |
+
+UI の検証は補助であり、**サーバーは同じ規則を必ず再検証する**。
+
+## 3. 公開・検索の規則
+
+| 条件 | ページ・画像 | 検索の一致 |
+|---|---|---|
+| Profile が draft | 出ない | しない |
+| 値が private | 出ない | しない（`searchable` は false に固定） |
+| 値が public, searchable=false | 出る | しない |
+| 値が public, searchable=true, ブロック hidden | 出ない | **する** |
+| 所属が private | 所属を出さない | 界隈の母集団に含めない |
+
+- 他人に返してよい形は `PublicProfile`。非公開の値・`internalName`・`accountId` を含めない。
+- モックは全データがブラウザにあるため、**この分離は画面上の挙動確認でしかない**。実装ではサーバー側で投影と認可を行う。
+- 検索条件は AND。同一 Profile 内で評価する。界隈の複数指定は `any` / `all`。
+- キーワードは handle と、`searchable` な値（選択肢は表示名）が対象。
+- 並びは `updatedAt` の降順（暫定）。
+
+## 4. バックエンドに要求する機能
+
+モックの操作は `src/beta/store/store.tsx` に集約しており、置き換え対象はここ。
+
+| 領域 | 操作 | 必要な保証 |
+|---|---|---|
+| カタログ | Field / Community / CommunityField の取得 | 公開読み取り。キャッシュ可 |
+| Profile | 自分の一覧・作成・複製・削除・更新 | 所有者のみ。`handle` の一意性と予約語 |
+| 値 | 回答の保存・消去、visibility / searchable の変更 | 型検証、`fieldVersion` の記録、競合検出（複数端末の自動保存） |
+| 公開 | draft ⇔ published、所属の公開範囲 | 停止・削除時に検索投影・キャッシュ・OGP を失効 |
+| 公開ページ | handle → PublicProfile + Web の Presentation | 非公開は 404。**存在の有無を推測させない**。SSR と OGP メタデータ |
+| 表示構成 | Presentation の保存、ユーザー Template の保存・改名・削除 | 所有者のみ。テーマの値（CSS 文字列）は許可形式のみ受け付ける |
+| 検索 | `SearchQuery` → `SearchResult` | ページング（契約に未定義・要追加）、レート制限、件数からの推測防止 |
+| 画像 | アイコンのアップロード | 形式・サイズ検査、EXIF 除去、削除時の回収 |
+| 運営 | Field / Community の登録・変更・廃止 | 管理者認可、監査ログ、`key` / `dataType` の不変性、選択肢 ID の不変性、互換性のない変更の拒否 |
+| 指標 | 項目の入力率・検索可能率 | 集計値のみ。少人数の界隈で個人が特定されないようにする |
+
+### セキュリティ上の注意
+
+- `Theme.background` などは CSS 文字列。ユーザーが任意の値を保存できると `url()` で外部通信を起こせるため、サーバーで許可リスト検証が必要。
+- リンクは `http(s)` のみ。
+- ハンドル（X / Discord）は本人確認していない文字列。
+
+## 5. 未定義のまま残したもの
+
+- ページング、並び替え、通報・ブロック
+- Field の版が上がったときの値の移行
+- アカウントと複数 Profile の関連を外部から隠す要件の範囲
+- 公開 URL の正式な体系（`/beta/p/[handle]` は試作用。既存 `/u/[slug]` との関係は要決定）
+- handle 変更時の旧 URL の扱い

@@ -406,3 +406,19 @@ type TemplateDefinition = {
 | `src/components/GenericCardRenderer.tsx` | surface コンテナ・ラベル・labelInset を一元管理するレンダラー |
 | `src/app/admin/BlockPreviewList.tsx` | Admin コンポーネントプレビュー UI |
 | `src/app/test/components/page.tsx` | variant × surface ビューワー（視覚仕様の一次ソース） |
+
+---
+
+## 10. 新 UI（`/beta`）のコンポーネント
+
+上記の ComponentDef 体系とは別系統。[Field 中心アーキテクチャ](./field-centric-profile-architecture.md) の責務分離に沿う。
+
+| 層 | 定義場所 | 内容 |
+|---|---|---|
+| Data Type | `src/beta/contracts/index.ts` | 値の形 |
+| Input Component | `src/beta/inputs/index.tsx` | text / textarea / url / handle / choice / chips / tags / slider / yesno / image |
+| Renderer | `src/beta/renderers/index.tsx` | text / paragraph / big / chips / list / ring / bar / badge / account / link |
+| Field・Community・Template | `src/beta/data/seed.ts`（モック） | 運営管理の意味・界隈・表示ひな形 |
+| 表示 | `src/beta/ui/ProfileView.tsx` | Web（縦流動）と画像カード（固定サイズ） |
+
+Input と Renderer は型適合性だけを宣言し、`fieldId` ごとの分岐を持たない。

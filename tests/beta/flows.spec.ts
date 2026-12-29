@@ -164,7 +164,7 @@ test('主要画面が横にはみ出さない', async ({ page }) => {
 test('公開ページは背景を画面全体に敷き、カードの項目をコピー・クリックできる', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/beta/p/yuzu')
-  await expect(page.locator('.vc-stage')).toHaveAttribute('style', /background/)
+  await expect(page.locator('.vc-stage-bg')).toHaveCSS('position', 'fixed')
   // 登場アニメの途中はクリック位置が動くので、終わるまで待つ
   await expect(page.locator('.vc-stage .opacity-0, .vc-stage .card-enter')).toHaveCount(0)
   await page.getByText('yuzu.vr', { exact: true }).click({ force: true })

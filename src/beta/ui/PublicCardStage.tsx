@@ -54,7 +54,9 @@ export default function PublicCardStage({ profile, children }: Props) {
     window.history.replaceState(null, '', next === 'card' ? window.location.pathname : '?view=profile')
 
   return (
-    <div className="vc-stage" data-view={view} style={{ background: getBackgroundStyle(bg.type, bg.value as string | [string, string], null, CARD_BG_FALLBACK) ?? CARD_BG_FALLBACK }}>
+    <div className="vc-stage">
+      {/* 背景は画面に固定する。内容の高さで拡大率や色の出方が変わらないように */}
+      <div className="vc-stage-bg" aria-hidden style={{ background: getBackgroundStyle(bg.type, bg.value as string | [string, string], null, CARD_BG_FALLBACK) ?? CARD_BG_FALLBACK }} />
       <style>{`
         .vaacard-sns-item { transition: transform 0.15s ease, box-shadow 0.15s ease; }
         .vaacard-sns-item:hover { transform: scale(1.04); box-shadow: 0 2px 12px rgba(0,170,219,0.22); }

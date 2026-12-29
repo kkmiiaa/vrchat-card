@@ -195,12 +195,14 @@ textarea.vc-input { resize: vertical; }
 .vc-stage-body { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 40px 16px; }
 .vc-stage-toast { position: fixed; top: 76px; left: 50%; z-index: 20; transform: translate(-50%, -8px); opacity: 0; pointer-events: none; white-space: nowrap; padding: 5px 14px; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; font-size: 11px; font-weight: 700; transition: opacity .2s, transform .2s; }
 .vc-stage-toast[data-show="true"] { opacity: 1; transform: translate(-50%, 0); }
-.vc-stage-switch { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.4); border: 1px solid rgba(255,255,255,.6); backdrop-filter: blur(8px); }
+.vc-stage-switch { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.6); backdrop-filter: blur(8px); }
 .vc-stage-switch button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 800; color: #6b7280; cursor: pointer; }
 .vc-stage-switch button[aria-pressed="true"] { background: #fff; color: #374151; }
-/* 現行の共有ページと同じ薄い暗幕と光のぼかし */
+/* 画面に固定した背景と、現行の共有ページと同じ薄い暗幕・光のぼかし */
 .vc-stage { position: relative; isolation: isolate; }
-.vc-stage::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(circle at 100% 0, rgba(255,255,255,.1), transparent 45%), radial-gradient(circle at 0 100%, rgba(255,255,255,.08), transparent 40%), rgba(0,0,0,.1); }
+.vc-stage-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.vc-stage-bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 100% 0, rgba(255,255,255,.1), transparent 45%), radial-gradient(circle at 0 100%, rgba(255,255,255,.08), transparent 40%), rgba(0,0,0,.1); }
+.vc-banner { position: relative; z-index: 1; }
 
 /* Web プロフィール: カードの部品を背景の上に直接流す */
 .vc-web { position: relative; width: 100%; max-width: 900px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px 8px; }
@@ -211,4 +213,3 @@ textarea.vc-input { resize: vertical; }
 .vc-web-chip small { color: #6b7280; font-size: 10px; }
 .vc-web-flow { columns: 2 340px; column-gap: 8px; }
 .vc-web-part { break-inside: avoid; margin-bottom: 4px; animation: fade-up .5s ease both; }
-.vc-stage[data-view="profile"]::before { display: none; }

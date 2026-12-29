@@ -424,3 +424,8 @@ type TemplateDefinition = {
 | 公開ページの中身 | `src/beta/ui/ProfilePageView.tsx` | 幅に合ったカード |
 
 Input と Renderer は型適合性だけを宣言し、`fieldId` ごとの分岐を持たない。
+
+## useCardMotion（`src/hooks/useCardMotion.ts`）
+
+共有ページのカードの動き。`/card/[cardId]` と新 UI の公開ページが使う。
+戻り値の `props`・`className`・`style` をカードを包む要素に渡す。

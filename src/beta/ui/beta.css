@@ -187,3 +187,17 @@ textarea.vc-input { resize: vertical; }
 .vp-card-body { flex: 1; min-height: 0; overflow: hidden; }
 .vp-card-body .vp-blocks { margin-top: 16px; }
 .vp-card-footer { flex-shrink: 0; text-align: right; font-size: 12px; color: var(--p-sub); padding-top: 8px; }
+
+/* 公開ページ: 背景を画面全体に敷く */
+.vc-stage { min-height: 100dvh; overflow-x: hidden; }
+.vc-stage-top { padding: 14px 24px; background: rgba(255,255,255,.2); border-bottom: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(12px); }
+.vc-stage-top a { font-size: 20px; font-weight: 900; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.3); }
+.vc-stage-body { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 40px 16px; }
+.vc-stage-toast { position: absolute; top: 12px; left: 50%; z-index: 20; transform: translate(-50%, -8px); opacity: 0; pointer-events: none; white-space: nowrap; padding: 5px 14px; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; font-size: 11px; font-weight: 700; transition: opacity .2s, transform .2s; }
+.vc-stage-toast[data-show="true"] { opacity: 1; transform: translate(-50%, 0); }
+.vc-stage-switch { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.4); border: 1px solid rgba(255,255,255,.6); backdrop-filter: blur(8px); }
+.vc-stage-switch button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 800; color: #6b7280; cursor: pointer; }
+.vc-stage-switch button[aria-pressed="true"] { background: #fff; color: #374151; }
+/* 現行の共有ページと同じ薄い暗幕と光のぼかし */
+.vc-stage { position: relative; isolation: isolate; }
+.vc-stage::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(circle at 100% 0, rgba(255,255,255,.1), transparent 45%), radial-gradient(circle at 0 100%, rgba(255,255,255,.08), transparent 40%), rgba(0,0,0,.1); }

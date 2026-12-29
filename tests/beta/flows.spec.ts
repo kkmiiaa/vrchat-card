@@ -160,3 +160,13 @@ test('主要画面が横にはみ出さない', async ({ page }) => {
     await expectNoHorizontalScroll(page)
   }
 })
+
+test('公開ページは背景を画面全体に敷き、カードの項目をコピー・クリックできる', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/beta/p/yuzu')
+  await expect(page.locator('.vc-stage')).toHaveAttribute('style', /background/)
+  await page.getByText('yuzu.vr', { exact: true }).click({ force: true })
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('yuzu.vr')
+  await expect(page.locator('.vc-stage-toast')).toHaveAttribute('data-show', 'true')
+  await expect(page.locator('.vc-stage a[href="https://x.com/yuzu_vrc"]')).toHaveCount(1)
+})

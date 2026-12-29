@@ -51,6 +51,14 @@ export function resolveCard(catalog: Catalog, values: Record<string, CanonicalVa
     : { fixed: false, defaultSurface: undefined, ...standardDesign(catalog, resolveBlocks(presentation, catalog, Object.keys(values)), presentation.theme, !!presentation.background) }
 }
 
+/** 背景を選んでいないとき、固定デザインは現行と同じ初期背景、おまかせはテーマの背景 */
+export function cardBackground(presentation: Presentation): BackgroundValue {
+  if (presentation.background) return { type: 'image', value: presentation.background }
+  return designById(presentation.designId).definition
+    ? (getComponent('background')!.defaultValue as BackgroundValue)
+    : { type: 'color', value: presentation.theme.background }
+}
+
 type Props = {
   catalog: Catalog
   /** 表示してよい値だけを渡す */
@@ -61,9 +69,11 @@ type Props = {
   cardRef?: React.Ref<HTMLDivElement>
   /** 内容がカードからはみ出したか（自動レイアウトのみ判定する） */
   onOverflow?: (overflow: boolean) => void
+  /** 共有ページ用: 項目をクリック・コピーでき、背景はページ側が敷く */
+  interactive?: boolean
 }
 
-export default function CardArtwork({ catalog, values, presentation, maxWidth, cardRef, onOverflow }: Props) {
+export default function CardArtwork({ catalog, values, presentation, maxWidth, cardRef, onOverflow, interactive }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
@@ -79,12 +89,7 @@ export default function CardArtwork({ catalog, values, presentation, maxWidth, c
     ...toCardValues(definition, slots, catalog.fields, visible),
   }
 
-  // 背景を選んでいないとき、固定デザインは現行と同じ初期背景、おまかせはテーマの背景
-  const background: BackgroundValue = presentation.background
-    ? { type: 'image', value: presentation.background }
-    : fixed
-      ? (getComponent('background')!.defaultValue as BackgroundValue)
-      : { type: 'color', value: presentation.theme.background }
+  const background = cardBackground(presentation)
 
   const size = cardSize(presentation.orientation)
   const orientation = presentation.orientation === 'landscape' ? 'card' : 'web'
@@ -116,7 +121,7 @@ export default function CardArtwork({ catalog, values, presentation, maxWidth, c
 
   return (
     <div ref={boxRef} style={{ width: '100%' }}>
-      <div style={{ width, height: height * scale, overflow: 'hidden', margin: '0 auto', borderRadius: 20 * scale, boxShadow: '0 8px 24px rgba(14,116,144,0.16)' }}>
+      <div style={{ width, height: height * scale, overflow: 'hidden', margin: '0 auto', borderRadius: 20 * scale, boxShadow: interactive ? undefined : '0 8px 24px rgba(14,116,144,0.16)' }}>
         <div ref={stageRef} style={{ width: size.width, transform: `scale(${scale})`, transformOrigin: 'top left', textAlign: 'left' }}>
           <GenericCardRenderer
             ref={cardRef}
@@ -126,6 +131,8 @@ export default function CardArtwork({ catalog, values, presentation, maxWidth, c
             orientation={orientation}
             fontFamily={FONTS[presentation.theme.font]}
             background={background}
+            isInteractive={interactive}
+            transparentBackground={interactive}
           />
         </div>
       </div>

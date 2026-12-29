@@ -15,6 +15,8 @@ export function createPresentation(profileId: string, medium: Medium, theme: The
   }
 }
 
+const hasFixedSlots = (p: Pick<Presentation, 'designId'>) => !!p.designId && p.designId !== 'standard'
+
 /** 名前・画像・ひとことはヘッダーが担当するのでブロックにしない */
 export const isBlockField = (field: Field) => field.role === null
 
@@ -23,7 +25,7 @@ export const isBlockField = (field: Field) => field.role === null
  * Web は末尾に表示し、画像カードは収まる数を超えたら非表示で足す。
  */
 export function resolveBlocks(
-  presentation: Pick<Presentation, 'medium' | 'blocks'>,
+  presentation: Pick<Presentation, 'medium' | 'blocks' | 'designId'>,
   catalog: Catalog,
   fieldIds: string[],
 ): PresentationBlock[] {
@@ -36,7 +38,8 @@ export function resolveBlocks(
   const added = catalog.fields
     .filter(f => present.has(f.id) && !placed.has(f.id) && isBlockField(f))
     .map<PresentationBlock>(f => {
-      const hidden = presentation.medium === 'card' && visible >= CARD_DEFAULT_VISIBLE
+      // 固定デザインは枠の位置が決まっているので、自動では隠さない
+      const hidden = presentation.medium === 'card' && !hasFixedSlots(presentation) && visible >= CARD_DEFAULT_VISIBLE
       if (!hidden) visible += 1
       return { fieldId: f.id, rendererKey: byId.get(f.id)!.defaultRenderer, width: presentation.medium === 'card' ? 'half' : 'full', hidden }
     })
@@ -51,6 +54,8 @@ export function applyTemplate(presentation: Presentation, template: Template): P
     theme: { ...template.theme },
     blocks: template.blocks.map(b => ({ ...b })),
     orientation: template.orientation,
+    designId: template.designId,
+    background: template.background,
     sourceTemplate: { templateId: template.id, version: template.version },
   }
 }

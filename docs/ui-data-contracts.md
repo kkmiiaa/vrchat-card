@@ -22,6 +22,17 @@
 
 共通項目の並びとセクション名は現在 `COMMON_SECTIONS`（`src/beta/data/seed.ts`）の固定データ。**運営管理にするなら保存先が必要**。
 
+### カードデザインと枠の対応（追加）
+
+- `Presentation` / `Template` に `designId`（未指定は「おまかせ」）と `background`（背景画像）を追加した。
+  理由: 現行のカードデザインを土台として選べるようにするため。値の保存形式・公開・検索には影響しない。
+- 固定デザインは「カードの枠（dataKey）← Field」の対応表を持つ（`src/beta/card/designs.ts`）。
+  複数の Field を1つの枠にまとめる場合は、プロパティごとに指定する。
+- 正規化値からブロックの値への変換は、ブロックの種類だけで決まる（`src/beta/card/values.ts`）。
+- バックエンドに必要なもの: テンプレートごとの対応表の保存と、存在しない Field を指せないことの検証。
+  既存の `templates` テーブルの定義に対応表を持たせる案があるが、物理設計は未確定。
+- モックに追加した Field: `vrchat.user_name`、`vrchat.gender`（sensitive）、`vrchat.status_blue / green / yellow / red`。
+
 ## 2. 値の規則
 
 | Data Type | 正規化値 | 回答にならないもの | 検索 |

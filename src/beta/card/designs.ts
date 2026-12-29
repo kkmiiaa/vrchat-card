@@ -1,0 +1,64 @@
+/**
+ * カードデザインの一覧。
+ * 現行のカード定義をそのまま使い、「カードの枠 ← Field」の対応だけをデータとして持つ。
+ */
+import type { TemplateDefinition } from '@/blocks/types'
+import { cardV1Definition } from '@/templates/v1Definition'
+import { cardV2Definition } from '@/templates/v2Definition'
+
+/** 枠に入れる Field。複数の値を1つの枠にまとめるブロックは、プロパティごとに指定する */
+export type SlotSource = string | Record<string, string>
+
+export type CardDesign = {
+  id: string
+  label: string
+  description: string
+  /** null は入力済みの項目から自動で組み立てる */
+  definition: TemplateDefinition | null
+  slots: Record<string, SlotSource>
+}
+
+export const STANDARD_DESIGN_ID = 'standard'
+
+const STATUS = { blue: 'f-vrc-status-blue', green: 'f-vrc-status-green', yellow: 'f-vrc-status-yellow', red: 'f-vrc-status-red' }
+
+export const CARD_DESIGNS: CardDesign[] = [
+  {
+    id: STANDARD_DESIGN_ID,
+    label: 'おまかせ',
+    description: '入力した項目から自動で組み立てる。どの界隈でも使えます',
+    definition: null,
+    slots: {},
+  },
+  {
+    id: 'vrchat-v1',
+    label: 'VRChat V1',
+    description: 'いまの V1 カード',
+    definition: cardV1Definition,
+    slots: {
+      profileImage: 'f-avatar', name: 'f-name', selfIntro: 'f-about', gender: 'f-vrc-gender',
+      language: 'f-language', micOnRate: 'f-vrc-mic', playEnv: 'f-vrc-env',
+      vrchat: 'f-vrc-id', x: 'f-x', discord: 'f-discord', friendPolicy: 'f-vrc-friend', status: STATUS,
+    },
+  },
+  {
+    id: 'vrchat-v2',
+    label: 'VRChat V2',
+    description: 'いまの Glass カード',
+    definition: cardV2Definition,
+    slots: {
+      profileImage: 'f-avatar', name: 'f-name', selfIntro: 'f-about', gender: 'f-vrc-gender',
+      age: 'f-age', language: 'f-language', gauge1: 'f-vrc-mic', playEnv: 'f-vrc-env',
+      trustRank: 'f-vrc-trust', x: 'f-x', discord: 'f-discord', status: STATUS,
+      'sns-with-friend-policy1': { id: 'f-vrc-id', friendPolicy: 'f-vrc-friend' },
+    },
+  },
+]
+
+export const designById = (id: string | undefined): CardDesign =>
+  CARD_DESIGNS.find(d => d.id === id) ?? CARD_DESIGNS[0]
+
+export const slotFieldIds = (design: CardDesign): string[] =>
+  Object.values(design.slots).flatMap(source => (typeof source === 'string' ? [source] : Object.values(source)))
+
+export const CARD_BACKGROUNDS = [1, 2, 3, 4, 5].map(n => `/backgrounds/bg_${n}.webp`)

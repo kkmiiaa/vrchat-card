@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { toPng } from 'html-to-image'
 import type { CanonicalValue, Medium, PresentationBlock, Profile, Theme } from '../../contracts'
 import { THEMES } from '../../data/seed'
@@ -9,7 +9,8 @@ import { resolveBlocks } from '../../domain/presentation'
 import { rendererFor, renderersFor } from '../../renderers'
 import { getPresentation, useBeta } from '../../store/store'
 import { Dialog } from '../parts'
-import { CARD_SIZE, ProfileCardView } from '../ProfileView'
+import CardArtwork, { cardSize } from '../../card/CardArtwork'
+import { CARD_BACKGROUNDS, CARD_DESIGNS, designById, slotFieldIds } from '../../card/designs'
 
 const FONT_LABELS: Record<Theme['font'], string> = { sans: 'ゴシック', rounded: '丸ゴシック', serif: '明朝', mono: '等幅' }
 
@@ -24,11 +25,20 @@ export default function DesignPane({ profile, values, medium, onMedium }: Props)
   const data = useBeta()
   const { catalog, actions } = data
   const presentation = getPresentation(data, profile.id, medium)
-  const blocks = resolveBlocks(presentation, catalog, Object.keys(values))
+  const design = designById(presentation.designId)
+  // 固定デザインは枠の位置が決まっているので、表示の有無だけを選ぶ
+  const fixed = medium === 'card' && !!design.definition
+  const slotIds = new Set(slotFieldIds(design))
+  const allBlocks = resolveBlocks(presentation, catalog, Object.keys(values))
+  const blocks = fixed ? allBlocks.filter(b => slotIds.has(b.fieldId)) : allBlocks
+  const outside = fixed
+    ? catalog.fields.filter(f => values[f.id] !== undefined && !slotIds.has(f.id)).map(f => f.label)
+    : []
   // 非公開や未回答に戻した項目の並びも保持する
-  const dormant = presentation.blocks.filter(b => values[b.fieldId] === undefined)
-  const save = (patch: Partial<typeof presentation>) =>
-    actions.savePresentation({ ...presentation, blocks: [...blocks, ...dormant], ...patch })
+  const listed = new Set(blocks.map(b => b.fieldId))
+  const dormant = presentation.blocks.filter(b => !listed.has(b.fieldId))
+  // 項目の並びは、操作したときだけ保存する（デザインの切り替えで表示数が固定されないように）
+  const save = (patch: Partial<typeof presentation>) => actions.savePresentation({ ...presentation, ...patch })
 
   const patchBlock = (fieldId: string, patch: Partial<PresentationBlock>) =>
     save({ blocks: [...blocks.map(b => (b.fieldId === fieldId ? { ...b, ...patch } : b)), ...dormant] })
@@ -46,17 +56,40 @@ export default function DesignPane({ profile, values, medium, onMedium }: Props)
   return (
     <>
       <div className="vc-chips" role="group" aria-label="編集する媒体">
-        <button type="button" className="vc-chip" aria-pressed={medium === 'web'} onClick={() => onMedium('web')}>Webページ</button>
-        <button type="button" className="vc-chip" aria-pressed={medium === 'card'} onClick={() => onMedium('card')}>画像カード</button>
+        <button type="button" className="vc-chip" aria-pressed={medium === 'card'} onClick={() => onMedium('card')}>カード</button>
+        <button type="button" className="vc-chip" aria-pressed={medium === 'web'} onClick={() => onMedium('web')}>くわしいページ</button>
       </div>
       <p className="vc-hint">ここで変わるのは見た目だけです。入力した内容・公開設定・検索結果は変わりません。</p>
 
       {medium === 'card' && <CardStage profile={profile} values={values} onOrientation={o => save({ orientation: o })} />}
 
+      {medium === 'card' && (
+        <section className="vc-panel vc-stack">
+          <div className="vc-row vc-between">
+            <h2 className="vc-h2">カードのデザイン</h2>
+            <Link className="vc-btn vc-btn-sm" href={`/beta/templates?profile=${profile.id}`}>テンプレートから選ぶ</Link>
+          </div>
+          <div className="vc-chips" role="group" aria-label="カードのデザイン">
+            {CARD_DESIGNS.map(d => (
+              <button key={d.id} type="button" className="vc-chip" aria-pressed={design.id === d.id} onClick={() => save({ designId: d.id })}>{d.label}</button>
+            ))}
+          </div>
+          <p className="vc-hint">{design.description}</p>
+          <h3 className="vc-hint">背景</h3>
+          <div className="vc-chips" role="group" aria-label="カードの背景">
+            <button type="button" className="vc-chip" aria-pressed={!presentation.background} onClick={() => save({ background: undefined })}>テーマ色</button>
+            {CARD_BACKGROUNDS.map((src, i) => (
+              <button key={src} type="button" className="vc-chip" aria-label={`背景${i + 1}`} aria-pressed={presentation.background === src}
+                onClick={() => save({ background: src })}
+                style={{ width: 56, backgroundImage: `url(${src})`, backgroundSize: 'cover', outline: presentation.background === src ? '3px solid #00aadb' : undefined }} />
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="vc-panel vc-stack">
         <div className="vc-row vc-between">
           <h2 className="vc-h2">テーマ</h2>
-          <Link className="vc-btn vc-btn-sm" href={`/beta/templates?profile=${profile.id}`}>テンプレートから選ぶ</Link>
         </div>
         <div className="vc-chips">
           {THEMES.map(t => (
@@ -84,7 +117,8 @@ export default function DesignPane({ profile, values, medium, onMedium }: Props)
       </section>
 
       <section className="vc-panel">
-        <h2 className="vc-h2">項目の並びと表現</h2>
+        <h2 className="vc-h2">{fixed ? 'カードに出す項目' : '項目の並びと表現'}</h2>
+        {outside.length > 0 && <p className="vc-hint">このデザインに枠がない項目は、くわしいページにだけ出ます：{outside.join('、')}</p>}
         {blocks.length === 0 && <p className="vc-lead">「内容」で公開する項目を入力すると、ここで並べ替えられます。</p>}
         {blocks.map((block, i) => {
           const field = catalog.fields.find(f => f.id === block.fieldId)!
@@ -95,18 +129,18 @@ export default function DesignPane({ profile, values, medium, onMedium }: Props)
                   <input type="checkbox" checked={!block.hidden} onChange={e => patchBlock(block.fieldId, { hidden: !e.target.checked })} />
                   <b>{field.label}</b>
                 </label>
-                <span className="vc-row">
+                {!fixed && <span className="vc-row">
                   <button type="button" className="vc-btn vc-btn-sm" aria-label={`${field.label}を上へ`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
                   <button type="button" className="vc-btn vc-btn-sm" aria-label={`${field.label}を下へ`} disabled={i === blocks.length - 1} onClick={() => move(i, 1)}>↓</button>
-                </span>
+                </span>}
               </div>
-              {!block.hidden && (
+              {!block.hidden && !fixed && (
                 <div className="vc-row">
-                  <select className="vc-input" style={{ width: 'auto' }} aria-label={`${field.label}の表現`}
+                  {medium === 'web' && <select className="vc-input" style={{ width: 'auto' }} aria-label={`${field.label}の表現`}
                     value={rendererFor(field, block.rendererKey, medium).key}
                     onChange={e => patchBlock(block.fieldId, { rendererKey: e.target.value })}>
                     {renderersFor(field, medium).map(r => <option key={r.key} value={r.key}>{r.label}</option>)}
-                  </select>
+                  </select>}
                   <select className="vc-input" style={{ width: 'auto' }} aria-label={`${field.label}の幅`} value={block.width}
                     onChange={e => patchBlock(block.fieldId, { width: e.target.value as 'full' | 'half' })}>
                     <option value="full">幅いっぱい</option>
@@ -151,41 +185,18 @@ function CardStage({ profile, values, onOrientation }: {
 }) {
   const data = useBeta()
   const presentation = getPresentation(data, profile.id, 'card')
-  const size = CARD_SIZE[presentation.orientation]
-  const stageRef = useRef<HTMLDivElement>(null)
+  const size = cardSize(presentation.orientation)
   const cardRef = useRef<HTMLDivElement>(null)
-  const [scale, setScale] = useState(0.4)
   const [overflow, setOverflow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const maxWidth = presentation.orientation === 'portrait' ? 360 : Infinity
-
-  useLayoutEffect(() => {
-    const stage = stageRef.current
-    if (!stage) return
-    const fit = () => setScale(Math.min(stage.clientWidth, maxWidth) / size.width)
-    fit()
-    const observer = new ResizeObserver(fit)
-    observer.observe(stage)
-    return () => observer.disconnect()
-  }, [size.width, maxWidth])
-
-  useLayoutEffect(() => {
-    const measure = () => {
-      const body = cardRef.current?.querySelector('.vp-card-body')
-      if (body) setOverflow(body.scrollHeight > body.clientHeight + 1)
-    }
-    measure()
-    // Web フォントの読み込みで高さが変わるため測り直す
-    document.fonts.ready.then(measure)
-  }, [values, presentation])
 
   const download = async () => {
     if (!cardRef.current) return
     setBusy(true)
     setError(null)
     try {
-      const url = await toPng(cardRef.current, { ...size, pixelRatio: 2, cacheBust: true })
+      const url = await toPng(cardRef.current, { width: size.width, height: size.height, pixelRatio: 2, cacheBust: true })
       const a = document.createElement('a')
       a.href = url
       a.download = `vaacard-${profile.handle}.png`
@@ -204,15 +215,8 @@ function CardStage({ profile, values, onOrientation }: {
           <button key={o} type="button" className="vc-chip" aria-pressed={presentation.orientation === o} onClick={() => onOrientation(o)}>{label}</button>
         ))}
       </div>
-      <div ref={stageRef}>
-        <div className="vc-card-stage" style={{ width: size.width * scale, height: size.height * scale, margin: '0 auto' }}>
-          <div style={{ transform: `scale(${scale})`, width: size.width }}>
-            <ProfileCardView ref={cardRef} catalog={data.catalog} values={values} presentation={presentation}
-              handle={profile.handle} communityIds={profile.communities.filter(c => c.visibility === 'public').map(c => c.communityId)}
-              footer={`vaacard / ${profile.handle}`} />
-          </div>
-        </div>
-      </div>
+      <CardArtwork catalog={data.catalog} values={values} presentation={presentation} cardRef={cardRef} onOverflow={setOverflow}
+        maxWidth={presentation.orientation === 'portrait' ? 360 : undefined} />
       {overflow && (
         <p role="alert" className="vc-error">
           項目がカードに入りきりません。下の一覧で表示する項目を減らすか、「縦」に切り替えてください。

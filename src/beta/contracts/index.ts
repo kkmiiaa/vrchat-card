@@ -172,6 +172,10 @@ export type Presentation = {
   blocks: PresentationBlock[]
   /** 画像カードの向き */
   orientation: 'landscape' | 'portrait'
+  /** カードの土台となるデザイン。未指定は自動で組み立てる「おまかせ」 */
+  designId?: string
+  /** 背景画像。未指定はテーマの背景 */
+  background?: string
   sourceTemplate: { templateId: string; version: number } | null
 }
 
@@ -185,6 +189,8 @@ export type Template = {
   theme: Theme
   blocks: PresentationBlock[]
   orientation: 'landscape' | 'portrait'
+  designId?: string
+  background?: string
   /** おすすめ表示の関係のみ。Field の意味は定義しない */
   communityIds: string[]
 }

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Community, PublicProfile } from '../contracts'
 import { toPublicProfile } from '../domain/search'
 import { useBeta, getPresentation } from '../store/store'
-import { ProfileWebView } from './ProfileView'
+import CardArtwork from '../card/CardArtwork'
 
 export function CommunityTile({ community, count }: { community: Community; count: number }) {
   return (
@@ -26,13 +26,10 @@ export function ProfileResultCard({ profile }: { profile: PublicProfile }) {
     return f ? String(profile.values[f.id]) : null
   }
   const title = byRole('title') ?? profile.handle
-  const avatar = byRole('avatar')
-  const theme = getPresentation(data, profile.id, 'web').theme
   return (
-    <Link href={`/beta/p/${profile.handle}`} className="vc-panel vc-row" style={{ alignItems: 'flex-start', flexWrap: 'nowrap' }}>
-      <span className="vc-thumb" style={{ background: theme.background, color: theme.text, display: 'grid', placeItems: 'center', fontWeight: 900, flexShrink: 0, overflow: 'hidden' }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {avatar ? <img className="vc-thumb" src={avatar} alt="" /> : [...title][0]}
+    <Link href={`/beta/p/${profile.handle}`} className="vc-panel vc-stack" style={{ gap: 8, alignContent: 'start' }}>
+      <span aria-hidden style={{ display: 'block', pointerEvents: 'none' }}>
+        <CardArtwork catalog={catalog} values={profile.values} presentation={getPresentation(data, profile.id, 'card')} maxWidth={420} />
       </span>
       <span style={{ minWidth: 0 }}>
         <b>{title}</b>
@@ -51,7 +48,7 @@ export function ProfileResultCard({ profile }: { profile: PublicProfile }) {
 export function FaceDeck() {
   const data = useBeta()
   const [index, setIndex] = useState(0)
-  const faces = data.presentations.filter(p => data.profiles.some(x => x.id === p.profileId && x.status === 'published'))
+  const faces = data.profiles.filter(p => p.status === 'published' && data.presentations.some(x => x.profileId === p.id))
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -60,16 +57,12 @@ export function FaceDeck() {
   }, [])
 
   if (!faces.length) return null
-  const presentation = faces[index % faces.length]
-  const profile = data.profiles.find(p => p.id === presentation.profileId)!
+  const profile = faces[index % faces.length]
   // 公開ページと同じ投影を通し、非公開の値や所属を出さない
   const shown = toPublicProfile(profile)!
   return (
-    <div className="vc-deck" aria-hidden>
-      <div className="vc-deck-face">
-        <ProfileWebView catalog={data.catalog} values={shown.values} presentation={presentation} handle={profile.handle}
-          communityIds={shown.communityIds} />
-      </div>
+    <div aria-hidden style={{ width: '100%', maxWidth: 560, margin: '0 auto', pointerEvents: 'none' }}>
+      <CardArtwork catalog={data.catalog} values={shown.values} presentation={getPresentation(data, profile.id, 'card')} />
     </div>
   )
 }

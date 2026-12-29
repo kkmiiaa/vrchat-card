@@ -1609,6 +1609,12 @@ labelInset 機能（`LabelDef.dir`）の横並び・縦並び・センタリン�
 
 実行: `npx playwright test --config=playwright.beta.config.ts`（Supabase 不要）
 
+### カードの枠への変換（`src/beta/card/__tests__/values.test.ts`）
+
+- 対応表の Field がすべてカタログにある
+- 選択肢がブロック側の同じラベルの値に揃う。0 は値として扱う
+- 複数の Field を1つの枠にまとめ、値がない枠は作らない
+
 | ID | 内容 |
 |---|---|
 | 27-1 | テンプレートなしで作成 → 推奨項目を入力 → 公開 → 公開ページ → 界隈内検索 |

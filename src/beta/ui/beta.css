@@ -92,6 +92,8 @@ textarea.vc-input { resize: vertical; }
 .vc-range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; background: var(--vc-accent); }
 .vc-range[data-empty="true"] { opacity: .45; }
 .vc-output { min-width: 64px; text-align: right; font-weight: 800; }
+.vp.vp-web[data-header="none"] { padding: 0; min-height: 0; }
+.vp[data-header="none"] .vp-blocks { margin-top: 0; }
 .vc-thumb { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
 .vc-check { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .vc-check:not(:has(select)) { white-space: normal; }
@@ -109,9 +111,6 @@ textarea.vc-input { resize: vertical; }
 .vc-bubbles { position: absolute; inset: -20px -16px 0; overflow: hidden; pointer-events: none; }
 .vc-bubbles i { position: absolute; border-radius: 50%; font-style: normal; font-weight: 900; }
 @media (prefers-reduced-motion: reduce) { .vc-bubbles i, .vc-root .lp-gradient-flow { animation: none; } }
-.vc-deck { display: flex; justify-content: center; width: 100%; margin-top: 24px; }
-.vc-deck-face { width: min(320px, 84vw); height: 380px; overflow: hidden; border-radius: 24px; border-top: 4px solid var(--vc-accent); text-align: center; box-shadow: 0 24px 60px rgba(0,170,219,.18); pointer-events: none; }
-.vc-deck-face .vp { min-height: 380px; }
 .vc-com { display: block; background: color-mix(in srgb, var(--com) 7%, #fff); border: 2px solid color-mix(in srgb, var(--com) 28%, #fff); }
 .vc-com { transition: transform .3s, box-shadow .3s; }
 .vc-com:hover { border-color: var(--com); transform: translateY(-4px); box-shadow: 0 14px 30px rgba(0,170,219,.14); }

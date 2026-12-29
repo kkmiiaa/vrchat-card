@@ -419,6 +419,9 @@ type TemplateDefinition = {
 | Input Component | `src/beta/inputs/index.tsx` | text / textarea / url / handle / choice / chips / tags / slider / yesno / image |
 | Renderer | `src/beta/renderers/index.tsx` | text / paragraph / big / chips / list / ring / bar / badge / account / link |
 | Field・Community・Template | `src/beta/data/seed.ts`（モック） | 運営管理の意味・界隈・表示ひな形 |
-| 表示 | `src/beta/ui/ProfileView.tsx` | Web（縦流動）と画像カード（固定サイズ） |
+| くわしいプロフィール | `src/beta/ui/ProfileView.tsx` | 公開項目の Web 表示 |
+| カード | `src/beta/card/CardArtwork.tsx` | 現行の `GenericCardRenderer` で描画 |
+| カードデザイン | `src/beta/card/designs.ts` / `standard.ts` / `values.ts` | 枠と Field の対応表、自動レイアウト、値の変換 |
+| 公開ページの中身 | `src/beta/ui/ProfilePageView.tsx` | カード＋くわしいプロフィール |
 
 Input と Renderer は型適合性だけを宣言し、`fieldId` ごとの分岐を持たない。

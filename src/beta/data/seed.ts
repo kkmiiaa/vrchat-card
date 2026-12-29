@@ -53,7 +53,11 @@ export const SEED_FIELDS: Field[] = [
   field({ id: 'f-vrc-env', key: 'vrchat.play_env', label: 'プレイ環境', dataType: 'multiChoice', defaultInput: 'chips', defaultRenderer: 'chips', searchPolicy: 'anyOf', options: opts([['pcvr', 'PCVR'], ['quest', 'Quest単体'], ['desktop', 'デスクトップ']]) }),
   field({ id: 'f-vrc-mic', key: 'vrchat.mic_on_rate', label: 'マイクON率', dataType: 'number', unit: '%', defaultInput: 'slider', defaultRenderer: 'ring', searchPolicy: 'range', constraints: { min: 0, max: 100, step: 5 } }),
   field({ id: 'f-vrc-trust', key: 'vrchat.trust_rank', label: 'Trust Rank', dataType: 'singleChoice', defaultInput: 'choice', defaultRenderer: 'text', searchPolicy: 'anyOf', options: opts([['visitor', 'Visitor'], ['new', 'New User'], ['user', 'User'], ['known', 'Known User'], ['trusted', 'Trusted User']]) }),
-  field({ id: 'f-vrc-friend', key: 'vrchat.friend_policy', label: 'フレンド申請', dataType: 'singleChoice', defaultInput: 'choice', defaultRenderer: 'text', searchPolicy: 'anyOf', options: opts([['anyone', 'だれでもOK'], ['interested', '気になったら'], ['after', '仲良くなってから'], ['no', '送らないでください']]) }),
+  field({ id: 'f-vrc-friend', key: 'vrchat.friend_policy', label: 'フレンド申請', dataType: 'singleChoice', defaultInput: 'choice', defaultRenderer: 'text', searchPolicy: 'anyOf', options: opts([['anyone', 'だれでもOK'], ['interested', '気になったら許可'], ['after', '仲良くなってから許可'], ['no', '送らないでください']]) }),
+
+  field({ id: 'f-vrc-id', key: 'vrchat.user_name', label: 'VRChatの名前', dataType: 'handle', defaultInput: 'handle', defaultRenderer: 'account' }),
+  field({ id: 'f-vrc-gender', key: 'vrchat.gender', label: '性別', dataType: 'singleChoice', defaultInput: 'choice', defaultRenderer: 'text', sensitivity: 'sensitive', searchPolicy: 'anyOf', options: opts([['male', '男性'], ['female', '女性'], ['other', 'その他']]) }),
+  ...(['blue', 'green', 'yellow', 'red'] as const).map(color => field({ id: `f-vrc-status-${color}`, key: `vrchat.status_${color}`, label: `ステータス（${{ blue: '青', green: '緑', yellow: '黄', red: '赤' }[color]}）`, dataType: 'shortText', defaultInput: 'text', defaultRenderer: 'text', constraints: { maxLength: 20 } })),
 
   field({ id: 'f-trpg-system', key: 'trpg.systems', label: '遊ぶシステム', dataType: 'multiChoice', defaultInput: 'chips', defaultRenderer: 'chips', searchPolicy: 'anyOf', options: opts([['coc', 'クトゥルフ神話TRPG'], ['sw', 'ソード・ワールド'], ['shinobi', 'シノビガミ'], ['emoklore', 'エモクロア'], ['dnd', 'D&D']]) }),
   field({ id: 'f-trpg-role', key: 'trpg.roles', label: 'できる役割', dataType: 'multiChoice', defaultInput: 'chips', defaultRenderer: 'chips', searchPolicy: 'anyOf', options: opts([['pl', 'PL'], ['gm', 'GM / KP']]) }),
@@ -91,6 +95,10 @@ export const SEED_COMMUNITY_FIELDS: CommunityField[] = [
   cf('c-vrchat', 'f-active', 3, { formSection: 'プレイ' }),
   cf('c-vrchat', 'f-vrc-friend', 4, { formSection: '交流' }),
   cf('c-vrchat', 'f-vrc-trust', 5, { formSection: '交流', recommendation: 'optional', filterOrder: null }),
+
+  cf('c-vrchat', 'f-vrc-id', 0, { formSection: '基本', filterOrder: null }),
+  cf('c-vrchat', 'f-vrc-gender', 6, { formSection: '基本', recommendation: 'optional', filterOrder: null }),
+  ...(['blue', 'green', 'yellow', 'red'] as const).map((color, i) => cf('c-vrchat', `f-vrc-status-${color}`, 7 + i, { formSection: 'ステータス', filterOrder: null })),
 
   cf('c-trpg', 'f-trpg-system', 1, { formSection: '卓' }),
   cf('c-trpg', 'f-trpg-role', 2, { formSection: '卓' }),
@@ -149,9 +157,17 @@ export const SEED_TEMPLATES: Template[] = [
     blocks: [block('f-vt-collab', 'badge'), block('f-vt-platform', 'chips'), block('f-vt-genre', 'chips'), block('f-about', 'paragraph'), block('f-x', 'account')],
   },
   {
-    id: 'tpl-card', version: 1, name: '名刺カード（横）', description: 'SNSに貼りやすい横長の画像カード', owner: 'official', medium: 'card',
+    id: 'tpl-card', version: 1, name: '名刺カード（横）', description: 'SNSに貼りやすい横長の画像カード', owner: 'official', medium: 'card', designId: 'standard',
     theme: themeById('aqua'), orientation: 'landscape', communityIds: [],
     blocks: [block('f-language', 'chips', 'half'), block('f-active', 'chips', 'half'), block('f-interest', 'chips'), block('f-x', 'account', 'half'), block('f-discord', 'account', 'half')],
+  },
+  {
+    id: 'tpl-vrchat-v1', version: 1, name: 'VRChat V1', description: 'いまの V1 カード', owner: 'official', medium: 'card', designId: 'vrchat-v1',
+    background: '/backgrounds/bg_1.webp', theme: themeById('aqua'), orientation: 'landscape', communityIds: ['c-vrchat'], blocks: [],
+  },
+  {
+    id: 'tpl-vrchat-v2', version: 1, name: 'VRChat V2', description: 'いまの Glass カード', owner: 'official', medium: 'card', designId: 'vrchat-v2',
+    background: '/backgrounds/bg_2.webp', theme: themeById('aqua'), orientation: 'landscape', communityIds: ['c-vrchat'], blocks: [],
   },
 ]
 
@@ -193,8 +209,9 @@ function profile(
 export const SEED_PROFILES: Profile[] = [
   profile('p-me', 'yuzu', ['c-vrchat'], {
     'f-name': 'ゆず', 'f-headline': '夜のワールド巡りが好きです', 'f-about': '写真を撮るのが好きで、静かなワールドによくいます。\n初対面はちょっと緊張するので、話しかけてもらえると嬉しいです。',
-    'f-language': ['ja', 'en'], 'f-active': ['night', 'weekend'], 'f-interest': ['ワールド巡り', '写真', '音楽'], 'f-x': 'yuzu_vrc', 'f-discord': 'yuzu.vr',
+    'f-language': ['ja', 'en'], 'f-active': ['night', 'weekend'], 'f-interest': ['ワールド巡り', '写真', '音楽'], 'f-x': 'yuzu_vrc', 'f-discord': 'yuzu.vr', 'f-vrc-id': 'ゆず_yuzu',
     'f-vrc-env': ['pcvr'], 'f-vrc-mic': 80, 'f-vrc-friend': 'interested', 'f-age': '20s',
+    'f-vrc-status-blue': '話しかけて！', 'f-vrc-status-green': 'だれでもJoin OK', 'f-vrc-status-yellow': '作業中かも', 'f-vrc-status-red': 'そっとしてね',
   }, { accountId: MOCK_ACCOUNT_ID, internalName: 'VRChat用', privateIds: ['f-age'] }),
   profile('p-me-trpg', 'kurogane', ['c-trpg'], {
     'f-name': '黒鐘', 'f-headline': 'KP修行中', 'f-about': 'ホラー系シナリオが好きです。', 'f-language': ['ja'], 'f-trpg-system': ['coc', 'emoklore'], 'f-trpg-role': ['pl', 'gm'], 'f-trpg-style': ['voice'], 'f-trpg-beginner': true,
@@ -221,6 +238,8 @@ export const SEED_PROFILES: Profile[] = [
 ]
 
 export const SEED_PRESENTATIONS: Presentation[] = [
+  { id: 'pr-me-card', profileId: 'p-me', medium: 'card', theme: themeById('aqua'), blocks: [], orientation: 'landscape', designId: 'vrchat-v1', background: '/backgrounds/bg_1.webp', sourceTemplate: null },
+  { id: 'pr-mio-card', profileId: 'p-mio', medium: 'card', theme: themeById('aqua'), blocks: [], orientation: 'landscape', designId: 'vrchat-v2', background: '/backgrounds/bg_2.webp', sourceTemplate: null },
   { id: 'pr-mio', profileId: 'p-mio', medium: 'web', theme: themeById('night'), blocks: [], orientation: 'portrait', sourceTemplate: null },
   { id: 'pr-me', profileId: 'p-me', medium: 'web', theme: themeById('aqua'), blocks: [], orientation: 'portrait', sourceTemplate: null },
   { id: 'pr-rin', profileId: 'p-rin', medium: 'web', theme: themeById('novel'), blocks: [], orientation: 'portrait', sourceTemplate: null },

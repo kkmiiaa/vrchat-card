@@ -9,7 +9,8 @@ import { applyTemplate } from '@/beta/domain/presentation'
 import { toPublicProfile } from '@/beta/domain/search'
 import { getPresentation, useBeta } from '@/beta/store/store'
 import { Dialog } from '@/beta/ui/parts'
-import { CARD_SIZE, ProfileCardView, ProfileWebView } from '@/beta/ui/ProfileView'
+import CardArtwork from '@/beta/card/CardArtwork'
+import { ProfileWebView } from '@/beta/ui/ProfileView'
 
 export default function TemplatesPage() {
   const data = useBeta()
@@ -21,11 +22,12 @@ export default function TemplatesPage() {
   const [tab, setTab] = useState<'official' | 'user'>('official')
   const [editing, setEditing] = useState<Template | null>(null)
   const [name, setName] = useState('')
-  const list = data.templates.filter(t => t.owner === tab)
+  // カードのデザインを先に並べる
+  const list = data.templates.filter(t => t.owner === tab).sort((a, b) => a.medium.localeCompare(b.medium))
 
   const apply = (template: Template, target: Profile) => {
     data.actions.savePresentation(applyTemplate(getPresentation(data, target.id, template.medium), template))
-    router.push(`/beta/edit/${target.id}?tab=design`)
+    router.push(`/beta/edit/${target.id}?tab=design&medium=${template.medium}`)
   }
 
   return (
@@ -59,21 +61,18 @@ export default function TemplatesPage() {
             .flatMap(b => data.catalog.fields.find(f => f.id === b.fieldId)?.label ?? [])
           const presentation = applyTemplate(getPresentation(data, profile?.id ?? '', template.medium), template)
           const viewProps = { catalog: data.catalog, values, communityIds: shown?.communityIds ?? [], presentation, handle: profile?.handle ?? 'sample' }
-          const scale = 260 / CARD_SIZE[template.orientation].width
           return (
             <article key={template.id} className="vc-panel vc-stack" style={{ gap: 8 }} aria-label={template.name}>
-              <div aria-hidden style={{ height: 240, overflow: 'hidden', borderRadius: 12, pointerEvents: 'none', background: template.theme.background }}>
+              <div aria-hidden style={{ height: 240, overflow: 'hidden', borderRadius: 12, pointerEvents: 'none', ...(template.medium === 'web' ? { background: template.theme.background } : { display: 'flex', alignItems: 'center', justifyContent: 'center' }) }}>
                 {template.medium === 'card' ? (
-                  <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: CARD_SIZE[template.orientation].width }}>
-                    <ProfileCardView {...viewProps} footer="vaacard" />
-                  </div>
+                  <CardArtwork catalog={data.catalog} values={values} presentation={presentation} />
                 ) : (
                   <div style={{ zoom: 0.7 }}><ProfileWebView {...viewProps} /></div>
                 )}
               </div>
               <div className="vc-row vc-between">
                 <h2 className="vc-h2">{template.name}</h2>
-                <span className="vc-tag">{template.medium === 'card' ? '画像カード' : 'Webページ'}</span>
+                <span className="vc-tag">{template.medium === 'card' ? 'カード' : 'くわしいページ'}</span>
               </div>
               <p className="vc-lead">{template.description}</p>
               {template.communityIds.length > 0 && (

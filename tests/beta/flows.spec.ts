@@ -43,7 +43,7 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
   const toggle = page.getByRole('button', { name: 'プレビュー' })
   if (await toggle.isVisible()) {
     await toggle.click()
-    await expect(page.getByRole('complementary', { name: 'プレビュー' }).getByRole('heading', { name: 'テスト太郎' })).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'プレビュー' }).getByText('テスト太郎').first()).toBeVisible()
     await page.getByRole('button', { name: '編集に戻る' }).click()
   }
 
@@ -65,7 +65,7 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
 
   await page.goto('/beta/p/e2e-taro')
   await expect(page.getByRole('heading', { name: 'テスト太郎' })).toBeVisible()
-  await expect(page.getByText('90%')).toBeVisible()
+  await expect(page.locator('.vp-web').getByText('90%')).toBeVisible()
   await expect(page.getByText('20代')).toHaveCount(0)
   await expectNoHorizontalScroll(page)
 
@@ -95,9 +95,11 @@ test('界隈を外しても値は残り、非公開設定は回答を消して�
 
 test('見せ方を変えても値は変わらず、画像カードを保存できる', async ({ page }) => {
   await page.goto('/beta/edit/p-me?tab=design')
+  await page.getByRole('button', { name: 'くわしいページ' }).click()
   await page.getByLabel('マイクON率の表現').selectOption('bar')
   await page.getByRole('button', { name: /ナイト/ }).click()
-  await page.getByRole('button', { name: '画像カード' }).click()
+  await page.getByRole('button', { name: 'カード', exact: true }).click()
+  await page.getByRole('button', { name: 'おまかせ' }).click()
 
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: '画像をダウンロード' }).click()

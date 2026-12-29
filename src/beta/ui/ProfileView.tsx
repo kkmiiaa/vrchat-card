@@ -1,8 +1,7 @@
 /**
- * プロフィールの表示。公開ページ・編集プレビュー・画像カードで共用する。
+ * プロフィールの項目を Web ページとして表示する。カードの描画は card/CardArtwork。
  * 受け取った values だけを描く（非公開の値は呼び出し側で除いておく）。
  */
-import { forwardRef } from 'react'
 import type { CanonicalValue, Catalog, Presentation, PresentationBlock, Theme } from '../contracts'
 import { resolveBlocks } from '../domain/presentation'
 import { rendererFor } from '../renderers'
@@ -82,33 +81,13 @@ function Blocks({ blocks, catalog, values, medium }: { blocks: PresentationBlock
   )
 }
 
-export function ProfileWebView(props: Props) {
+export function ProfileWebView({ header = true, ...props }: Props & { header?: boolean }) {
   const parts = useParts(props)
   return (
-    <article className="vp vp-web" style={themeStyle(props.presentation.theme)}>
-      <Header {...parts} handle={props.handle} />
+    <article className="vp vp-web" data-header={header ? undefined : 'none'} style={themeStyle(props.presentation.theme)}>
+      {header && <Header {...parts} handle={props.handle} />}
       <Blocks blocks={parts.blocks} catalog={props.catalog} values={props.values} medium="web" />
-      {parts.blocks.length === 0 && !parts.summary && <p className="vp-empty">まだ項目がありません</p>}
+      {parts.blocks.length === 0 && (!header || !parts.summary) && <p className="vp-empty">まだ項目がありません</p>}
     </article>
   )
 }
-
-export const CARD_SIZE = {
-  landscape: { width: 900, height: 506 },
-  portrait: { width: 600, height: 900 },
-} as const
-
-/** 固定サイズの画像カード。body の溢れは呼び出し側が ref の子 .vp-card-body で検出する */
-export const ProfileCardView = forwardRef<HTMLDivElement, Props & { footer: string }>(function ProfileCardView(props, ref) {
-  const parts = useParts(props)
-  const { orientation, theme } = props.presentation
-  return (
-    <div ref={ref} className="vp vp-card" data-orientation={orientation} style={{ ...themeStyle(theme), ...CARD_SIZE[orientation] }}>
-      <Header {...parts} handle={props.handle} />
-      <div className="vp-card-body">
-        <Blocks blocks={parts.blocks} catalog={props.catalog} values={props.values} medium="card" />
-      </div>
-      <footer className="vp-card-footer">{props.footer}</footer>
-    </div>
-  )
-})

@@ -28,7 +28,7 @@ import {
 import { createPresentation } from '../domain/presentation'
 import { nextFieldValue, normalizeValue } from '../domain/values'
 
-export const STORAGE_KEY = 'vaacard.beta.v1'
+export const STORAGE_KEY = 'vaacard.beta.v2'
 
 export type BetaData = {
   catalog: Catalog
@@ -173,6 +173,8 @@ function makeActions(update: (fn: (d: BetaData) => BetaData) => void) {
             theme: { ...source.theme },
             blocks: source.blocks.map(b => ({ ...b })),
             orientation: source.orientation,
+            designId: source.designId,
+            background: source.background,
             communityIds: [],
           },
         ],

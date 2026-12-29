@@ -6,11 +6,11 @@ import { use, useState } from 'react'
 import type { Medium } from '@/beta/contracts'
 import { MOCK_ACCOUNT_ID } from '@/beta/data/seed'
 import { toPublicProfile } from '@/beta/domain/search'
-import { getPresentation, useBeta } from '@/beta/store/store'
+import { useBeta } from '@/beta/store/store'
 import ContentPane from '@/beta/ui/editor/ContentPane'
 import DesignPane from '@/beta/ui/editor/DesignPane'
 import PublishPane from '@/beta/ui/editor/PublishPane'
-import { ProfileWebView } from '@/beta/ui/ProfileView'
+import ProfilePageView from '@/beta/ui/ProfilePageView'
 
 const MODES = [
   { key: 'content', label: '内容', note: '何を伝えるか' },
@@ -24,7 +24,7 @@ export default function EditPage({ params }: { params: Promise<{ profileId: stri
   const router = useRouter()
   const search = useSearchParams()
   const tab = MODES.find(m => m.key === search.get('tab'))?.key ?? 'content'
-  const [medium, setMedium] = useState<Medium>('web')
+  const [medium, setMedium] = useState<Medium>(search.get('medium') === 'web' ? 'web' : 'card')
   const [preview, setPreview] = useState(false)
   const profile = data.profiles.find(p => p.id === profileId && p.accountId === MOCK_ACCOUNT_ID)
 
@@ -74,8 +74,7 @@ export default function EditPage({ params }: { params: Promise<{ profileId: stri
         {!cardMode && (
           <aside className="vc-preview" aria-label="プレビュー">
             <p className="vc-hint">他の人にはこう見えます</p>
-            <ProfileWebView catalog={data.catalog} values={shown.values} communityIds={shown.communityIds}
-              presentation={getPresentation(data, profile.id, 'web')} handle={profile.handle} />
+            <ProfilePageView profile={profile} values={shown.values} communityIds={shown.communityIds} />
           </aside>
         )}
       </div>

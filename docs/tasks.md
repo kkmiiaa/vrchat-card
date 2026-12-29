@@ -303,3 +303,11 @@ X のハッシュタグ・リツイート起点で VRChat ユーザーへのリ�
 - `profile_links` テーブルへの正規化、`sns_links` / `platform_data` / `template` カラム削除
 - 通知システム実装（`system_notifications` / `user_notifications`、`NotificationBell` UI）
 - テンプレート選択画面のサンプルカード表示（`sample_card_data` カラム追加）
+
+---
+
+## 2026-12-29 新 UI をカード中心に変更 ✅
+
+- 公開ページと編集プレビューを「カード＋くわしいプロフィール」に変更。
+- カードは現行の `GenericCardRenderer` と V1 / V2 定義を使う。テンプレート不要の「おまかせ」も用意。
+- 残り: OK・NG、活動曜日・時間に対応する Data Type / Field がなく、V1 / V2 の該当枠は空欄。

@@ -11,15 +11,8 @@
  *   E. ヘッダー表示条件
  *   F. トースト表示
  */
-import { test, expect, Page } from '@playwright/test'
-
-async function createCard(page: Page, templateName = 'Simple'): Promise<string> {
-  await page.goto('/card/new')
-  await page.getByText(templateName).click()
-  await page.waitForURL(/\/card\/[a-zA-Z0-9]+\/edit/, { timeout: 15000 })
-  const match = page.url().match(/\/card\/([a-zA-Z0-9]+)\/edit/)
-  return match?.[1] ?? ''
-}
+import { test, expect } from '@playwright/test'
+import { createCard, saveCard } from './helpers'
 
 // ─── A. カード編集 FloatingButtons ────────────────────────────────────────────
 
@@ -107,14 +100,13 @@ test.describe('A. カード編集 FloatingButtons（モバイル）', () => {
 })
 
 // ─── B. カード保存後 モバイル（オーナー）────────────────────────────────────
-// 保存後は /card/[id]?created=1 (CardEditorClient) に留まる。
-// FloatingButtons（画像で保存・Xでシェア・マイページに保存）がオーナー向けUIとなる。
+// 保存後は共有ページ /card/[id] へ移り、完了モーダルが出る。
 
 test.describe('B. カード保存後 オーナー（モバイル）', () => {
   test.beforeEach(async ({ page }) => {
     await createCard(page)
-    await page.getByRole('button', { name: /マイページに保存/ }).click()
-    await page.waitForURL(/\/card\/[a-zA-Z0-9]+\?created=1$/, { timeout: 15000 })
+    await saveCard(page)
+    await page.getByRole('button', { name: '閉じる' }).click()
     await page.waitForLoadState('networkidle')
   })
 
@@ -127,10 +119,11 @@ test.describe('B. カード保存後 オーナー（モバイル）', () => {
     await expect(headerBtn).not.toBeVisible()
   })
 
-  test('FloatingButtons に「画像で保存」「Xでシェア」「マイページに保存」がある', async ({ page }) => {
-    await expect(page.getByRole('button', { name: /画像で保存/ })).toBeVisible()
-    await expect(page.getByRole('button', { name: /Xでシェア|シェア/ })).toBeVisible()
-    await expect(page.getByRole('button', { name: /マイページに保存/ })).toBeVisible()
+  test('画面下に「編集」「画像で保存」「Xで共有」がある', async ({ page }) => {
+    // 本文内と右下の固定ボタンの両方にあるので、表示されているものを 1 つ確認する
+    await expect(page.getByRole('link', { name: '編集' }).locator('visible=true').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: '画像で保存' }).locator('visible=true').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Xで共有' }).locator('visible=true').first()).toBeVisible()
   })
 
   test('横スクロールが発生していない', async ({ page }) => {
@@ -251,15 +244,17 @@ test.describe('E. ヘッダー表示条件（モバイル・ログイン済み�
 test.describe('F. カード保存後の動作（モバイル）', () => {
   test('「マイページに保存」後に ?created=1 付き URL へリダイレクトされる', async ({ page }) => {
     await createCard(page)
-    await page.getByRole('button', { name: /マイページに保存/ }).click()
-    await page.waitForURL(/\?created=1$/, { timeout: 15000 })
+    const navigation = page.waitForRequest(r => r.isNavigationRequest() && r.url().endsWith('?created=1'))
+    await saveCard(page)
+    await navigation
     await expect(page.locator('body')).not.toContainText('500')
   })
 
   test('保存後ページが横スクロールしない', async ({ page }) => {
     await createCard(page)
-    await page.getByRole('button', { name: /マイページに保存/ }).click()
-    await page.waitForURL(/\?created=1$/, { timeout: 15000 })
+    const navigation = page.waitForRequest(r => r.isNavigationRequest() && r.url().endsWith('?created=1'))
+    await saveCard(page)
+    await navigation
     await page.waitForLoadState('networkidle')
     const bodyWidth = await page.evaluate(() => document.body.scrollWidth)
     const viewportWidth = await page.evaluate(() => window.innerWidth)

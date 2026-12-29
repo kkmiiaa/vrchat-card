@@ -415,19 +415,32 @@ test.describe('H. 自動マイグレーション（ログイン済み）', () =>
 // ─── I. ログイン済みリダイレクト（TC-6-I） ───────────────────────────────────
 // ログイン済みセッションが必須。[authenticated] プロジェクトのみ有効。
 
-// 直列実行: V1カードの状態をテスト間で干渉させない
-test.describe.serial('I. ログイン済みリダイレクト', () => {
-  test.use({ storageState: 'tests/.auth/user.json' });
+// V1カードの状態をテスト間で干渉させない
+// 共有のテストユーザーはシードや他テストの V1 カードを持つため、専用ユーザーでログインする
+test.describe('I. ログイン済みリダイレクト', () => {
+  // 順番に実行する（serial と違い、1 件失敗しても後続を実行する）
+  test.describe.configure({ mode: 'default' });
+  test.use({ storageState: { cookies: [], origins: [] } });
 
-  // 各テスト前に既存 V1 カードをすべて削除してクリーンな状態にする
-  test.beforeEach(async ({ request }, testInfo) => {
+  test.beforeEach(async ({ page }, testInfo) => {
     if (testInfo.project.name !== 'authenticated') return;
-    const cardsRes = await request.get('/api/cards');
-    if (!cardsRes.ok()) return;
-    const cards = await cardsRes.json();
-    const v1Cards = (cards as Array<{ id: string; template_id: string }>).filter(c => c.template_id === 'v1');
-    for (const card of v1Cards) {
-      await request.delete(`/api/cards/${card.id}`);
+    const email = 'legacy-redirect@example.com';
+    const password = 'password123';
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+    // 作成済みならエラーが返るだけなので結果は見ない
+    await page.request.post(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      data: { email, password, email_confirm: true },
+    });
+    await page.goto('/auth/login');
+    await page.getByPlaceholder('メールアドレス').fill(email);
+    await page.getByPlaceholder('パスワード').fill(password);
+    await page.getByRole('button', { name: 'ログイン', exact: true }).click();
+    await page.waitForURL(url => !url.pathname.startsWith('/auth/'), { timeout: 15000 });
+
+    const cards = await (await page.request.get('/api/cards')).json();
+    for (const card of cards as Array<{ id: string }>) {
+      await page.request.delete(`/api/cards/${card.id}`);
     }
   });
 
@@ -437,10 +450,10 @@ test.describe.serial('I. ログイン済みリダイレクト', () => {
     await expect(page).toHaveURL('/card/new', { timeout: 5000 });
   });
 
-  test('TC-6-I-2: V1カード1枚ありで /card/vrchat にアクセスすると /card/{id}/edit にリダイレクト', async ({ page, request }, testInfo) => {
+  test('TC-6-I-2: V1カード1枚ありで /card/vrchat にアクセスすると /card/{id}/edit にリダイレクト', async ({ page }, testInfo) => {
     if (testInfo.project.name !== 'authenticated') test.skip();
-    const createRes = await request.post('/api/cards', {
-      data: { templateId: 'v1', cardData: { name: 'リダイレクトテスト' }, visibility: 'private' },
+    const createRes = await page.request.post('/api/cards', {
+      data: { templateId: 'vrchat-simple', cardData: { name: 'リダイレクトテスト' }, visibility: 'private' },
     });
     expect(createRes.ok()).toBeTruthy();
     const { cardId } = await createRes.json();
@@ -449,17 +462,17 @@ test.describe.serial('I. ログイン済みリダイレクト', () => {
       await page.goto('/card/vrchat');
       await expect(page).toHaveURL(new RegExp(`/card/${cardId}/edit`), { timeout: 5000 });
     } finally {
-      await request.delete(`/api/cards/${cardId}`);
+      await page.request.delete(`/api/cards/${cardId}`);
     }
   });
 
-  test('TC-6-I-3: V1カード複数ありで /card/vrchat にアクセスすると最古のカード編集画面にリダイレクト', async ({ page, request }, testInfo) => {
+  test('TC-6-I-3: V1カード複数ありで /card/vrchat にアクセスすると最古のカード編集画面にリダイレクト', async ({ page }, testInfo) => {
     if (testInfo.project.name !== 'authenticated') test.skip();
-    const res1 = await request.post('/api/cards', {
-      data: { templateId: 'v1', cardData: { name: '古いカード' }, visibility: 'private' },
+    const res1 = await page.request.post('/api/cards', {
+      data: { templateId: 'vrchat-simple', cardData: { name: '古いカード' }, visibility: 'private' },
     });
-    const res2 = await request.post('/api/cards', {
-      data: { templateId: 'v1', cardData: { name: '新しいカード' }, visibility: 'private' },
+    const res2 = await page.request.post('/api/cards', {
+      data: { templateId: 'vrchat-simple', cardData: { name: '新しいカード' }, visibility: 'private' },
     });
     expect(res1.ok()).toBeTruthy();
     expect(res2.ok()).toBeTruthy();
@@ -470,8 +483,8 @@ test.describe.serial('I. ログイン済みリダイレクト', () => {
       await page.goto('/card/vrchat');
       await expect(page).toHaveURL(new RegExp(`/card/${oldCardId}/edit`), { timeout: 5000 });
     } finally {
-      await request.delete(`/api/cards/${oldCardId}`);
-      await request.delete(`/api/cards/${newCardId}`);
+      await page.request.delete(`/api/cards/${oldCardId}`);
+      await page.request.delete(`/api/cards/${newCardId}`);
     }
   });
 });

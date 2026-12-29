@@ -6,6 +6,7 @@
  * - Pro プランの機能（フィルター・全文検索）
  */
 import { test, expect } from '@playwright/test';
+import { createCard } from './helpers';
 
 // ─── 未ログイン ──────────────────────────────────────────────────────────────
 
@@ -37,7 +38,8 @@ test.describe('探索 — フリープラン', () => {
   test('表示件数が最大 20件', async ({ page }) => {
     await page.goto('/c/vrchat');
     await page.waitForLoadState('networkidle');
-    const cards = page.locator('a[href*="/card/"]');
+    // ヘッダーの「カードを作る」(/card/new) はカードに数えない
+    const cards = page.locator('a[href^="/card/"]:not([href="/card/new"])');
     const count = await cards.count();
     expect(count).toBeLessThanOrEqual(20);
   });
@@ -103,10 +105,7 @@ test.describe('OGP — カード閲覧ページ', () => {
   });
 
   test('下書きカード（image_url=null）の og:image はデフォルト画像になる', async ({ page }) => {
-    await page.goto('/card/new');
-    await page.getByText('Simple').click();
-    await page.waitForURL(/\/card\/[a-zA-Z0-9]+\/edit/, { timeout: 15000 });
-    const cardId = page.url().match(/\/card\/([a-zA-Z0-9]+)\/edit/)?.[1];
+    const cardId = await createCard(page);
 
     await page.goto(`/card/${cardId}`);
     await page.waitForLoadState('networkidle');
@@ -115,18 +114,15 @@ test.describe('OGP — カード閲覧ページ', () => {
     expect(ogImage).toContain('og-default');
   });
 
-  test('下書きカード（visibility=private）では OGP メタタグが返らない', async ({ page }) => {
-    // 下書きカードは generateMetadata が {} を返すので og:title がない
-    await page.goto('/card/new');
-    await page.getByText('Simple').click();
-    await page.waitForURL(/\/card\/[a-zA-Z0-9]+\/edit/, { timeout: 15000 });
-    const cardId = page.url().match(/\/card\/([a-zA-Z0-9]+)\/edit/)?.[1];
+  test('下書きカード（visibility=private）ではカード固有の OGP を返さない', async ({ page }) => {
+    // 下書きカードは generateMetadata が {} を返すのでサイト共通の og:title になる
+    const cardId = await createCard(page);
 
     await page.goto(`/card/${cardId}`);
     await page.waitForLoadState('networkidle');
 
     const ogTitle = await page.locator('meta[property="og:title"]').getAttribute('content');
-    expect(ogTitle).toBeFalsy();
+    expect(ogTitle).toBe('vaacard');
   });
 
   test('?v=N 付き URL でもOGPが正しく返る', async ({ page }) => {

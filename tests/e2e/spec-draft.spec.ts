@@ -7,14 +7,11 @@
  * - 下書きステータステキストの表示（カードエディタヘッダー）
  */
 import { test, expect, Page } from '@playwright/test';
+import { createCard as createCardAndGetId, saveCard, formInput, openSection } from './helpers';
 
-async function createCardAndGetId(page: Page): Promise<string> {
-  await page.goto('/card/new');
-  await page.getByText('Simple').click();
-  await page.waitForURL(/\/card\/[a-zA-Z0-9]+\/edit/, { timeout: 15000 });
-  const match = page.url().match(/\/card\/([a-zA-Z0-9]+)\/edit/);
-  return match?.[1] ?? '';
-}
+/** マイページのカード一覧で、指定カードのタイル */
+const cardTile = (page: Page, cardId: string) => page.locator(`a[href="/card/${cardId}"]`).first();
+const draftBadge = (page: Page, cardId: string) => cardTile(page, cardId).getByText('下書き', { exact: true });
 
 // ─── 下書きステータス表示 ────────────────────────────────────────────────────
 
@@ -26,8 +23,8 @@ test.describe('カードエディタ — 下書きステータス', () => {
 
   test('入力中に「保存中...」に切り替わる', async ({ page }) => {
     await createCardAndGetId(page);
-    await page.getByText('プロフィール情報').click();
-    const nameInput = page.getByPlaceholder(/名前/i).first();
+    await openSection(page, 'プロフィール');
+    const nameInput = formInput(page, '名前');
     await expect(nameInput).toBeVisible({ timeout: 5000 });
     await nameInput.fill('下書きテスト');
     await expect(page.getByText('保存中...')).toBeVisible({ timeout: 3000 });
@@ -35,8 +32,8 @@ test.describe('カードエディタ — 下書きステータス', () => {
 
   test('入力停止後に「下書き保存済み」に切り替わる', async ({ page }) => {
     await createCardAndGetId(page);
-    await page.getByText('プロフィール情報').click();
-    const nameInput = page.getByPlaceholder(/名前/i).first();
+    await openSection(page, 'プロフィール');
+    const nameInput = formInput(page, '名前');
     await nameInput.fill('下書きテスト完了');
     await expect(page.getByText('下書き保存済み')).toBeVisible({ timeout: 5000 });
   });
@@ -57,29 +54,19 @@ test.describe('マイページ — 下書きバッジ', () => {
     await page.waitForURL(/\/u\//);
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByText('下書き')).toBeVisible({ timeout: 5000 });
+    await expect(draftBadge(page, cardId)).toBeVisible({ timeout: 5000 });
   });
 
   test('「マイページに保存」後は「下書き」バッジが消える', async ({ page }) => {
-    await createCardAndGetId(page);
+    const cardId = await createCardAndGetId(page);
+    await saveCard(page);
 
-    // 「マイページに保存」ボタンを押す
-    const saveBtn = page.getByRole('button', { name: /マイページに保存/ });
-    await expect(saveBtn).toBeVisible({ timeout: 5000 });
-    await saveBtn.click();
-
-    // 完了モーダルが表示されたらマイページへ
-    const myPageBtn = page.getByRole('link', { name: /マイページ/ });
-    await expect(myPageBtn).toBeVisible({ timeout: 10000 });
-    await myPageBtn.click();
+    await page.getByRole('link', { name: 'マイページを見る' }).click();
     await page.waitForURL(/\/u\//);
     await page.waitForLoadState('networkidle');
 
-    // 下書きバッジが存在しない（または0件）
-    const draftBadges = page.getByText('下書き');
-    await expect(draftBadges).not.toBeVisible({ timeout: 3000 }).catch(() => {
-      // バッジが残っていたらテスト失敗
-    });
+    await expect(cardTile(page, cardId)).toBeVisible();
+    await expect(draftBadge(page, cardId)).toHaveCount(0);
   });
 });
 
@@ -135,11 +122,7 @@ test.describe('公開フロー — visibility の遷移', () => {
   test('「マイページに保存」後に visibility=public になる（探索に出る）', async ({ page, browser }) => {
     const cardId = await createCardAndGetId(page);
 
-    const saveBtn = page.getByRole('button', { name: /マイページに保存/ });
-    await expect(saveBtn).toBeVisible({ timeout: 5000 });
-    await saveBtn.click();
-    // 完了モーダルまたはリダイレクトを待つ
-    await page.waitForURL(/\/card\/[a-z0-9]+(\?created=1)?$/, { timeout: 20000 });
+    await saveCard(page);
 
     // 未ログインユーザーがカードにアクセスできること（public になっている）
     const guestCtx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
@@ -152,29 +135,24 @@ test.describe('公開フロー — visibility の遷移', () => {
     await guestCtx.close();
   });
 
-  test('カード表示画面の「マイページに保存」後に visibility=public になる', async ({ page, browser }) => {
-    // 編集画面でカードを作成
+  test('カード表示画面の「Xで共有」後に visibility=public になる', async ({ page, browser }) => {
     const cardId = await createCardAndGetId(page);
-
-    // カード表示画面に移動
     await page.goto(`/card/${cardId}`);
     await page.waitForLoadState('networkidle');
 
-    // 表示画面の「マイページに保存」ボタン
-    const saveBtn = page.getByRole('button', { name: /マイページに保存/ });
-    await expect(saveBtn).toBeVisible({ timeout: 5000 });
-    await saveBtn.click();
-
-    // 保存完了を待つ
-    await page.waitForTimeout(5000);
+    await page.evaluate(() => { window.open = () => null; });
+    const published = page.waitForResponse(
+      r => r.request().method() === 'PATCH' && r.url().endsWith(`/api/cards/${cardId}`)
+        && (r.request().postData() ?? '').includes('"visibility":"public"'),
+    );
+    await page.getByRole('button', { name: 'Xで共有' }).click();
+    expect((await published).ok()).toBeTruthy();
 
     // 未ログインユーザーがアクセスできること
     const guestCtx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const guestPage = await guestCtx.newPage();
-    await guestPage.goto(`/card/${cardId}`);
-    await guestPage.waitForLoadState('networkidle');
-
-    expect(guestPage.url()).toContain(cardId);
+    const response = await guestPage.goto(`/card/${cardId}`);
+    expect(response?.status()).toBe(200);
     await guestCtx.close();
   });
 
@@ -182,21 +160,17 @@ test.describe('公開フロー — visibility の遷移', () => {
     const cardId = await createCardAndGetId(page);
 
     // 公開
-    const saveBtn = page.getByRole('button', { name: /マイページに保存/ });
-    await saveBtn.click();
-    await page.waitForURL(/\/card\/[a-z0-9]+(\?created=1)?$/, { timeout: 20000 });
+    await saveCard(page);
 
     // 編集画面に戻る
     await page.goto(`/card/${cardId}/edit`);
     await page.waitForLoadState('networkidle');
 
     // 入力して debounce 保存
-    await page.getByText('プロフィール情報').click().catch(() => {});
-    const nameInput = page.getByPlaceholder(/名前/i).first();
-    if (await nameInput.isVisible()) {
-      await nameInput.fill('再編集テスト');
-      await page.waitForTimeout(3000);
-    }
+    await openSection(page, 'プロフィール');
+    const nameInput = formInput(page, '名前');
+    await nameInput.fill('再編集テスト');
+    await page.waitForTimeout(3000);
 
     // マイページで「下書き」バッジが出ていないこと（public のまま）
     await page.goto('/');
@@ -204,7 +178,8 @@ test.describe('公開フロー — visibility の遷移', () => {
     await page.waitForURL(/\/u\//);
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByText('下書き')).not.toBeVisible({ timeout: 3000 });
+    await expect(cardTile(page, cardId)).toBeVisible();
+    await expect(draftBadge(page, cardId)).toHaveCount(0);
   });
 });
 
@@ -212,9 +187,9 @@ test.describe('公開フロー — visibility の遷移', () => {
 
 test.describe('image_url 保存タイミング', () => {
   test('debounce 自動保存では image_url は保存されない（下書きバッジが残る）', async ({ page }) => {
-    await createCardAndGetId(page);
-    await page.getByText('プロフィール情報').click();
-    const nameInput = page.getByPlaceholder(/名前/i).first();
+    const cardId = await createCardAndGetId(page);
+    await openSection(page, 'プロフィール');
+    const nameInput = formInput(page, '名前');
     await nameInput.fill('imageなし確認');
 
     // debounce 完了を待つ（1.5秒 + 余裕）
@@ -228,21 +203,18 @@ test.describe('image_url 保存タイミング', () => {
     await page.waitForLoadState('networkidle');
 
     // 下書きバッジが残っている
-    await expect(page.getByText('下書き')).toBeVisible({ timeout: 5000 });
+    await expect(draftBadge(page, cardId)).toBeVisible({ timeout: 5000 });
   });
 
   test('「マイページに保存」後は下書きバッジが消える（image_url 保存済み）', async ({ page }) => {
-    await createCardAndGetId(page);
-    const saveBtn = page.getByRole('button', { name: /マイページに保存/ });
-    await saveBtn.click();
-
-    // 完了モーダル or リダイレクトを待つ
-    await page.waitForURL(/\/card\/[a-z0-9]+(\?created=1)?$/, { timeout: 15000 });
+    const cardId = await createCardAndGetId(page);
+    await saveCard(page);
     await page.goto('/');
     await page.locator('header').getByRole('link', { name: 'マイページ' }).click();
     await page.waitForURL(/\/u\//);
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByText('下書き')).not.toBeVisible({ timeout: 3000 });
+    await expect(cardTile(page, cardId)).toBeVisible();
+    await expect(draftBadge(page, cardId)).toHaveCount(0);
   });
 });

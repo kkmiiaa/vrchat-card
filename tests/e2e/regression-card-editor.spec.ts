@@ -5,6 +5,7 @@
  * V1は /card/vrchat（ログイン不要）、V2は /card/new から Glass 選択（認証済み）。
  */
 import { test, expect } from '@playwright/test';
+import { createCard, formInput, openSection } from './helpers';
 
 // ─── V1 エディタ（/card/vrchat ログイン不要） ────────────────────────────────
 
@@ -59,7 +60,7 @@ test.describe('V1 エディタ — フォーム入力', () => {
     await profileBtn.click();
     await page.waitForTimeout(500);
     await page.locator('aside').evaluate(el => el.scrollTop = 1200);
-    const nameInput = page.getByPlaceholder(/名前/i).first();
+    const nameInput = formInput(page, '名前');
     await expect(nameInput).toBeVisible({ timeout: 8000 });
     await nameInput.fill('デグレテスト太郎');
     await expect(nameInput).toHaveValue('デグレテスト太郎');
@@ -94,7 +95,7 @@ test.describe('V1 エディタ — カードプレビュー', () => {
     const profileBtn = page.getByRole('button', { name: 'プロフィール' });
     await profileBtn.waitFor({ state: 'visible', timeout: 10000 });
     await profileBtn.click();
-    const nameInput = page.getByPlaceholder(/名前/i).first();
+    const nameInput = formInput(page, '名前');
     await expect(nameInput).toBeVisible({ timeout: 5000 });
     await nameInput.fill('テスト');
     await expect(page.locator('body')).not.toContainText('500');
@@ -105,9 +106,7 @@ test.describe('V1 エディタ — カードプレビュー', () => {
 
 test.describe('V2 エディタ — 基本表示', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/card/new');
-    await page.getByText('Glass').click();
-    await page.waitForURL(/\/card\/[a-zA-Z0-9]+\/edit/, { timeout: 15000 });
+    await createCard(page, 'Glass');
     await page.waitForLoadState('networkidle');
   });
 
@@ -131,9 +130,7 @@ test.describe('V2 エディタ — 基本表示', () => {
 
 test.describe('V2 エディタ — セクション表示（デグレ防止）', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/card/new');
-    await page.getByText('Glass').click();
-    await page.waitForURL(/\/card\/[a-zA-Z0-9]+\/edit/, { timeout: 15000 });
+    await createCard(page, 'Glass');
     await page.waitForLoadState('networkidle');
     await page.locator('aside').evaluate(el => el.scrollTop = 500);
   });
@@ -146,16 +143,14 @@ test.describe('V2 エディタ — セクション表示（デグレ防止）', 
     await expect(page.getByRole('button', { name: /SNS/ }).first()).toBeVisible({ timeout: 10000 });
   });
 
-  test('自己紹介・画像セクションが存在する', async ({ page }) => {
-    await expect(page.getByRole('button', { name: /自己紹介/ }).first()).toBeVisible({ timeout: 10000 });
+  test('画像・SNSセクションが存在する', async ({ page }) => {
+    await expect(page.getByRole('button', { name: '画像・SNS' }).first()).toBeVisible({ timeout: 10000 });
   });
 });
 
 test.describe('V2 エディタ — フォーム入力（デグレ防止）', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/card/new');
-    await page.getByText('Glass').click();
-    await page.waitForURL(/\/card\/[a-zA-Z0-9]+\/edit/, { timeout: 15000 });
+    await createCard(page, 'Glass');
     await page.waitForLoadState('networkidle');
     await page.locator('aside').evaluate(el => el.scrollTop = 500);
   });
@@ -164,7 +159,7 @@ test.describe('V2 エディタ — フォーム入力（デグレ防止）', () 
     const profileBtn = page.getByRole('button', { name: /プロフィール/ }).first();
     await profileBtn.waitFor({ state: 'visible', timeout: 10000 });
     await profileBtn.click();
-    const nameInput = page.getByPlaceholder(/名前/i).first();
+    const nameInput = formInput(page, '名前');
     await expect(nameInput).toBeVisible({ timeout: 5000 });
     await nameInput.fill('V2テストユーザー');
     await expect(nameInput).toHaveValue('V2テストユーザー');
@@ -178,9 +173,7 @@ test.describe('V2 エディタ — フォーム入力（デグレ防止）', () 
   });
 
   test('OKなこと・NGなことのセクションが表示される', async ({ page }) => {
-    const snsBtn = page.getByRole('button', { name: /SNS/ }).first();
-    await snsBtn.waitFor({ state: 'visible', timeout: 10000 });
-    await snsBtn.click();
-    await expect(page.getByText('OKなこと')).toBeVisible({ timeout: 5000 });
+    await openSection(page, '関わり方');
+    await expect(page.getByText('関わりかたのOK・NG')).toBeVisible({ timeout: 5000 });
   });
 });

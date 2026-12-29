@@ -12,6 +12,7 @@
  *   E. ログインページ モバイル版
  */
 import { test, expect } from '@playwright/test'
+import { formInput } from './helpers'
 
 // ─── A. LP・基本ナビゲーション ───────────────────────────────────────────────
 
@@ -97,10 +98,7 @@ test.describe('B. 旧メーカー モバイル', () => {
   test('プロフィール情報アコーディオンを開いて名前を入力できる', async ({ page }) => {
     await page.getByRole('button', { name: 'プロフィール' }).click()
     await page.waitForTimeout(300)
-    const nameSection = page.locator('h2').filter({ hasText: '名前' }).first()
-    await nameSection.scrollIntoViewIfNeeded()
-    await expect(nameSection).toBeVisible({ timeout: 5000 })
-    const input = nameSection.locator('..').locator('input[type="text"]')
+    const input = formInput(page, '名前')
     await input.fill('モバイルテスト')
     await expect(input).toHaveValue('モバイルテスト')
   })
@@ -108,11 +106,7 @@ test.describe('B. 旧メーカー モバイル', () => {
   test('入力後もレイアウトが崩れない（横スクロールなし）', async ({ page }) => {
     await page.getByRole('button', { name: 'プロフィール' }).click()
     await page.waitForTimeout(300)
-    const nameSection = page.locator('h2').filter({ hasText: '名前' }).first()
-    if (await nameSection.isVisible({ timeout: 3000 }).catch(() => false)) {
-      const input = nameSection.locator('..').locator('input[type="text"]')
-      await input.fill('あ'.repeat(30))
-    }
+    await formInput(page, '名前').fill('あ'.repeat(30))
     const bodyWidth = await page.evaluate(() => document.body.scrollWidth)
     const viewportWidth = await page.evaluate(() => window.innerWidth)
     expect(bodyWidth).toBeLessThanOrEqual(viewportWidth + 1)

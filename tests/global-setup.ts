@@ -84,7 +84,7 @@ async function ensurePublicCardByOtherUser(publicCardId: string) {
   // 既にそのカードが別ユーザー所有で存在するか確認
   const cardRes = await fetch(`${restUrl}/cards?id=eq.${publicCardId}`, { headers })
   const cards = await cardRes.json()
-  if (cards.length > 0 && cards[0].user_id !== testUserId) return
+  if (cards.length > 0 && cards[0].user_id !== testUserId && cards[0].image_url) return
 
   // 別ユーザーを作成
   const otherEmail = 'other@example.com'
@@ -106,7 +106,7 @@ async function ensurePublicCardByOtherUser(publicCardId: string) {
     body: JSON.stringify({ id: otherId, plan: 'free', username_slug: 'other-user' }),
   })
 
-  // テストユーザー所有の同IDカードがあれば削除
+  // テストユーザー所有の同IDカード、または画像の無い古いフィクスチャは作り直す
   if (cards.length > 0) {
     await fetch(`${restUrl}/cards?id=eq.${publicCardId}`, { method: 'DELETE', headers })
   }
@@ -115,7 +115,7 @@ async function ensurePublicCardByOtherUser(publicCardId: string) {
   await fetch(`${restUrl}/cards`, {
     method: 'POST',
     headers: { ...headers, Prefer: 'return=minimal' },
-    body: JSON.stringify({ id: publicCardId, user_id: otherId, template_id: 'vrchat-simple', card_data: {}, visibility: 'public' }),
+    body: JSON.stringify({ id: publicCardId, user_id: otherId, template_id: 'vrchat-simple', card_data: {}, visibility: 'public', image_url: 'https://example.com/e2e-card.png' }),
   })
   console.log(`[global-setup] 非オーナー用公開カード作成: ${publicCardId}`)
 }

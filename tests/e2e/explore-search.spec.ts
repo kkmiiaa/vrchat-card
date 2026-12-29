@@ -57,7 +57,8 @@ test.describe('基本動作', () => {
   })
 
   test('公開カードが explore に含まれる', async ({ request }) => {
-    const res = await request.get('/api/cards/explore')
+    // 新着順の先頭には他テストのカードが並ぶので、シードカードの名前で絞る
+    const res = await request.get(`/api/cards/explore?q=${encodeURIComponent('シードテスト太郎')}`)
     const json = await res.json()
     expect(
       includesCard(json.cards, SEED_CARD_IDS.MALE_JP_ADULT),

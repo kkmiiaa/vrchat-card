@@ -294,3 +294,34 @@ X のハッシュタグ・リツイート起点で VRChat ユーザーへのリ�
 - `profile_links` テーブルへの正規化、`sns_links` / `platform_data` / `template` カラム削除
 - 通知システム実装（`system_notifications` / `user_notifications`、`NotificationBell` UI）
 - テンプレート選択画面のサンプルカード表示（`sample_card_data` カラム追加）
+
+---
+
+### 2026-12-29
+
+#### develop の既存 CI・テスト失敗の修正（`fix/develop-baseline-checks`）
+
+- **lint**: Next 16 で廃止された `next lint` を `eslint .` に移行。既存違反（108件）は `eslint-suppressions.json` に記録し、新規違反は失敗する。解消したら `npx eslint . --prune-suppressions` で記録を削る。`eslint-config-next` は 15.3.1 のまま（16 への更新は React Compiler 系ルールが増えるため別タスク）
+- **tsc（27件）/ vitest（3件）**: すべてテストが古いことが原因。テスト側を修正（型定義の変更への追随、背景が子要素に描画される構造、gallery の `images` は File 用で URL は `urls`）
+- **E2E**: ログアウトのテストが全セッションを失効させ、並列実行中の他テストが未ログインになっていた。`/auth/v1/logout` を差し替えて分離
+- **Hydration failed**: 相対時刻（「N分前」）がサーバーとクライアントでずれていた。該当要素に `suppressHydrationWarning` を付与（見た目は変更なし）
+
+#### E2E の結果
+
+クリーンなローカル Supabase（migration 000〜007）で全件実行し、**363 成功 / 9 skip / 4 失敗**。4件のうち1件（設定モーダルの読み込み待ち）は高負荷時のタイムアウトで、待ち時間を延ばして解消（該当 spec を3回繰り返して全件成功）。残る失敗は次の3件で、いずれもアプリ側の不具合。
+
+skip のうち explore の無料回数制限テストは、テストユーザーが Pro のため実行されない（要改善）。
+
+#### 原因の分類
+
+- **テストが古い**: `/card/vrchat` 以外の UI 変更への未追随（`/card/new` を待機条件に含む正規表現、小文字のみのカードID、フォームの placeholder 廃止、設定モーダルに `role="dialog"` がない、共有ページの「Xで共有」はボタン・向き切替は「カード / Web」、テンプレートID `v1` → `vrchat-simple` ほか）。共通操作は `tests/e2e/helpers.ts` に集約
+- **テスト同士の干渉**: ログアウトによる全セッション失効、蓄積データに依存する件数・下書きバッジの判定、共有テストユーザーの V1 カード
+- **環境**: 手元のローカルDBに migration 006・007 が未適用（`supabase migration up` が必要）。`STRIPE_SECRET_KEY` がないと Stripe 系 API が 500 になる（`.env.local` がない環境ではダミー値を渡す）。Docker のディスク満杯
+- **アプリの不具合（修正済み）**: Hydration mismatch（相対時刻）、マイページがスマホ幅で 6px 横スクロールする（グリッドの最小幅 380px）
+
+#### 未修正のアプリ不具合（提案）
+
+- [ ] **`/card/vrchat`「Xでシェア」後の保存誘導が出ない** — `docs/spec.md` では促す仕様。6b72c4a の早期 return が原因。直すと旧メーカーの見た目が変わる（E2E 2件が失敗のまま）
+- [ ] **ログイン済み・V1カードなしで `/card/vrchat` を開いても `/card/new` に移動しない** — エディタが初期値を localStorage に書いた後で判定するため「データあり」とみなされる。直すと既存ユーザーの導線が変わる（E2E 1件が失敗のまま）
+- [ ] **`users.stripe_customer_id` が現行 migration にない** — `supabase/migrations/archive/014` にしかなく、新規環境では設定画面のプラン表示と解約導線が壊れる。追加 migration は main マージ時に本番へ `db push` されるため、本番の列の有無を確認してから追加する
+- [ ] **マイページの「✓ 保存しました」が表示されない** — 保存直後に編集モードを閉じるためボタンごと消える

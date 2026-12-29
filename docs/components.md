@@ -422,6 +422,6 @@ type TemplateDefinition = {
 | くわしいプロフィール | `src/beta/ui/ProfileView.tsx` | 公開項目の Web 表示 |
 | カード | `src/beta/card/CardArtwork.tsx` | 現行の `GenericCardRenderer` で描画 |
 | カードデザイン | `src/beta/card/designs.ts` / `standard.ts` / `values.ts` | 枠と Field の対応表、自動レイアウト、値の変換 |
-| 公開ページの中身 | `src/beta/ui/ProfilePageView.tsx` | カード＋くわしいプロフィール |
+| 公開ページの中身 | `src/beta/ui/ProfilePageView.tsx` | 幅に合ったカード＋載らない項目 |
 
 Input と Renderer は型適合性だけを宣言し、`fieldId` ごとの分岐を持たない。

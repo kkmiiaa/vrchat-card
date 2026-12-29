@@ -3,7 +3,7 @@
  * 専用テンプレートがない界隈でもカードが作れる。
  */
 import type { LayoutNode, BlockPoolEntry, TemplateDefinition } from '@/blocks/types'
-import { CARD_LANDSCAPE_HEIGHT, CARD_LANDSCAPE_WIDTH, CARD_PORTRAIT_HEIGHT, CARD_PORTRAIT_WIDTH } from '@/lib/cardDimensions'
+import { CARD_LANDSCAPE_HEIGHT, CARD_LANDSCAPE_WIDTH, CARD_PORTRAIT_WIDTH } from '@/lib/cardDimensions'
 import type { Catalog, DataTypeKey, Field, PresentationBlock, Theme } from '../contracts'
 
 const BLOCK_BY_TYPE: Record<DataTypeKey, string> = {
@@ -105,7 +105,7 @@ export function standardDesign(catalog: Catalog, blocks: PresentationBlock[], th
       },
       web: {
         cardWidth: CARD_PORTRAIT_WIDTH,
-        cardHeight: CARD_PORTRAIT_HEIGHT,
+        autoHeight: true,
         grid: { cellSize: 10, gap: 4 },
         defaultLabelFontScale: 1.3,
         defaultContentFontScale: 1.3,

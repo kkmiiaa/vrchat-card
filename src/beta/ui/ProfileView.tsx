@@ -87,7 +87,7 @@ export function ProfileWebView({ header = true, ...props }: Props & { header?: b
     <article className="vp vp-web" data-header={header ? undefined : 'none'} style={themeStyle(props.presentation.theme)}>
       {header && <Header {...parts} handle={props.handle} />}
       <Blocks blocks={parts.blocks} catalog={props.catalog} values={props.values} medium="web" />
-      {parts.blocks.length === 0 && (!header || !parts.summary) && <p className="vp-empty">まだ項目がありません</p>}
+      {header && parts.blocks.length === 0 && !parts.summary && <p className="vp-empty">まだ項目がありません</p>}
     </article>
   )
 }

@@ -2,7 +2,7 @@
  * カードデザインの一覧。
  * 現行のカード定義をそのまま使い、「カードの枠 ← Field」の対応だけをデータとして持つ。
  */
-import type { TemplateDefinition } from '@/blocks/types'
+import type { LayoutNode, TemplateDefinition } from '@/blocks/types'
 import { cardV1Definition } from '@/templates/v1Definition'
 import { cardV2Definition } from '@/templates/v2Definition'
 
@@ -62,3 +62,20 @@ export const slotFieldIds = (design: CardDesign): string[] =>
   Object.values(design.slots).flatMap(source => (typeof source === 'string' ? [source] : Object.values(source)))
 
 export const CARD_BACKGROUNDS = [1, 2, 3, 4, 5].map(n => `/backgrounds/bg_${n}.webp`)
+
+/** 指定した向きのレイアウトに実際に置かれている Field */
+export function placedFieldIds(
+  definition: TemplateDefinition,
+  slots: Record<string, SlotSource>,
+  orientation: 'landscape' | 'portrait',
+): Set<string> {
+  const placed = new Set<string>()
+  const walk = (node: LayoutNode) => {
+    if ('children' in node) return node.children.forEach(walk)
+    const dataKey = node.type === 'ref' ? definition.blockPool?.[node.blockId]?.dataKey : node.dataKey
+    const source = dataKey ? slots[dataKey] : undefined
+    if (source) (typeof source === 'string' ? [source] : Object.values(source)).forEach(id => placed.add(id))
+  }
+  walk(definition[orientation === 'landscape' ? 'card' : 'web'].layout)
+  return placed
+}

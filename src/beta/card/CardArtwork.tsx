@@ -23,6 +23,32 @@ export const cardSize = (orientation: Presentation['orientation']) =>
     ? { width: CARD_LANDSCAPE_WIDTH, height: CARD_LANDSCAPE_HEIGHT }
     : { width: CARD_PORTRAIT_WIDTH, height: CARD_PORTRAIT_HEIGHT }
 
+/** この幅より狭い画面には、スマホ向けの縦カードを出す */
+const NARROW = 600
+
+/** 置き場所の幅に合わせて、縦（スマホ向け）か横（PC・画像向け）を選ぶ */
+export function useFittingOrientation(ref: React.RefObject<HTMLElement | null>): Presentation['orientation'] {
+  const [orientation, setOrientation] = useState<Presentation['orientation']>('landscape')
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const fit = () => setOrientation(el.clientWidth < NARROW ? 'portrait' : 'landscape')
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [ref])
+  return orientation
+}
+
+/** カードの定義と、枠に入る Field の対応 */
+export function resolveCard(catalog: Catalog, values: Record<string, CanonicalValue>, presentation: Presentation) {
+  const design = designById(presentation.designId)
+  return design.definition
+    ? { fixed: true, definition: design.definition, slots: design.slots }
+    : { fixed: false, ...standardDesign(catalog, resolveBlocks(presentation, catalog, Object.keys(values)), presentation.theme, !!presentation.background) }
+}
+
 type Props = {
   catalog: Catalog
   /** 表示してよい値だけを渡す */
@@ -41,11 +67,8 @@ export default function CardArtwork({ catalog, values, presentation, maxWidth, c
   const [width, setWidth] = useState(0)
   const [height, setHeight] = useState(0)
 
-  const design = designById(presentation.designId)
   const hidden = new Set(presentation.blocks.filter(b => b.hidden).map(b => b.fieldId))
-  const { definition, slots } = design.definition
-    ? { definition: design.definition, slots: design.slots }
-    : standardDesign(catalog, resolveBlocks(presentation, catalog, Object.keys(values)), presentation.theme, !!presentation.background)
+  const { fixed, definition, slots } = resolveCard(catalog, values, presentation)
   const visible = Object.fromEntries(Object.entries(values).filter(([id]) => !hidden.has(id)))
   // 重ねる下地は、指定がなければ現行と同じ初期値を使う（余白の計算にも必要）
   const overlay = definition.overlayKey && !definition.overlayFixed ? getComponent(definition.overlayKey)?.defaultValue : undefined
@@ -64,7 +87,7 @@ export default function CardArtwork({ catalog, values, presentation, maxWidth, c
     const measure = () => {
       setWidth(Math.min(box.clientWidth, maxWidth ?? Infinity))
       setHeight(stage.offsetHeight)
-      if (!design.definition) {
+      if (!fixed) {
         const content = stage.firstElementChild?.lastElementChild
         onOverflow?.(!!content && content.scrollHeight > content.clientHeight + 1)
       } else {

@@ -65,7 +65,7 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
 
   await page.goto('/beta/p/e2e-taro')
   await expect(page.getByRole('heading', { name: 'テスト太郎' })).toBeVisible()
-  await expect(page.locator('.vp-web').getByText('90%')).toBeVisible()
+  await expect(page.getByText('90%').first()).toBeVisible()
   await expect(page.getByText('20代')).toHaveCount(0)
   await expectNoHorizontalScroll(page)
 

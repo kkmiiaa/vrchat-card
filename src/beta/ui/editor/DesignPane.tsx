@@ -196,7 +196,8 @@ function CardStage({ profile, values, onOrientation }: {
     setBusy(true)
     setError(null)
     try {
-      const url = await toPng(cardRef.current, { width: size.width, height: size.height, pixelRatio: 2, cacheBust: true })
+      // 縦カードは内容に合わせて伸びるので、高さは実際の要素に合わせる
+      const url = await toPng(cardRef.current, { width: size.width, height: cardRef.current.offsetHeight, pixelRatio: 2, cacheBust: true })
       const a = document.createElement('a')
       a.href = url
       a.download = `vaacard-${profile.handle}.png`
@@ -211,7 +212,7 @@ function CardStage({ profile, values, onOrientation }: {
   return (
     <section className="vc-panel vc-stack">
       <div className="vc-chips" role="group" aria-label="カードの向き">
-        {([['landscape', '横'], ['portrait', '縦']] as const).map(([o, label]) => (
+        {([['landscape', '横（PC・画像向け）'], ['portrait', '縦（スマホ向け）']] as const).map(([o, label]) => (
           <button key={o} type="button" className="vc-chip" aria-pressed={presentation.orientation === o} onClick={() => onOrientation(o)}>{label}</button>
         ))}
       </div>

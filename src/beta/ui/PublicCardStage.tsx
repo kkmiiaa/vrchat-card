@@ -10,11 +10,15 @@ import { useEffect, useRef, useState } from 'react'
 import { useCardMotion } from '@/hooks/useCardMotion'
 import { CARD_BG_FALLBACK, getBackgroundStyle } from '@/utils/backgroundUtils'
 import type { PublicProfile } from '../contracts'
-import CardArtwork, { cardBackground, useFittingOrientation } from '../card/CardArtwork'
+import CardArtwork, { cardBackground, cardSize, useFittingOrientation } from '../card/CardArtwork'
 import { getPresentation, useBeta } from '../store/store'
 import WebProfile from './WebProfile'
 
 export type PublicView = 'card' | 'profile'
+
+/** 横長カードは画面の高さに収まる範囲でできるだけ大きく出す */
+const { width: W, height: H } = cardSize('landscape')
+const LANDSCAPE_MAX = `min(1200px, max(640px, calc((100dvh - 220px) * ${W / H})))`
 
 const VIEWS: [PublicView, string][] = [['card', 'カード'], ['profile', 'プロフィール']]
 
@@ -70,7 +74,7 @@ export default function PublicCardStage({ profile, children }: Props) {
         </div>
         <div className="vc-stage-toast" role="status" data-show={!!toast}>{toast}</div>
         {view === 'card' ? (
-          <div style={{ width: '100%', maxWidth: orientation === 'portrait' ? 480 : 900, margin: '0 auto' }}>
+          <div style={{ width: '100%', maxWidth: orientation === 'portrait' ? 480 : LANDSCAPE_MAX, margin: '0 auto' }}>
             <div {...motion.props} className={motion.className} style={motion.style}>
               <CardArtwork catalog={data.catalog} values={profile.values} presentation={presentation} interactive />
             </div>

@@ -146,7 +146,7 @@ textarea.vc-input { resize: vertical; }
 .vc-editor-head { align-items: flex-end; }
 .vc-editor-head > .vc-row { min-height: 36px; }
 /* 見出しの下の段組みより目立たないように、枠は操作するときだけ出す */
-.vc-name { display: grid; gap: 0; flex: 1; max-width: 260px; min-width: 220px; margin-left: 19px; }
+.vc-name { display: grid; gap: 0; flex: 1; max-width: 260px; min-width: 220px; margin-left: 12px; }
 .vc-name-box { position: relative; display: block; }
 .vc-name-box .vc-input { min-height: 36px; padding: 2px 32px 2px 0; font-weight: 800; font-size: 18px; border-color: transparent; border-bottom: 2px solid var(--vc-line-strong); border-radius: 0; background: transparent; }
 .vc-name-box .vc-input:hover, .vc-name-box .vc-input:focus { border-bottom-color: var(--vc-accent); }

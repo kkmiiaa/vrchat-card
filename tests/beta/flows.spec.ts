@@ -22,7 +22,9 @@ async function expectNoHorizontalScroll(page: Page) {
 
 async function createCard(page: Page, name: string, handle: string, community: string) {
   await page.goto('/beta/create')
-  await page.locator('.vc-pick').filter({ hasText: community }).first().click()
+  await page.locator('.vc-pick').filter({ hasText: community }).click()
+  await expect(page).toHaveURL(/community=/)
+  await page.locator('.vc-pick').first().click()
   await expect(page).toHaveURL(/\/beta\/edit\//)
   await page.getByLabel('名前', { exact: true }).fill(name)
   await page.getByRole('tab', { name: /公開/ }).click()
@@ -192,6 +194,7 @@ test('公開ページはカードと Web を切り替えられ、URL に残る',
 test('同じ界隈で何枚でも作れ、テンプレートで聞かれる項目が変わり、共通の項目は引き継げる', async ({ page }) => {
   await page.goto('/beta/edit/p-me?tab=design')
   await page.getByRole('link', { name: '別のテンプレートで新しく作る' }).click()
+  await page.locator('.vc-pick').filter({ hasText: 'VRChat' }).click()
   await expect(page.getByLabel('内容を引き継ぐカード')).toHaveValue('p-me')
   await page.locator('.vc-pick').filter({ hasText: 'VRChat V2' }).click()
   await expect(page.getByLabel('名前', { exact: true })).toHaveValue('ゆず')
@@ -214,9 +217,10 @@ test('トップは運営の見本を敷き詰め、利用者のカードを並�
   await expect(page).toHaveURL(/\/beta\/create/)
 })
 
-test('作成はカードを選ぶだけ。名前がないと公開できない', async ({ page }) => {
+test('作成は界隈とテンプレートを選ぶだけ。名前がないと公開できない', async ({ page }) => {
   await page.goto('/beta/create')
   await page.locator('.vc-pick').filter({ hasText: 'TRPG' }).click()
+  await page.locator('.vc-pick').filter({ hasText: 'TRPG 自己紹介' }).click()
   await expect(page).toHaveURL(/\/beta\/edit\//)
   await page.getByRole('tab', { name: /公開/ }).click()
   await expect(page.getByRole('button', { name: 'この内容で公開する' })).toBeDisabled()

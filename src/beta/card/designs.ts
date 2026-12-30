@@ -109,10 +109,4 @@ export function designsFor(communityId: string | null): CardDesign[] {
 export const templateLabel = (design: CardDesign, community: Community | null | undefined) =>
   design.communityId ? design.label : community ? `${community.label} 自己紹介` : '界隈を選ばないカード'
 
-export type TemplateChoice = { design: CardDesign; community: Community }
-
-/** 作成で選べるテンプレート。界隈ごとに使えるものを並べる */
-export const templateChoices = (communities: Community[]): TemplateChoice[] =>
-  communities.filter(c => c.lifecycle === 'active').flatMap(community => designsFor(community.id).map(design => ({ design, community })))
-
 export const CARD_BACKGROUNDS = [1, 2, 3, 4, 5].map(n => `/backgrounds/bg_${n}.webp`)

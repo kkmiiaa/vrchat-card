@@ -46,9 +46,9 @@ describe('値', () => {
     expect(normalizeValue(field('f-link'), 'javascript:alert(1)')).toBeNull()
   })
 
-  it('機微な項目は非公開・検索対象外で始まる', () => {
+  it('機微な項目は検索の対象にしない', () => {
     const value = nextFieldValue(field('f-age'), undefined, { state: 'answered', value: '20s' }, 'now')
-    expect(value).toMatchObject({ visibility: 'private', searchable: false })
+    expect(value).toMatchObject({ visibility: 'public', searchable: false })
   })
 })
 

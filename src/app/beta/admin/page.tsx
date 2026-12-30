@@ -127,7 +127,7 @@ function FieldForm({ initial, isNew, onSave, onClose }: { initial: Field; isNew:
         </label>
       </div>
       <label className="vc-check"><input type="checkbox" checked={f.scope === 'common'} onChange={e => set({ scope: e.target.checked ? 'common' : 'community' })} />すべてのカードに出す共通項目</label>
-      <label className="vc-check"><input type="checkbox" checked={f.sensitivity === 'sensitive'} onChange={e => set({ sensitivity: e.target.checked ? 'sensitive' : 'normal' })} />慎重に扱う項目（公開・検索を既定でオフ）</label>
+      <label className="vc-check"><input type="checkbox" checked={f.sensitivity === 'sensitive'} onChange={e => set({ sensitivity: e.target.checked ? 'sensitive' : 'normal' })} />慎重に扱う項目（検索の条件にしない）</label>
       {!isNew && <label className="vc-check"><input type="checkbox" checked={f.lifecycle === 'deprecated'} onChange={e => set({ lifecycle: e.target.checked ? 'deprecated' : 'active' })} />廃止する（入力済みの値は残ります）</label>}
       <div className="vc-row">
         <button type="submit" className="vc-btn vc-btn-primary" disabled={!valid}>保存</button>

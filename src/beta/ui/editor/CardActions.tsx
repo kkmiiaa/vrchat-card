@@ -50,7 +50,7 @@ export default function CardActions({ card, cardRef, overflow }: Props) {
         <button type="button" className="vc-btn" disabled={overflow || busy} onClick={download}>{busy ? '作成中…' : '画像で保存'}</button>
         <button type="button" className="vc-btn vc-btn-primary" onClick={() => setOpen(true)}>{published ? '共有' : '公開'}</button>
       </div>
-      <p className="vc-hint">画像には公開する項目だけが入ります。保存した画像は回収できません。</p>
+      <p className="vc-hint">保存した画像は、あとから回収できません。</p>
 
       <Dialog open={open} onClose={() => setOpen(false)} title={published ? '公開中のカード' : 'カードを公開しますか？'}>
         <div className="vc-stack">
@@ -62,12 +62,12 @@ export default function CardActions({ card, cardRef, overflow }: Props) {
               </div>
             ) : (
               <>
-                <p className="vc-hint">非公開にしている項目は出ません。</p>
+                <p className="vc-hint">入力した項目は、すべてページと画像に出ます。</p>
                 {!named && <p className="vc-error">公開するには、名前を入れてください。</p>}
                 <button type="button" className="vc-btn vc-btn-primary" disabled={!named} onClick={() => actions.updateCard(card.id, { status: 'published' })}>公開する</button>
               </>
             )}
-            <Link href={`/beta/edit/${card.id}?tab=publish`} className="vc-btn vc-btn-ghost" onClick={() => setOpen(false)}>公開の範囲と URL を変える</Link>
+            <Link href={`/beta/edit/${card.id}?tab=publish`} className="vc-btn vc-btn-ghost" onClick={() => setOpen(false)}>公開の設定を開く</Link>
             <button type="button" className="vc-btn vc-btn-ghost" onClick={() => setOpen(false)}>閉じる</button>
         </div>
       </Dialog>

@@ -106,3 +106,5 @@ UI の検証は補助であり、**サーバーは同じ規則を必ず再検証
 ## Field.linkTemplate
 
 任意。値を開く先の URL で、`{value}` を入力値に置き換える（例: X）。未指定の `handle` はクリックでコピーする。
+
+2026-12-30: 画面からは項目ごとの公開・検索の切り替えと URL の設定を外した。`CardFieldValue.visibility` / `searchable` は契約に残すが、新しい回答は常に公開で始まる。`handle` は自動で付く。

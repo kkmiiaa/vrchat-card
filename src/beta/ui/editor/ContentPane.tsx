@@ -24,8 +24,7 @@ function FieldRow({ card, entry }: { card: Card; entry: FormEntry }) {
         <label className="vc-label" htmlFor={id}>
           {field.label}{' '}
           {entry.recommendation === 'recommended' && <span className="vc-tag vc-tag-accent">おすすめ</span>}{' '}
-          {tags.map(c => <span key={c.id} className="vc-tag">{c.emoji} {c.label}</span>)}{' '}
-          {current?.visibility === 'private' && current.answer.state === 'answered' && <span className="vc-tag">🔒 非公開</span>}
+          {tags.map(c => <span key={c.id} className="vc-tag">{c.emoji} {c.label}</span>)}
         </label>
         {field.role !== 'title' && (
           <button type="button" className="vc-btn vc-btn-ghost vc-btn-sm" aria-pressed={declined}
@@ -43,7 +42,6 @@ function FieldRow({ card, entry }: { card: Card; entry: FormEntry }) {
             onChange={value => actions.setAnswer(card.id, field.id, value === null ? null : { state: 'answered', value })} />
         </div>
       )}
-      {field.sensitivity === 'sensitive' && <p className="vc-hint">この項目は、公開設定で許可するまで非公開です。</p>}
     </div>
   )
 }

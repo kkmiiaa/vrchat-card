@@ -20,21 +20,22 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(overflow, `横スクロール: ${page.url()}`).toBeLessThanOrEqual(1)
 }
 
-async function createCard(page: Page, name: string, handle: string, community: string) {
+/** 作って名前を入れ、自動で付いた URL の文字列を返す */
+async function createCard(page: Page, name: string, community: string) {
   await page.goto('/beta/create')
   await page.locator('.vc-pick').filter({ hasText: community }).click()
   await expect(page).toHaveURL(/\/beta\/edit\//)
   await page.getByLabel('名前', { exact: true }).fill(name)
   await page.getByRole('tab', { name: /公開/ }).click()
-  await page.getByLabel('URL', { exact: true }).fill(handle)
-  await page.getByRole('button', { name: 'URLを変更' }).click()
+  const href = await page.getByRole('link', { name: '公開前に確認' }).getAttribute('href')
   await page.getByRole('tab', { name: /内容/ }).click()
+  return href!.replace('/beta/p/', '')
 }
 
 const field = (page: Page, key: string) => page.locator(`[data-field="${key}"]`)
 
 test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索', async ({ page }) => {
-  await createCard(page, 'テスト太郎', 'e2e-taro', 'VRChat')
+  const handle = await createCard(page, 'テスト太郎', 'VRChat')
 
   // 界隈の推奨項目が出る。他の界隈の項目は出ない
   await expect(field(page, 'vrchat.mic_on_rate')).toBeVisible()
@@ -56,17 +57,17 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
   await expect(page.getByRole('status')).toHaveText('0件')
 
   await page.goto('/beta/me')
-  await page.getByRole('article', { name: 'VRChat用' }).filter({ hasText: 'e2e-taro' }).getByRole('link', { name: '公開設定' }).click()
-  await expect(page.getByLabel('性別を公開')).not.toBeChecked()
+  await page.getByRole('article', { name: 'VRChat用' }).filter({ hasText: handle }).getByRole('link', { name: '公開設定' }).click()
   await page.getByRole('button', { name: 'この内容で公開する' }).click()
   await page.getByLabel('プロフィールページと検索に載せる').check()
   await expect(page.getByText('公開中').first()).toBeVisible()
   await expectNoHorizontalScroll(page)
 
-  await page.goto('/beta/p/e2e-taro')
+  await page.goto(`/beta/p/${handle}`)
   await expect(page.getByRole('heading', { name: 'テスト太郎' })).toBeVisible()
   await expect(page.getByText('90%').first()).toBeVisible()
-  await expect(page.getByText('女性')).toHaveCount(0)
+  // 入力した項目はすべて出る
+  await expect(page.getByText('女性').first()).toBeVisible()
   await expectNoHorizontalScroll(page)
 
   await page.goto('/beta/communities/vrchat')
@@ -76,21 +77,8 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
   await expect(page.getByRole('link', { name: /ゆず/ })).toHaveCount(0)
 })
 
-test('非公開設定は回答を消しても保たれる', async ({ page }) => {
-  await createCard(page, 'はなこ', 'e2e-hana', 'TRPG')
-  const headline = field(page, 'common.headline').getByRole('textbox')
-  await headline.fill('ひみつ')
-  await page.getByRole('tab', { name: /公開/ }).click()
-  await page.getByLabel('ひとことを公開').uncheck()
-  await page.getByRole('tab', { name: /内容/ }).click()
-  await headline.fill('')
-  await headline.fill('書き直し')
-  await page.getByRole('tab', { name: /公開/ }).click()
-  await expect(page.getByLabel('ひとことを公開')).not.toBeChecked()
-})
-
 test('プロフィールページには載せたカードだけが並び、載せないカードからはたどれない', async ({ page }) => {
-  await createCard(page, 'ひみつの名前', 'e2e-secret', 'TRPG')
+  const handle = await createCard(page, 'ひみつの名前', 'TRPG')
   await page.getByRole('tab', { name: /公開/ }).click()
   await page.getByRole('button', { name: 'この内容で公開する' }).click()
 
@@ -98,7 +86,7 @@ test('プロフィールページには載せたカードだけが並び、載�
   await expect(page.getByRole('link', { name: /ゆず/ }).filter({ hasText: 'VRChat' })).toHaveCount(1)
   await expect(page.getByRole('link', { name: /ひみつの名前/ })).toHaveCount(0)
 
-  await page.goto('/beta/p/e2e-secret')
+  await page.goto(`/beta/p/${handle}`)
   await expect(page.locator('a[href^="/beta/u/"]')).toHaveCount(0)
   await page.goto('/beta/search')
   await page.getByLabel('キーワード').fill('ひみつの名前')
@@ -147,7 +135,7 @@ test('運営: 項目と界隈を足すと専用テンプレートなしで使え
   await page.getByLabel('項目を追加').selectOption({ label: '推しキャラ（cosplay.favorite）' })
   await expectNoHorizontalScroll(page)
 
-  await createCard(page, 'こす', 'e2e-cos', 'コスプレ')
+  await createCard(page, 'こす', 'コスプレ')
   await expect(field(page, 'cosplay.favorite')).toBeVisible()
 })
 
@@ -213,11 +201,11 @@ test('同じ界隈で何枚でも作れ、共通の項目は引き継げる', as
 })
 
 test('入力画面から直接、公開と共有ができる', async ({ page }) => {
-  await createCard(page, 'すぐ公開', 'e2e-quick', 'VRChat')
+  const handle = await createCard(page, 'すぐ公開', 'VRChat')
   await page.getByRole('tab', { name: /内容/ }).click()
   await page.getByRole('button', { name: '公開', exact: true }).click()
   await page.getByRole('dialog', { name: 'カードを公開しますか？' }).getByRole('button', { name: '公開する' }).click()
-  await expect(page.getByRole('dialog', { name: '公開中のカード' }).getByRole('link', { name: 'ページを見る' })).toHaveAttribute('href', '/beta/p/e2e-quick')
+  await expect(page.getByRole('dialog', { name: '公開中のカード' }).getByRole('link', { name: 'ページを見る' })).toHaveAttribute('href', `/beta/p/${handle}`)
   await expectNoHorizontalScroll(page)
 })
 

@@ -56,7 +56,7 @@ export function nextFieldValue(
   now: string,
 ): CardFieldValue {
   const sensitive = field.sensitivity === 'sensitive'
-  const visibility = previous?.visibility ?? (sensitive ? 'private' : 'public')
+  const visibility = previous?.visibility ?? 'public'
   const searchable = previous?.searchable ?? (!sensitive && field.searchPolicy !== 'none')
   return {
     fieldId: field.id,

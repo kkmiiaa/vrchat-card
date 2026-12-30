@@ -15,7 +15,6 @@ import type {
   Presentation,
   Card,
   Profile,
-  Visibility,
 } from '../contracts'
 import {
   MOCK_ACCOUNT_ID,
@@ -30,7 +29,7 @@ import { createPresentation } from '../domain/presentation'
 import { toPublicCard } from '../domain/search'
 import { nextFieldValue, normalizeValue } from '../domain/values'
 
-export const STORAGE_KEY = 'vaacard.beta.v12'
+export const STORAGE_KEY = 'vaacard.beta.v13'
 
 export type BetaData = {
   catalog: Catalog
@@ -49,14 +48,6 @@ export const seedData = (): BetaData =>
 
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 const now = () => new Date().toISOString()
-
-export const HANDLE_PATTERN = /^[a-z0-9-]{3,30}$/
-
-export function handleError(handle: string, cards: Card[], selfId?: string): string | null {
-  if (!HANDLE_PATTERN.test(handle)) return '半角の英小文字・数字・ハイフンで3〜30文字にしてください'
-  if (cards.some(p => p.handle === handle && p.id !== selfId)) return 'このURLはすでに使われています'
-  return null
-}
 
 export const randomHandle = () => `me-${Math.random().toString(36).slice(2, 8)}`
 
@@ -149,16 +140,6 @@ function makeActions(update: (fn: (d: BetaData) => BetaData) => void) {
         const current = p.values[fieldId]
         if (next.state === 'unanswered' && !current) return p
         return { ...p, values: { ...p.values, [fieldId]: nextFieldValue(field, current, next, now()) } }
-      })
-    },
-
-    setFieldPolicy(cardId: string, fieldId: string, policy: { visibility?: Visibility; searchable?: boolean }) {
-      patchCard(cardId, p => {
-        const current = p.values[fieldId]
-        if (!current) return p
-        const next = { ...current, ...policy }
-        if (next.visibility === 'private') next.searchable = false
-        return { ...p, values: { ...p.values, [fieldId]: next } }
       })
     },
 

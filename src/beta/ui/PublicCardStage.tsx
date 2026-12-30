@@ -12,13 +12,14 @@ import { CARD_BG_FALLBACK, getBackgroundStyle } from '@/utils/backgroundUtils'
 import type { PublicCard } from '../contracts'
 import CardArtwork, { cardBackground, CARD_SIZE } from '../card/CardArtwork'
 import { getPresentation, useBeta } from '../store/store'
-import CardWebView from './CardWebView'
+import CardWebView, { Contact } from './CardWebView'
+import { buildWebView } from '../card/cardWebView'
 
 export type PublicView = 'card' | 'web'
 
 /** 横長カードは画面の高さに収まる範囲でできるだけ大きく出す */
 const { width: W, height: H } = CARD_SIZE
-const LANDSCAPE_MAX = `min(1200px, max(520px, calc((100dvh - 300px) * ${W / H})))`
+const LANDSCAPE_MAX = `min(1200px, max(520px, calc((100dvh - 364px) * ${W / H})))`
 
 const VIEWS: [PublicView, string][] = [['card', 'カード表示'], ['web', 'Web表示']]
 
@@ -50,6 +51,7 @@ export default function PublicCardStage({ card, children }: Props) {
   const bg = cardBackground(presentation)
   const motion = useCardMotion(true)
   const toast = useCopiedToast()
+  const { contacts } = buildWebView(data.catalog, card.values, card.communityId, presentation.designId)
 
   // 表示の切り替えは URL に残し、そのまま送れるようにする
   const show = (next: PublicView) =>
@@ -77,7 +79,14 @@ export default function PublicCardStage({ card, children }: Props) {
               <CardArtwork catalog={data.catalog} values={card.values} presentation={presentation} interactive />
             </div>
           </div>
-        ) : (
+        ) : null}
+        {/* Web 表示は上部に連絡先があるので、カード表示の下にだけ出す */}
+        {view === 'card' && contacts.length > 0 && (
+          <div className="vc-stage-sns">
+            {contacts.map(f => <Contact key={f.id} field={f} value={card.values[f.id]} />)}
+          </div>
+        )}
+        {view === 'web' && (
           <CardWebView catalog={data.catalog} card={card} presentation={presentation} />
         )}
         {children(view)}

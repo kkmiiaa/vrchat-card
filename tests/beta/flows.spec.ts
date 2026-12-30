@@ -153,10 +153,10 @@ test('公開ページは背景を画面全体に敷き、カードの項目を�
   await expect(page.locator('.vc-stage-bg')).toHaveCSS('position', 'fixed')
   // 登場アニメの途中はクリック位置が動くので、終わるまで待つ
   await expect(page.locator('.vc-stage .opacity-0, .vc-stage .card-enter')).toHaveCount(0)
-  await page.getByText('yuzu.vr', { exact: true }).click({ force: true })
+  await page.getByText('yuzu.vr', { exact: true }).first().click({ force: true })
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('yuzu.vr')
   await expect(page.locator('.vc-stage-toast')).toHaveAttribute('data-show', 'true')
-  await expect(page.locator('.vc-stage a[href="https://x.com/yuzu_vrc"]')).toHaveCount(1)
+  await expect(page.locator('.vc-stage a[href="https://x.com/yuzu_vrc"]')).toHaveCount(2) // カード内と、下の SNS
 })
 
 test('公開ページはカードと Web を切り替えられ、URL に残る', async ({ page }) => {

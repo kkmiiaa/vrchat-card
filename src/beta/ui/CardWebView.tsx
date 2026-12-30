@@ -97,7 +97,7 @@ function RowBody({ row }: { row: Row }) {
   return <Body parts={row.parts} />
 }
 
-function Contact({ field, value }: { field: Field; value: CanonicalValue }) {
+export function Contact({ field, value }: { field: Field; value: CanonicalValue }) {
   const text = formatValue(field, value)
   const href = field.dataType === 'url'
     ? text

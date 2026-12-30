@@ -1,12 +1,19 @@
 'use client'
 
-import { useState } from 'react'
-import { QRCodeSVG } from 'qrcode.react'
+import { useRef, useState } from 'react'
+import { QRCodeCanvas } from 'qrcode.react'
 import { Dialog } from './parts'
 
 export default function ShareButtons({ handle, query = '' }: { handle: string; query?: string }) {
   const [copied, setCopied] = useState(false)
   const [qr, setQr] = useState(false)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const saveQr = () => {
+    const link = document.createElement('a')
+    link.download = `vaacard-qr-${handle}.png`
+    link.href = canvas.current!.toDataURL('image/png')
+    link.click()
+  }
   const url = `${window.location.origin}/beta/p/${handle}${query}`
 
   const share = async () => {
@@ -29,9 +36,11 @@ export default function ShareButtons({ handle, query = '' }: { handle: string; q
       <button type="button" className="vc-btn vc-btn-primary" onClick={share}>{copied ? 'コピーしました' : 'URLを共有'}</button>
       <button type="button" className="vc-btn" onClick={() => setQr(true)}>QRコード</button>
       <Dialog open={qr} onClose={() => setQr(false)} title="QRコードで共有">
-        <div style={{ display: 'flex', justifyContent: 'center' }}><QRCodeSVG value={url} size={200} /></div>
+        <div style={{ display: 'flex', justifyContent: 'center' }}>{/* 保存する画像は大きめに描き、画面では縮めて出す */}
+          <QRCodeCanvas ref={canvas} value={url} size={640} marginSize={4} style={{ width: 220, height: 220 }} /></div>
         <p className="vc-hint" style={{ overflowWrap: 'anywhere' }}>{url}</p>
         <p className="vc-hint">試作版のため、自分で作ったプロフィールはこのブラウザでだけ開けます。</p>
+        <button type="button" className="vc-btn vc-btn-primary" onClick={saveQr}>QRコードを画像で保存</button>
         <button type="button" className="vc-btn" onClick={() => setQr(false)}>閉じる</button>
       </Dialog>
     </>

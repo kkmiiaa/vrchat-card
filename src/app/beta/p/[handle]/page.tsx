@@ -42,8 +42,12 @@ export default function PublicCardPage({ params }: { params: Promise<{ handle: s
           <>
             <h1 className="sr-only">{title ?? card.handle}</h1>
             {card.status === 'published' && <div className="vc-row"><ShareButtons handle={card.handle} query={view === 'web' ? '?view=web' : ''} /></div>}
-            {profile && <Link href={`/beta/u/${profile.slug}`} className="vc-btn">{profile.displayName}のカード一覧</Link>}
-            <Link href="/beta/create" className="vc-btn">自分のカードを作る</Link>
+            {profile && <Link href={`/beta/u/${profile.slug}`} className="vc-stage-more">{profile.displayName}のカード一覧 →</Link>}
+            {/* 共有の操作と混ざらないように、作る導線は別のまとまりにする */}
+            <Link href="/beta/create" className="vc-stage-make">
+              <span><b>自分のカードを作る</b><small>界隈を選ぶだけで始められます</small></span>
+              <i aria-hidden>＋</i>
+            </Link>
           </>
         )}
       </PublicCardStage>

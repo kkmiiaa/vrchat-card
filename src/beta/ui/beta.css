@@ -247,9 +247,19 @@ body:has(.vc-stage) { overflow-x: clip; }
 .vc-stage-body { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 20px 16px 40px; }
 .vc-stage-toast { position: fixed; top: 76px; left: 50%; z-index: 20; transform: translate(-50%, -8px); opacity: 0; pointer-events: none; white-space: nowrap; padding: 5px 14px; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; font-size: 11px; font-weight: 700; transition: opacity .2s, transform .2s; }
 .vc-stage-toast[data-show="true"] { opacity: 1; transform: translate(-50%, 0); }
-.vc-stage-switch { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.6); backdrop-filter: blur(8px); }
-.vc-stage-switch button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 800; color: #6b7280; cursor: pointer; }
-.vc-stage-switch button[aria-pressed="true"] { background: #fff; color: #374151; }
+.vc-stage-switch { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.32); border: 1px solid rgba(255,255,255,.7); backdrop-filter: blur(8px); }
+.vc-stage-switch button { border: 0; background: transparent; padding: 7px 18px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 800; color: #6b7280; cursor: pointer; }
+.vc-stage-switch button[aria-pressed="true"] { background: #fff; color: var(--vc-accent); box-shadow: 0 2px 10px rgba(15,23,42,.16); }
+.vc-stage-sns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.vc-stage-sns .vw-contact { width: auto; font-size: 13px; background: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.8); backdrop-filter: blur(8px); }
+.vc-stage-sns .vw-contact img { width: 18px; height: 18px; }
+.vc-stage-sns .vw-contact em { margin-left: 4px; }
+.vc-stage-more { font-size: 13px; font-weight: 800; color: #4b5563; padding: 6px 10px; }
+.vc-stage-make { display: flex; align-items: center; gap: 16px; width: min(360px, 100%); margin-top: 20px; padding: 14px 18px; border-radius: 18px; background: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.8); box-shadow: 0 8px 24px rgba(15,23,42,.08); }
+.vc-stage-make span { flex: 1; display: grid; }
+.vc-stage-make b { font-size: 15px; color: #111827; }
+.vc-stage-make small { font-size: 11px; color: #6b7280; }
+.vc-stage-make i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: var(--vc-grad); color: #fff; font-style: normal; font-size: 20px; font-weight: 700; }
 /* 画面に固定した背景と、光のぼかし */
 .vc-stage { position: relative; isolation: isolate; }
 .vc-stage-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; }

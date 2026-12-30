@@ -214,7 +214,7 @@ test('トップは運営の見本を敷き詰め、利用者のカードを並�
   await page.goto('/beta')
   await expect(page.getByRole('heading', { level: 1, name: 'vaacard' })).toBeVisible()
   await expect(page.locator('.vc-wall a[href^="/beta/p/"]')).toHaveCount(0)
-  await expect(page.getByRole('navigation', { name: '界隈' }).getByRole('link', { name: 'TRPG' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /VRChat自己紹介カードメーカー/ })).toHaveAttribute('href', '/card/vrchat')
   await expect.poll(() => page.locator('.vc-wall img').evaluateAll(imgs => imgs.every(i => (i as HTMLImageElement).naturalWidth > 0))).toBe(true)
   await page.getByRole('link', { name: 'カードを作る' }).click()
   await expect(page).toHaveURL(/\/beta\/create/)

@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link'
 import { useBeta, publicCard } from '@/beta/store/store'
-import { CommunityTile, ResultCard } from '@/beta/ui/parts'
+import { CommunityTile } from '@/beta/ui/parts'
 
 // scripts/generate-beta-wall.mjs で書き出した運営の見本。利用者のカードは並べない
 const SAMPLES = Array.from({ length: 8 }, (_, i) => `/beta-wall/card-${i + 1}.jpg`)
@@ -39,20 +39,14 @@ export default function BetaTopPage() {
       <div className="vc-wall-below vc-stack-lg">
         <section className="vc-stack">
           <div className="vc-row vc-between">
-            <h2 className="vc-h1">界隈からはじめる</h2>
+            <h2 className="vc-h1">いろいろな界隈で使えます</h2>
             <Link href="/beta/communities" className="vc-btn vc-btn-ghost">すべて見る</Link>
           </div>
+          <p className="vc-lead">界隈ごとに、聞かれる項目が変わります。カードは界隈ごとに分けて持てます。</p>
           <div className="vc-grid">
             {catalog.communities.filter(c => c.lifecycle === 'active').map(c => (
               <CommunityTile key={c.id} community={c} count={published.filter(p => p.listed && p.communityId === c.id).length} />
             ))}
-          </div>
-        </section>
-
-        <section className="vc-stack">
-          <h2 className="vc-h1">新しいカード</h2>
-          <div className="vc-grid">
-            {published.slice(-6).reverse().map(p => <ResultCard key={p.id} card={p} />)}
           </div>
         </section>
 

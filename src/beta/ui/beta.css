@@ -104,7 +104,7 @@ textarea.vc-input { resize: vertical; }
 
 /* トップ: 見本カードを敷き詰め、中央に入口を置く */
 .vc-main:has(.vc-wall) { max-width: none; padding: 0 0 96px; }
-.vc-wall { position: relative; overflow: hidden; display: grid; place-items: center; min-height: max(520px, calc(100svh - 210px)); }
+.vc-wall { position: relative; overflow: hidden; display: grid; place-items: center; min-height: max(420px, calc(100svh - 140px)); }
 .vc-wall-cards { position: absolute; top: 10px; left: 0; }
 /* 行ごとに逆向きへゆっくり流す。同じ並びを3巡置き、1巡ぶん動いたら戻すと継ぎ目が出ない（間隔は margin にして幅を割り切る） */
 .vc-wall-cards > div { display: flex; width: max-content; margin: 0 0 10px; animation: vc-drift 80s linear infinite; }
@@ -113,6 +113,8 @@ textarea.vc-input { resize: vertical; }
 @keyframes vc-drift { to { transform: translateX(-33.3333%); } }
 @media (prefers-reduced-motion: reduce) { .vc-wall-cards > div { animation: none; } }
 .vc-wall-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.vc-wall-communities { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 20px; }
+.vc-wall-communities a { min-height: 32px; display: inline-flex; align-items: center; gap: 4px; }
 .vc-wall-below { max-width: 1040px; margin: 0 auto; padding: 32px 16px 0; }
 .vc-wall::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 100% 42% at 50% 50%, rgba(10,15,28,.22) 0%, rgba(10,15,28,.12) 60%, rgba(10,15,28,.02) 100%); }
 .vc-wall-panel { position: relative; z-index: 1; width: min(500px, calc(100% - 48px)); padding: 30px 18px; text-align: center; background: #fff; border-radius: 24px; box-shadow: 0 22px 60px rgba(0,0,0,.4); }
@@ -122,7 +124,7 @@ textarea.vc-input { resize: vertical; }
 .vc-wall-panel .vc-btn { width: 240px; min-height: 52px; font-size: 15px; }
 @media (min-width: 900px) {
   .vc-main:has(.vc-wall) { padding: 0 0 48px; }
-  .vc-wall { min-height: max(520px, calc(100svh - 160px)); }
+  .vc-wall { min-height: max(520px, calc(100svh - 82px)); }
   .vc-wall-cards > div { margin-bottom: 16px; }
   .vc-wall-cards img { width: 300px; margin-right: 16px; }
   .vc-wall-below { padding: 40px 24px 0; }

@@ -33,6 +33,11 @@ export default function BetaTopPage() {
             <Link href="/beta/create" className="vc-btn vc-btn-primary lp-btn-shine">カードを作る</Link>
             <Link href="/beta/search" className="vc-btn">人をさがす</Link>
           </div>
+          <nav className="vc-wall-communities" aria-label="界隈">
+            {catalog.communities.filter(c => c.lifecycle === 'active').map(c => (
+              <Link key={c.id} href={`/beta/communities/${c.slug}`} className="vc-tag"><span aria-hidden>{c.emoji}</span> {c.label}</Link>
+            ))}
+          </nav>
         </div>
       </section>
 

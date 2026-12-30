@@ -22,7 +22,7 @@ async function expectNoHorizontalScroll(page: Page) {
 
 async function createCard(page: Page, name: string, handle: string, community: string) {
   await page.goto('/beta/create')
-  await page.getByRole('button', { name: new RegExp(community) }).click()
+  await page.locator('.vc-pick').filter({ hasText: community }).first().click()
   await expect(page).toHaveURL(/\/beta\/edit\//)
   await page.getByLabel('名前', { exact: true }).fill(name)
   await page.getByRole('tab', { name: /公開/ }).click()
@@ -58,7 +58,7 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
   await expect(page.getByRole('status')).toHaveText('0件')
 
   await page.goto('/beta/me')
-  await page.getByRole('article', { name: 'VRChat用' }).filter({ hasText: 'e2e-taro' }).getByRole('link', { name: '公開設定' }).click()
+  await page.getByRole('article', { name: 'VRChat V1' }).filter({ hasText: 'e2e-taro' }).getByRole('link', { name: '公開設定' }).click()
   await expect(page.getByLabel('性別を公開')).not.toBeChecked()
   await page.getByRole('button', { name: 'この内容で公開する' }).click()
   await page.getByLabel('プロフィールページと検索に載せる').check()
@@ -113,7 +113,6 @@ test('プロフィールページには載せたカードだけが並び、載�
 
 test('テンプレートと背景を変えても値は変わらず、画像カードを保存できる', async ({ page }) => {
   await page.goto('/beta/edit/p-me?tab=design')
-  await page.getByRole('button', { name: 'VRChat V2' }).click()
   await page.getByLabel('背景の画像を選ぶ').setInputFiles('public/backgrounds/bg_2.webp')
   // 色・書体・並べ替えは利用者に出さない
   await expect(page.getByLabel('アクセント色')).toHaveCount(0)
@@ -128,13 +127,7 @@ test('テンプレートと背景を変えても値は変わらず、画像カ�
   await expect(field(page, 'vrchat.mic_on_rate').getByRole('slider')).toHaveValue('80')
 })
 
-test('テンプレートの適用と、カードの複製', async ({ page }) => {
-  await page.goto('/beta/templates?card=p-me')
-  // このカードの界隈で使えるテンプレートだけが出る
-  await expect(page.getByRole('article')).toHaveCount(2)
-  await page.getByRole('article', { name: 'VRChat V2' }).getByRole('button', { name: 'このデザインを使う' }).click()
-  await expect(page).toHaveURL(/tab=design/)
-
+test('カードの複製', async ({ page }) => {
   await page.goto('/beta/me')
   await page.getByRole('article', { name: 'VRChat用' }).getByRole('button', { name: '複製' }).click()
   await expect(page.getByLabel(/管理名/)).toHaveValue('VRChat用 のコピー')
@@ -161,7 +154,7 @@ test('運営: 項目と界隈を足すと専用テンプレートなしで使え
 })
 
 test('主要画面が横にはみ出さない', async ({ page }) => {
-  for (const path of ['/beta', '/beta/create', '/beta/edit/p-me', '/beta/p/mio', '/beta/p/mio?view=web', '/beta/u/yuzu', '/beta/me', '/beta/communities', '/beta/communities/trpg', '/beta/search', '/beta/templates', '/beta/admin']) {
+  for (const path of ['/beta', '/beta/create', '/beta/edit/p-me', '/beta/p/mio', '/beta/p/mio?view=web', '/beta/u/yuzu', '/beta/me', '/beta/communities', '/beta/communities/trpg', '/beta/search', '/beta/admin']) {
     await page.goto(path)
     await expect(page.locator('.vc-root h1, .vc-root h2').first()).toBeVisible()
     await expectNoHorizontalScroll(page)
@@ -196,19 +189,19 @@ test('公開ページはカードと Web を切り替えられ、URL に残る',
   await expect(page).not.toHaveURL(/view=/)
 })
 
-test('テンプレートを変えると聞かれる項目が変わり、入力は残る', async ({ page }) => {
-  await page.goto('/beta/edit/p-me')
-  await expect(field(page, 'vrchat.trust_rank')).toHaveCount(0)
-  await page.getByRole('tab', { name: /見せ方/ }).click()
-  await page.getByRole('button', { name: 'VRChat V2' }).click()
-  await page.getByRole('tab', { name: /内容/ }).click()
-  await field(page, 'vrchat.trust_rank').getByRole('button', { name: 'Trusted User' }).click()
-  await page.getByRole('tab', { name: /見せ方/ }).click()
-  await page.getByRole('button', { name: 'VRChat V1' }).click()
-  await expect(page.getByText('このテンプレートに無いので公開されません')).toContainText('Trust Rank')
-  await page.goto('/beta/p/yuzu?view=web')
-  await expect(page.locator('.vw')).toBeVisible()
-  await expect(page.locator('.vw')).not.toContainText('Trusted User')
+test('同じ界隈で何枚でも作れ、テンプレートで聞かれる項目が変わり、共通の項目は引き継げる', async ({ page }) => {
+  await page.goto('/beta/edit/p-me?tab=design')
+  await page.getByRole('link', { name: '別のテンプレートで新しく作る' }).click()
+  await expect(page.getByLabel('内容を引き継ぐカード')).toHaveValue('p-me')
+  await page.locator('.vc-pick').filter({ hasText: 'VRChat V2' }).click()
+  await expect(page.getByLabel('名前', { exact: true })).toHaveValue('ゆず')
+  await expect(field(page, 'vrchat.trust_rank')).toBeVisible()
+  await expect(page.getByLabel(/管理名/)).toHaveValue('VRChat V2')
+
+  await page.goto('/beta/create?community=vrchat')
+  await page.locator('.vc-pick').filter({ hasText: 'VRChat V2' }).click()
+  await expect(page.getByLabel(/管理名/)).toHaveValue('VRChat V2 2')
+  await expect(page.getByLabel('名前', { exact: true })).toHaveValue('')
 })
 
 test('トップは運営の見本を敷き詰め、利用者のカードを並べない', async ({ page }) => {
@@ -223,7 +216,7 @@ test('トップは運営の見本を敷き詰め、利用者のカードを並�
 
 test('作成はカードを選ぶだけ。名前がないと公開できない', async ({ page }) => {
   await page.goto('/beta/create')
-  await page.getByRole('button', { name: /TRPG/ }).click()
+  await page.locator('.vc-pick').filter({ hasText: 'TRPG' }).click()
   await expect(page).toHaveURL(/\/beta\/edit\//)
   await page.getByRole('tab', { name: /公開/ }).click()
   await expect(page.getByRole('button', { name: 'この内容で公開する' })).toBeDisabled()

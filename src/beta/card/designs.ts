@@ -3,6 +3,7 @@
  * 現行のカード定義をそのまま使い、「カードの枠 ← Field」の対応だけをデータとして持つ。
  */
 import type { SurfaceVariant, TemplateDefinition } from '@/blocks/types'
+import type { Community } from '../contracts'
 import { cardV1Definition } from '@/templates/v1Definition'
 import { buildCardTemplateFromDefinition } from '@/lib/buildCardTemplate'
 import type { TemplateLayoutRow } from '@/lib/templateLayout'
@@ -23,6 +24,8 @@ export type CardDesign = {
   definition: TemplateDefinition | null
   /** 枠の既定の見た目（テンプレート行の設定） */
   defaultSurface?: SurfaceVariant
+  /** 作成の一覧に出す見本画像 */
+  sampleImage?: string
   slots: Record<string, SlotSource>
 }
 
@@ -46,7 +49,7 @@ export const CARD_DESIGNS: CardDesign[] = [
   {
     id: STANDARD_DESIGN_ID,
     label: 'おまかせ',
-    description: '界隈の項目をすべて使い、決まった形に並べる。専用テンプレートがない界隈で使います',
+    description: '界隈の項目を決まった形に並べる',
     communityId: null,
     definition: null,
     slots: {},
@@ -55,6 +58,7 @@ export const CARD_DESIGNS: CardDesign[] = [
     id: 'vrchat-v1',
     label: 'VRChat V1',
     description: 'いまの V1 カード',
+    sampleImage: '/beta-wall/card-1.jpg',
     communityId: 'c-vrchat',
     ...productionDesign('vrchat-simple', cardV1Definition),
     slots: {
@@ -69,6 +73,7 @@ export const CARD_DESIGNS: CardDesign[] = [
     id: 'vrchat-v2',
     label: 'VRChat V2',
     description: 'いまの Glass カード',
+    sampleImage: '/beta-wall/card-2.jpg',
     communityId: 'c-vrchat',
     ...productionDesign('vrchat-glass', null),
     slots: {
@@ -99,5 +104,15 @@ export function designsFor(communityId: string | null): CardDesign[] {
   const dedicated = CARD_DESIGNS.filter(d => d.communityId !== null && d.communityId === communityId)
   return dedicated.length ? dedicated : CARD_DESIGNS.filter(d => d.communityId === null)
 }
+
+/** 専用でないテンプレートは、どの界隈のものかで呼び分ける */
+export const templateLabel = (design: CardDesign, community: Community | null | undefined) =>
+  design.communityId ? design.label : community ? `${community.label} 自己紹介` : '界隈を選ばないカード'
+
+export type TemplateChoice = { design: CardDesign; community: Community }
+
+/** 作成で選べるテンプレート。界隈ごとに使えるものを並べる */
+export const templateChoices = (communities: Community[]): TemplateChoice[] =>
+  communities.filter(c => c.lifecycle === 'active').flatMap(community => designsFor(community.id).map(design => ({ design, community })))
 
 export const CARD_BACKGROUNDS = [1, 2, 3, 4, 5].map(n => `/backgrounds/bg_${n}.webp`)

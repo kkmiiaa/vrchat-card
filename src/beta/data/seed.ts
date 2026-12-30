@@ -10,7 +10,6 @@ import type {
   Field,
   Presentation,
   Card,
-  Template,
   Theme,
   Visibility,
   Profile,
@@ -79,7 +78,7 @@ export const SEED_FIELDS: Field[] = [
 // ─── Community ───────────────────────────────────────────────────────────────
 
 export const SEED_COMMUNITIES: Community[] = [
-  { id: 'c-vrchat', slug: 'vrchat', label: 'VRChat', tagline: 'ワールドで会う前に、ちょっと知っておく', emoji: '🥽', color: '#00aadb', sampleImage: '/beta-wall/card-1.jpg', lifecycle: 'active' },
+  { id: 'c-vrchat', slug: 'vrchat', label: 'VRChat', tagline: 'ワールドで会う前に、ちょっと知っておく', emoji: '🥽', color: '#00aadb', lifecycle: 'active' },
   { id: 'c-trpg', slug: 'trpg', label: 'TRPG', tagline: '同卓する人を、システムと遊び方から探す', emoji: '🎲', color: '#06b6d4', sampleImage: '/beta-wall/community-trpg.jpg', lifecycle: 'active' },
   { id: 'c-vtuber', slug: 'vtuber', label: 'VTuber', tagline: '配信者とリスナー、コラボ相手をつなぐ', emoji: '🎙️', color: '#14b8a6', sampleImage: '/beta-wall/community-vtuber.jpg', lifecycle: 'active' },
 ]
@@ -129,7 +128,7 @@ export const SEED_CATALOG: Catalog = {
   communityFields: SEED_COMMUNITY_FIELDS,
 }
 
-// ─── Theme / Template ────────────────────────────────────────────────────────
+// ─── Theme ────────────────────────────────────────────────────────
 
 export const THEMES: Theme[] = [
   { id: 'paper', label: 'ペーパー', background: '#f4efe6', surface: '#fffdf8', text: '#22201c', subText: '#6f675a', accent: '#b4532a', radius: 14, font: 'sans' },
@@ -142,20 +141,6 @@ export const THEMES: Theme[] = [
 
 export const themeById = (id: string): Theme => THEMES.find(t => t.id === id) ?? THEMES[0]
 
-export const SEED_TEMPLATES: Template[] = [
-  {
-    id: 'tpl-card', version: 1, name: '名刺カード（横）', description: 'SNSに貼りやすい横長の画像カード', medium: 'card', designId: 'standard',
-    theme: themeById('aqua'), communityIds: [],
-  },
-  {
-    id: 'tpl-vrchat-v1', version: 1, name: 'VRChat V1', description: 'いまの V1 カード', medium: 'card', designId: 'vrchat-v1',
-    theme: themeById('aqua'), communityIds: ['c-vrchat']
-  },
-  {
-    id: 'tpl-vrchat-v2', version: 1, name: 'VRChat V2', description: 'いまの Glass カード', medium: 'card', designId: 'vrchat-v2',
-    theme: themeById('aqua'), communityIds: ['c-vrchat']
-  },
-]
 
 // ─── Card ─────────────────────────────────────────────────────────────────
 
@@ -247,9 +232,9 @@ export const SEED_PROFILES: Profile[] = [
 ]
 
 export const SEED_PRESENTATIONS: Presentation[] = [
-  { id: 'pr-me-card', cardId: 'p-me', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v1', sourceTemplate: null },
-  { id: 'pr-mio-card', cardId: 'p-mio', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v2', sourceTemplate: null },
-  { id: 'pr-kai-card', cardId: 'p-kai', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v1', sourceTemplate: null },
-  { id: 'pr-sumi-card', cardId: 'p-sumi', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v1', sourceTemplate: null },
-  { id: 'pr-haru-vr-card', cardId: 'p-haru-vr', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v1', sourceTemplate: null },
+  { id: 'pr-me-card', cardId: 'p-me', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v1' },
+  { id: 'pr-mio-card', cardId: 'p-mio', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v2' },
+  { id: 'pr-kai-card', cardId: 'p-kai', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v1' },
+  { id: 'pr-sumi-card', cardId: 'p-sumi', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v1' },
+  { id: 'pr-haru-vr-card', cardId: 'p-haru-vr', medium: 'card', theme: themeById('aqua'), designId: 'vrchat-v1' },
 ]

@@ -154,7 +154,7 @@ export type Card = {
   updatedAt: string
 }
 
-// ─── Presentation / Template ─────────────────────────────────────────────────
+// ─── Presentation ─────────────────────────────────────────────────
 
 export type Medium = 'web' | 'card'
 
@@ -181,20 +181,6 @@ export type Presentation = {
   designId?: string
   /** 背景画像。未指定はテーマの背景 */
   background?: string
-  sourceTemplate: { templateId: string; version: number } | null
-}
-
-export type Template = {
-  id: string
-  version: number
-  name: string
-  description: string
-  medium: Medium
-  theme: Theme
-  designId?: string
-  background?: string
-  /** おすすめ表示の関係のみ。Field の意味は定義しない */
-  communityIds: string[]
 }
 
 // ─── 公開投影 ────────────────────────────────────────────────────────────────

@@ -30,7 +30,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <Link href="/beta" className="vc-logo">vaacard<small>BETA</small></Link>
           <nav className="vc-topnav" aria-label="メイン">
             {NAV.map(n => <Link key={n.href} href={n.href} aria-current={current(n.href)}>{n.label}</Link>)}
-            <Link href="/beta/templates" aria-current={current('/beta/templates')}>テンプレート</Link>
           </nav>
         </header>
       )}

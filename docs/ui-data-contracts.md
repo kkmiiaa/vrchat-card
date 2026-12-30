@@ -24,7 +24,7 @@
 
 ### カードデザインと枠の対応（追加）
 
-- `Presentation` / `Template` に `designId`（未指定は「おまかせ」）と `background`（背景画像）を追加した。
+- `Presentation` に `designId`（カードのテンプレート。作成時に決まり、後から変えない）と `background`（背景画像）を追加した。利用者ごとのテンプレート（RFC の Template の保存）は持たない。
   理由: 現行のカードデザインを土台として選べるようにするため。値の保存形式・公開・検索には影響しない。
 - 固定デザインは「カードの枠（dataKey）← Field」の対応表を持つ（`src/beta/card/designs.ts`）。
   複数の Field を1つの枠にまとめる場合は、プロパティごとに指定する。

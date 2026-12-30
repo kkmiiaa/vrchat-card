@@ -12,7 +12,7 @@ import CardPreview from '@/beta/ui/CardPreview'
 
 const MODES = [
   { key: 'content', label: '内容', note: '何を伝えるか' },
-  { key: 'design', label: '見せ方', note: 'テンプレートと背景' },
+  { key: 'design', label: '見せ方', note: '背景と表示' },
   { key: 'publish', label: '公開', note: '誰に見せるか' },
 ] as const
 

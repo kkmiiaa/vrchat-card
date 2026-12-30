@@ -15,7 +15,6 @@ import type {
   Presentation,
   Card,
   Profile,
-  Template,
   Visibility,
 } from '../contracts'
 import {
@@ -24,7 +23,6 @@ import {
   SEED_PRESENTATIONS,
   SEED_CARDS,
   SEED_PROFILES,
-  SEED_TEMPLATES,
   themeById,
 } from '../data/seed'
 import { designById, designItems, designsFor } from '../card/designs'
@@ -39,7 +37,6 @@ export type BetaData = {
   profiles: Profile[]
   cards: Card[]
   presentations: Presentation[]
-  templates: Template[]
 }
 
 export const seedData = (): BetaData =>
@@ -48,7 +45,6 @@ export const seedData = (): BetaData =>
     profiles: SEED_PROFILES,
     cards: SEED_CARDS,
     presentations: SEED_PRESENTATIONS,
-    templates: SEED_TEMPLATES,
   })
 
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -76,17 +72,15 @@ function makeActions(update: (fn: (d: BetaData) => BetaData) => void) {
       update(d => ({ ...d, profiles: d.profiles.map(p => (p.accountId === MOCK_ACCOUNT_ID ? { ...p, ...patch } : p)) }))
     },
 
-    /** copyFrom があれば名前とアイコンだけを写す。以後は連動しない */
-    createCard(input: { handle: string; internalName: string; displayName: string; communityId: string | null; copyFrom?: string }) {
+    /** copyFrom があれば共通の項目（名前・アイコン・自己紹介・SNS など）を写す。以後は連動しない */
+    createCard(input: { handle: string; internalName: string; communityId: string | null; designId: string; copyFrom?: string }) {
       const id = uid('p')
       update(d => {
-        const nameField = d.catalog.fields.find(f => f.role === 'title')
         const source = d.cards.find(c => c.id === input.copyFrom && c.accountId === MOCK_ACCOUNT_ID)
-        const avatarField = d.catalog.fields.find(f => f.role === 'avatar')
-        const avatar = avatarField && source?.values[avatarField.id]
-        const values: Card['values'] = avatarField && avatar ? { [avatarField.id]: structuredClone(avatar) } : {}
-        if (nameField && input.displayName.trim()) {
-          values[nameField.id] = nextFieldValue(nameField, undefined, { state: 'answered', value: input.displayName.trim() }, now())
+        const values: Card['values'] = {}
+        for (const field of d.catalog.fields) {
+          const value = field.scope === 'common' && source?.values[field.id]
+          if (value) values[field.id] = structuredClone(value)
         }
         const card: Card = {
           id,
@@ -100,7 +94,8 @@ function makeActions(update: (fn: (d: BetaData) => BetaData) => void) {
           createdAt: now(),
           updatedAt: now(),
         }
-        return { ...d, cards: [...d.cards, card] }
+        const presentation = { ...createPresentation(id, 'card', themeById('aqua')), designId: input.designId }
+        return { ...d, cards: [...d.cards, card], presentations: [...d.presentations, presentation] }
       })
       return id
     },

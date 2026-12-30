@@ -7,7 +7,7 @@ import type { CanonicalValue, Card } from '../../contracts'
 import { shrinkToDataUrl } from '../../inputs/resizeToDataUrl'
 import { getPresentation, useBeta } from '../../store/store'
 import CardArtwork, { CARD_SIZE } from '../../card/CardArtwork'
-import { CARD_BACKGROUNDS, designById, designItems, designsFor } from '../../card/designs'
+import { CARD_BACKGROUNDS, designById, designItems, templateLabel } from '../../card/designs'
 
 type Props = {
   card: Card
@@ -35,21 +35,13 @@ export default function DesignPane({ card, values }: Props) {
 
   return (
     <>
-      <p className="vc-hint">テンプレートを変えると、聞かれる項目と公開される項目が変わります。入力した内容は消えません。</p>
-
       <CardStage card={card} values={values} />
 
       <section className="vc-panel vc-stack">
           <div className="vc-row vc-between">
-            <h2 className="vc-h2">カードのデザイン</h2>
-            <Link className="vc-btn vc-btn-sm" href={`/beta/templates?card=${card.id}`}>テンプレートから選ぶ</Link>
+            <h2 className="vc-h2">テンプレート: {templateLabel(design, catalog.communities.find(c => c.id === card.communityId))}</h2>
+            <Link className="vc-btn vc-btn-sm" href={`/beta/create?copy=${card.id}`}>別のテンプレートで新しく作る</Link>
           </div>
-          <div className="vc-chips" role="group" aria-label="カードのデザイン">
-            {designsFor(card.communityId).map(d => (
-              <button key={d.id} type="button" className="vc-chip" aria-pressed={design.id === d.id} onClick={() => save({ designId: d.id })}>{d.label}</button>
-            ))}
-          </div>
-          <p className="vc-hint">{design.description}</p>
           {unused.length > 0 && <p className="vc-hint">このテンプレートに無いので公開されません（入力は残ります）: {unused.join('、')}</p>}
           <h3 className="vc-hint">Web の並べ方</h3>
           <div className="vc-chips" role="group" aria-label="Web の並べ方">

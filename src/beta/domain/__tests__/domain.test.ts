@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, SearchQuery } from '../../contracts'
-import { COMMON_SECTIONS, SEED_CATALOG, SEED_CARDS, SEED_TEMPLATES, themeById } from '../../data/seed'
+import { COMMON_SECTIONS, SEED_CATALOG, SEED_CARDS } from '../../data/seed'
 import { similarFields } from '../catalog'
 import { buildForm } from '../form'
-import { applyTemplate, createPresentation } from '../presentation'
 import { fieldCoverage, filterableFields, searchCards, toPublicCard } from '../search'
 import { nextFieldValue, normalizeValue } from '../values'
 
@@ -116,16 +115,6 @@ describe('公開投影と検索', () => {
   it('カバレッジは下書きを検索可能に数えない', () => {
     const draft = { ...me(), status: 'draft' as const }
     expect(fieldCoverage([draft], 'c-vrchat', 'f-vrc-mic', () => null)).toEqual({ total: 1, answered: 1, searchable: 0 })
-  })
-})
-
-describe('テンプレート', () => {
-  it('適用すると見た目の指定だけが写り、入力値は持たない', () => {
-    const template = SEED_TEMPLATES.find(t => t.id === 'tpl-vrchat-v2')!
-    const applied = applyTemplate(createPresentation('p-me', 'card', themeById('paper')), template)
-    expect(applied).toMatchObject({ designId: 'vrchat-v2', sourceTemplate: { templateId: template.id, version: template.version } })
-    applied.theme.accent = '#000000'
-    expect(template.theme.accent).not.toBe('#000000')
   })
 })
 

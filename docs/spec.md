@@ -44,7 +44,6 @@ Vercel 本番では 404（`NEXT_PUBLIC_ENABLE_BETA_UI=1` で有効化）。詳�
 | `/beta/me` | 複数プロフィール管理 |
 | `/beta/communities` / `/beta/communities/[slug]` | 界隈一覧 / 界隈内検索 |
 | `/beta/search` | 全体・界隈横断検索 |
-| `/beta/templates` | テンプレートの選択・管理 |
 | `/beta/admin` / `/beta/admin/communities` | 運営: Field カタログ / 界隈の推奨項目（試作・認証なし） |
 
 ### 既存ユーザー導線について

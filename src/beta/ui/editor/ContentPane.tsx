@@ -4,7 +4,7 @@ import type { Card } from '../../contracts'
 import { COMMON_SECTIONS } from '../../data/seed'
 import { buildForm, type FormEntry } from '../../domain/form'
 import { answeredValue } from '../../domain/values'
-import { designById } from '../../card/designs'
+import { designById, templateLabel } from '../../card/designs'
 import { inputFor } from '../../inputs'
 import { cardItems, getPresentation, useBeta } from '../../store/store'
 
@@ -58,12 +58,9 @@ export default function ContentPane({ card }: { card: Card }) {
 
   return (
     <>
-      <section className="vc-panel vc-stack">
-        <h2 className="vc-h2">{community ? `${community.emoji} ${community.label} のカード` : '界隈を選ばないカード'}</h2>
-        <p className="vc-hint">1枚のカードは1つの界隈用です。ほかの界隈では、別のカードを作ります。</p>
-        <p className="vc-hint">聞かれる項目は、テンプレート「{template.label}」で決まります。「見せ方」で変えられます。</p>
-        <p className="vc-hint" aria-live="polite">入力済み {filled} / {entries.length} 項目（すべて任意です）</p>
-      </section>
+      <p className="vc-hint" aria-live="polite">
+        テンプレート「{templateLabel(template, community)}」の項目です。すべて任意で、入力済み {filled} / {entries.length}。
+      </p>
 
       {sections.map(section => (
         <section key={section.label} className="vc-panel">

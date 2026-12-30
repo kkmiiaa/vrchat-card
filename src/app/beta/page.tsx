@@ -33,7 +33,6 @@ export default function BetaTopPage() {
       <footer className="vc-foot">
         <Link href="/terms">利用規約</Link>
         <Link href="/privacy">プライバシーポリシー</Link>
-        <Link href="/beta/templates">テンプレート</Link>
       </footer>
     </>
   )

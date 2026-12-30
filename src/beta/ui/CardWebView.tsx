@@ -2,7 +2,7 @@
 
 /**
  * カードの Web 表示。カードの背景と下地の上に、公開している全項目を章ごとの行で並べる。
- * 並べ方は「目次つき」（PC は左に目次）と「1列」。文字は画面幅で拡大縮小しない。
+ * 1列で並べる。文字は画面幅で拡大縮小しない。
  */
 import { OVERLAY_DEFAULT_V2, overlayComponent, type OverlayValue } from '@/blocks/overlay'
 import type { CanonicalValue, Catalog, Field, Presentation, PublicCard } from '../contracts'
@@ -125,12 +125,10 @@ function Contact({ field, value }: { field: Field; value: CanonicalValue }) {
 export default function CardWebView({ catalog, card, presentation }: { catalog: Catalog; card: PublicCard; presentation: Presentation }) {
   const { values } = card
   const { identity: { avatar, title, summary }, contacts, chapters } = buildWebView(catalog, values, card.communityId, presentation.designId)
-  const layout = presentation.webLayout ?? 'index'
   const frame = (designById(presentation.designId).definition?.overlayFixed ?? OVERLAY_DEFAULT_V2) as OverlayValue
-  const chapterId = (i: number) => `chapter-${card.id}-${i}`
 
   return (
-    <div className="vw" data-layout={layout} style={{ fontFamily: FONTS[presentation.theme.font] }}>
+    <div className="vw" style={{ fontFamily: FONTS[presentation.theme.font] }}>
       {/* 下地はカードと同じ描画部品を使い、内容の高さに合わせて伸ばす */}
       <Frame value={{ ...frame, inset: { top: 0, right: 0, bottom: 0, left: 0 } }} ctx={undefined as never} />
       <div className="vw-body">
@@ -142,17 +140,10 @@ export default function CardWebView({ catalog, card, presentation }: { catalog: 
           {title && <p className="vw-name">{String(values[title.id])}</p>}
           {summary && <p className="vw-summary">{String(values[summary.id])}</p>}
           {contacts.map(f => <Contact key={f.id} field={f} value={values[f.id]} />)}
-          {layout === 'index' && chapters.length > 1 && (
-            <nav className="vw-index" aria-label="目次">
-              {chapters.map((c, i) => (
-                <button key={c.label} type="button" onClick={() => document.getElementById(chapterId(i))?.scrollIntoView({ behavior: 'smooth' })}>{c.label}</button>
-              ))}
-            </nav>
-          )}
         </aside>
         <div className="vw-chapters">
-          {chapters.map((chapter, i) => (
-            <section key={chapter.label} id={chapterId(i)}>
+          {chapters.map(chapter => (
+            <section key={chapter.label}>
               <h2>{chapter.label}</h2>
               <dl>
                 {chapter.rows.map(row => (

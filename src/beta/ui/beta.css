@@ -239,11 +239,11 @@ body:has(.vc-stage) { overflow-x: clip; }
 .vc-banner { position: relative; z-index: 1; }
 
 /* カードの Web 表示: 文字は固定の大きさ。章ごとに「項目名：値」を並べる */
-.vw { position: relative; width: 100%; max-width: 1040px; color: #1f2937; }
+.vw { position: relative; width: 100%; max-width: 600px; color: #1f2937; }
 .vw ul { list-style: none; }
-.vw-body { position: relative; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; align-items: start; padding: 32px; }
-.vw-identity { position: sticky; top: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.vw-photo { width: 128px; height: 128px; border-radius: 32px; object-fit: cover; display: grid; place-items: center; background: #e5e7eb; color: #9ca3af; }
+.vw-body { position: relative; padding: 32px; }
+.vw-identity { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 28px; text-align: center; }
+.vw-photo { margin: 0 auto; width: 128px; height: 128px; border-radius: 32px; object-fit: cover; display: grid; place-items: center; background: #e5e7eb; color: #9ca3af; }
 .vw-name { margin-top: 6px; font-size: 28px; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
 .vw-summary { margin-bottom: 6px; font-size: 14px; color: #6b7280; }
 .vw-contact { display: flex; align-items: center; gap: 10px; min-height: 44px; width: 100%; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.08); color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; transition: transform .15s, box-shadow .15s; }
@@ -252,11 +252,8 @@ body:has(.vc-stage) { overflow-x: clip; }
 .vw-contact small { font-size: 11px; color: #6b7280; }
 .vw-contact span { min-width: 0; overflow-wrap: anywhere; }
 .vw-contact em { margin-left: auto; flex-shrink: 0; font-size: 11px; font-style: normal; color: #9ca3af; }
-.vw-index { display: grid; gap: 2px; margin-top: 8px; padding-top: 12px; border-top: 1px solid rgba(0,0,0,.1); }
-.vw-index button { border: 0; border-radius: 999px; background: transparent; padding: 6px 14px; color: #6b7280; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-.vw-index button:hover { background: #00aadb; color: #fff; }
 .vw-chapters { display: grid; gap: 28px; min-width: 0; }
-.vw-chapters section { scroll-margin-top: 16px; animation: fade-up .5s ease both; }
+.vw-chapters section { animation: fade-up .5s ease both; }
 .vw-chapters h2 { padding-bottom: 4px; border-bottom: 1px solid rgba(0,0,0,.1); font-size: 13px; font-weight: 800; letter-spacing: .08em; color: #0089b3; }
 .vw-chapters dl > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px dashed rgba(0,0,0,.08); }
 .vw-chapters dl > div[data-wide="true"] { grid-template-columns: minmax(0, 1fr); gap: 2px; }
@@ -279,17 +276,9 @@ body:has(.vc-stage) { overflow-x: clip; }
 .vw-time b { position: absolute; top: 0; bottom: 0; background: #00aadb; }
 .vw-time em { white-space: nowrap; font-style: normal; }
 /* 1列: 中央に細く置く */
-.vw[data-layout="single"] { max-width: 600px; }
-.vw[data-layout="single"] .vw-body { display: block; }
-.vw[data-layout="single"] .vw-identity { position: static; margin-bottom: 28px; text-align: center; }
-.vw[data-layout="single"] .vw-photo { margin: 0 auto; }
-.vw[data-layout="single"] .vw-contact { text-align: left; }
 @media (max-width: 860px) {
-  .vw { max-width: 600px; }
-  .vw-body { display: block; padding: 18px; }
-  .vw-identity { position: static; margin-bottom: 24px; text-align: center; }
-  .vw-photo { margin: 0 auto; }
-  .vw-index { display: flex; justify-content: center; flex-wrap: wrap; }
+  .vw-body { padding: 18px; }
+  .vw-identity { margin-bottom: 24px; }
   .vw-chapters dl > div { grid-template-columns: 88px minmax(0, 1fr); }
 }
 /* 作成: 見本カードから選ぶ */

@@ -6,7 +6,7 @@ import { shrinkToDataUrl } from '../../inputs/resizeToDataUrl'
 import { getPresentation, useBeta } from '../../store/store'
 import { CARD_BACKGROUNDS } from '../../card/designs'
 
-export default function DesignPane({ card, onWebLayout }: { card: Card; onWebLayout: () => void }) {
+export default function DesignPane({ card }: { card: Card }) {
   const data = useBeta()
   const { actions } = data
   const presentation = getPresentation(data, card.id, 'card')
@@ -24,15 +24,7 @@ export default function DesignPane({ card, onWebLayout }: { card: Card; onWebLay
   return (
     <>
       <section className="vc-panel vc-stack">
-          <h2 className="vc-h2">背景と表示</h2>
-          <h3 className="vc-hint">Web の並べ方</h3>
-          <div className="vc-chips" role="group" aria-label="Web の並べ方">
-            {([['index', '目次つき'], ['single', '1列']] as const).map(([id, label]) => (
-              <button key={id} type="button" className="vc-chip" aria-pressed={(presentation.webLayout ?? 'index') === id} onClick={() => { save({ webLayout: id }); onWebLayout() }}>{label}</button>
-            ))}
-          </div>
-          <p className="vc-hint">並べ方の違いは、PC などの広い画面で出ます。スマホではどちらも1列です。</p>
-          <h3 className="vc-hint">背景</h3>
+          <h2 className="vc-h2">背景</h2>
           <div className="vc-chips" role="group" aria-label="カードの背景">
             <button type="button" className="vc-chip" aria-pressed={!presentation.background} onClick={() => save({ background: undefined })}>標準</button>
             {CARD_BACKGROUNDS.map((src, i) => (

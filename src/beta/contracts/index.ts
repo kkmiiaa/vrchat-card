@@ -175,8 +175,6 @@ export type Presentation = {
   cardId: string
   medium: Medium
   theme: Theme
-  /** Web 表示の章の並べ方。index は左に目次、single は1列 */
-  webLayout?: 'index' | 'single'
   /** カードの土台となるデザイン。未指定は自動で組み立てる「おまかせ」 */
   designId?: string
   /** 背景画像。未指定はテーマの背景 */

@@ -209,14 +209,11 @@ test('入力画面から直接、公開と共有ができる', async ({ page }) 
   await expectNoHorizontalScroll(page)
 })
 
-test('入力画面で Web 表示を確認でき、並べ方を選ぶと切り替わる', async ({ page }) => {
+test('入力画面で Web 表示を確認できる', async ({ page }) => {
   await page.goto('/beta/edit/p-me')
   const preview = page.getByRole('complementary', { name: 'プレビュー' })
-  await page.getByRole('tab', { name: /見せ方/ }).click()
-  await page.getByRole('button', { name: '1列' }).click()
-  await expect(preview.locator('.vw')).toHaveAttribute('data-layout', 'single')
-  await page.getByRole('button', { name: '目次つき' }).click()
-  await expect(preview.locator('.vw')).toHaveAttribute('data-layout', 'index')
+  await preview.getByRole('button', { name: 'Web', exact: true }).click()
+  await expect(preview.locator('.vw')).toBeVisible()
   await expectNoHorizontalScroll(page)
 
   // Web を見ている間も画像は保存できる

@@ -14,7 +14,7 @@ import CardPreview from '@/beta/ui/CardPreview'
 
 const MODES = [
   { key: 'content', label: '内容', note: '何を伝えるか' },
-  { key: 'design', label: '見せ方', note: '背景と表示' },
+  { key: 'design', label: '見せ方', note: '背景' },
 ] as const
 
 export default function EditPage({ params }: { params: Promise<{ cardId: string }> }) {
@@ -67,7 +67,7 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
       <div className="vc-editor">
         <div className="vc-pane vc-stack" role="tabpanel">
           {tab === 'content' && <ContentPane card={card} />}
-          {tab === 'design' && <DesignPane card={card} onWebLayout={() => setView('web')} />}
+          {tab === 'design' && <DesignPane card={card} />}
         </div>
         <aside className="vc-preview" aria-label="プレビュー">
           <div className="vc-row vc-between vc-preview-head">

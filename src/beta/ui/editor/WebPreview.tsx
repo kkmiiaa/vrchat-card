@@ -8,9 +8,9 @@ import { cardBackground } from '../../card/CardArtwork'
 import { getPresentation, useBeta } from '../../store/store'
 import CardWebView from '../CardWebView'
 
-/** CardWebView が2列で組む幅 */
-const WIDE = 1040
-/** 狭い画面（CSS が1列にする）での縮小率 */
+/** CardWebView の最大幅 */
+const WIDE = 600
+/** 狭い画面での縮小率 */
 const NARROW_ZOOM = 0.6
 
 export default function WebPreview({ card }: { card: PublicCard }) {
@@ -38,7 +38,7 @@ export default function WebPreview({ card }: { card: PublicCard }) {
 
   return (
     <div className="vc-web-preview" ref={ref} style={{ background: getBackgroundStyle(bg.type, bg.value as string | [string, string], null, CARD_BG_FALLBACK) ?? CARD_BG_FALLBACK }}>
-      <div style={size}>
+      <div style={{ ...size, margin: '0 auto' }}>
         <CardWebView catalog={data.catalog} card={card} presentation={presentation} />
       </div>
     </div>

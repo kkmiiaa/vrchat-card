@@ -7,6 +7,7 @@ import { buildForm, type FormEntry } from '../../domain/form'
 import { answeredValue } from '../../domain/values'
 import { designById, designItems, designsFor, templateLabel } from '../../card/designs'
 import { inputFor } from '../../inputs'
+import BackgroundPicker from './BackgroundPicker'
 import { cardItems, getPresentation, useBeta } from '../../store/store'
 
 function FieldRow({ card, entry }: { card: Card; entry: FormEntry }) {
@@ -74,6 +75,7 @@ export default function ContentPane({ card }: { card: Card }) {
   return (
     <>
       <TemplatePicker card={card} />
+      <BackgroundPicker card={card} />
       <p className="vc-hint" aria-live="polite">すべて任意です。入力済み {filled} / {entries.length}。</p>
 
       {sections.map(section => (

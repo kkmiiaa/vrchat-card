@@ -54,7 +54,6 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
           <ContentPane card={card} />
         </div>
         <aside className="vc-preview" aria-label="プレビュー">
-          <CardProgress card={card} />
           <div className="vc-modes" role="tablist" aria-label="プレビューの表示">
             {([['card', 'カード', '画像で保存する見た目'], ['web', 'Web', 'URL を開いた見た目']] as const).map(([id, label, note]) => (
               <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}>
@@ -69,6 +68,7 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
             </button>
           </div>
           {view === 'web' && <WebPreview card={shown} />}
+          <CardProgress card={card} />
           <CardActions card={card} cardRef={cardRef} overflow={overflow} />
         </aside>
       </div>

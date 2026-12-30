@@ -5,7 +5,14 @@ import type { CanonicalValue, Card } from '../contracts'
 import CardArtwork from '../card/CardArtwork'
 import { getPresentation, useBeta } from '../store/store'
 
-export default function CardPreview({ card, values }: { card: Card; values: Record<string, CanonicalValue> }) {
+type Props = {
+  card: Card
+  values: Record<string, CanonicalValue>
+  cardRef?: React.Ref<HTMLDivElement>
+  onOverflow?: (overflow: boolean) => void
+}
+
+export default function CardPreview({ card, values, cardRef, onOverflow }: Props) {
   const data = useBeta()
-  return <CardArtwork catalog={data.catalog} values={values} presentation={getPresentation(data, card.id, 'card')} />
+  return <CardArtwork catalog={data.catalog} values={values} presentation={getPresentation(data, card.id, 'card')} cardRef={cardRef} onOverflow={onOverflow} />
 }

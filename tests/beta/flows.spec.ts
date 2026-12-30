@@ -116,7 +116,7 @@ test('テンプレートと背景を変えても値は変わらず、画像カ�
   await expect(page.getByLabel('アクセント色')).toHaveCount(0)
 
   const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: '画像をダウンロード' }).click()
+  await page.getByRole('button', { name: '画像で保存' }).click()
   const file = await (await download).path()
   expect(fs.statSync(file).size).toBeGreaterThan(10_000)
   await expectNoHorizontalScroll(page)
@@ -210,6 +210,15 @@ test('同じ界隈で何枚でも作れ、共通の項目は引き継げる', as
   await page.locator('.vc-pick').filter({ hasText: 'VRChat' }).click()
   await expect(page.getByLabel(/管理名/)).toHaveValue('VRChat用 3')
   await expect(page.getByLabel('名前', { exact: true })).toHaveValue('')
+})
+
+test('入力画面から直接、公開と共有ができる', async ({ page }) => {
+  await createCard(page, 'すぐ公開', 'e2e-quick', 'VRChat')
+  await page.getByRole('tab', { name: /内容/ }).click()
+  await page.getByRole('button', { name: '公開', exact: true }).click()
+  await page.getByRole('dialog', { name: 'カードを公開しますか？' }).getByRole('button', { name: '公開する' }).click()
+  await expect(page.getByRole('dialog', { name: '公開中のカード' }).getByRole('link', { name: 'ページを見る' })).toHaveAttribute('href', '/beta/p/e2e-quick')
+  await expectNoHorizontalScroll(page)
 })
 
 test('トップは運営の見本を敷き詰め、利用者のカードを並べない', async ({ page }) => {

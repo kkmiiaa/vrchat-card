@@ -2,12 +2,13 @@
 
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { use, useState } from 'react'
+import { use, useRef, useState } from 'react'
 import { MOCK_ACCOUNT_ID } from '@/beta/data/seed'
 import { useBeta, publicCard } from '@/beta/store/store'
 import ContentPane from '@/beta/ui/editor/ContentPane'
 import DesignPane from '@/beta/ui/editor/DesignPane'
 import PublishPane from '@/beta/ui/editor/PublishPane'
+import CardActions from '@/beta/ui/editor/CardActions'
 import CardPreview from '@/beta/ui/CardPreview'
 
 const MODES = [
@@ -23,6 +24,8 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
   const search = useSearchParams()
   const tab = MODES.find(m => m.key === search.get('tab'))?.key ?? 'content'
   const [zoom, setZoom] = useState(false)
+  const [overflow, setOverflow] = useState(false)
+  const cardRef = useRef<HTMLDivElement>(null)
   const card = data.cards.find(p => p.id === cardId && p.accountId === MOCK_ACCOUNT_ID)
 
   if (!card) {
@@ -36,7 +39,6 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
 
   // プレビューは「公開したら他の人に見える内容」と同じにする
   const shown = publicCard(data, { ...card, status: 'published' })!
-  const cardMode = tab === 'design'
   const goto = (key: string) => {
     router.replace(`/beta/edit/${card.id}?tab=${key}`, { scroll: false })
   }
@@ -61,20 +63,19 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
         ))}
       </div>
 
-      <div className="vc-editor" data-split={!cardMode}>
+      <div className="vc-editor">
         <div className="vc-pane vc-stack" role="tabpanel">
           {tab === 'content' && <ContentPane card={card} />}
-          {tab === 'design' && <DesignPane card={card} values={shown.values} />}
+          {tab === 'design' && <DesignPane card={card} />}
           {tab === 'publish' && <PublishPane card={card} />}
         </div>
-        {!cardMode && (
-          <aside className="vc-preview" aria-label="プレビュー">
-            <p className="vc-hint">他の人にはこう見えます</p>
-            <button type="button" className="vc-preview-card" aria-label="カードを大きく見る" onClick={() => setZoom(true)}>
-              <CardPreview card={card} values={shown.values} />
-            </button>
-          </aside>
-        )}
+        <aside className="vc-preview" aria-label="プレビュー">
+          <p className="vc-hint">他の人にはこう見えます</p>
+          <button type="button" className="vc-preview-card" aria-label="カードを大きく見る" onClick={() => setZoom(true)}>
+            <CardPreview card={card} values={shown.values} cardRef={cardRef} onOverflow={setOverflow} />
+          </button>
+          <CardActions card={card} cardRef={cardRef} overflow={overflow} />
+        </aside>
       </div>
 
       {zoom && (

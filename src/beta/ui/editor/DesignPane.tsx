@@ -1,19 +1,12 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { toPng } from 'html-to-image'
-import type { CanonicalValue, Card } from '../../contracts'
+import { useState } from 'react'
+import type { Card } from '../../contracts'
 import { shrinkToDataUrl } from '../../inputs/resizeToDataUrl'
 import { getPresentation, useBeta } from '../../store/store'
-import CardArtwork, { CARD_SIZE } from '../../card/CardArtwork'
 import { CARD_BACKGROUNDS } from '../../card/designs'
 
-type Props = {
-  card: Card
-  values: Record<string, CanonicalValue>
-}
-
-export default function DesignPane({ card, values }: Props) {
+export default function DesignPane({ card }: { card: Card }) {
   const data = useBeta()
   const { actions } = data
   const presentation = getPresentation(data, card.id, 'card')
@@ -30,8 +23,6 @@ export default function DesignPane({ card, values }: Props) {
 
   return (
     <>
-      <CardStage card={card} values={values} />
-
       <section className="vc-panel vc-stack">
           <h2 className="vc-h2">背景と表示</h2>
           <h3 className="vc-hint">Web の並べ方</h3>
@@ -56,53 +47,7 @@ export default function DesignPane({ card, values }: Props) {
           </div>
           {imageError && <p role="alert" className="vc-error">{imageError}</p>}
         </section>
-
     </>
   )
 }
 
-function CardStage({ card, values }: {
-  card: Card
-  values: Record<string, CanonicalValue>
-}) {
-  const data = useBeta()
-  const presentation = getPresentation(data, card.id, 'card')
-  const size = CARD_SIZE
-  const cardRef = useRef<HTMLDivElement>(null)
-  const [overflow, setOverflow] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const download = async () => {
-    if (!cardRef.current) return
-    setBusy(true)
-    setError(null)
-    try {
-      const url = await toPng(cardRef.current, { width: size.width, height: cardRef.current.offsetHeight, pixelRatio: 2, cacheBust: true })
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `vaacard-${card.handle}.png`
-      a.click()
-    } catch {
-      setError('画像を作れませんでした。もう一度お試しください。')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <section className="vc-panel vc-stack">
-      <CardArtwork catalog={data.catalog} values={values} presentation={presentation} cardRef={cardRef} onOverflow={setOverflow} />
-      {overflow && (
-        <p role="alert" className="vc-error">
-          項目がカードに入りきりません。自己紹介などの長い文章を短くしてください。
-        </p>
-      )}
-      {error && <p role="alert" className="vc-error">{error}</p>}
-      <button type="button" className="vc-btn vc-btn-primary" disabled={overflow || busy} onClick={download}>
-        {busy ? '作成中…' : '画像をダウンロード'}
-      </button>
-      <p className="vc-hint">画像には公開設定の項目だけが入ります。ダウンロードした画像は、あとから非公開にしても回収できません。</p>
-    </section>
-  )
-}

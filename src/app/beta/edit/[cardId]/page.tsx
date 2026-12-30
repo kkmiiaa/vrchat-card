@@ -22,7 +22,7 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
   const router = useRouter()
   const search = useSearchParams()
   const tab = MODES.find(m => m.key === search.get('tab'))?.key ?? 'content'
-  const [preview, setPreview] = useState(false)
+  const [zoom, setZoom] = useState(false)
   const card = data.cards.find(p => p.id === cardId && p.accountId === MOCK_ACCOUNT_ID)
 
   if (!card) {
@@ -38,7 +38,6 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
   const shown = publicCard(data, { ...card, status: 'published' })!
   const cardMode = tab === 'design'
   const goto = (key: string) => {
-    setPreview(false)
     router.replace(`/beta/edit/${card.id}?tab=${key}`, { scroll: false })
   }
 
@@ -62,7 +61,7 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
         ))}
       </div>
 
-      <div className="vc-editor" data-preview={preview} style={cardMode ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}>
+      <div className="vc-editor" data-split={!cardMode}>
         <div className="vc-pane vc-stack" role="tabpanel">
           {tab === 'content' && <ContentPane card={card} />}
           {tab === 'design' && <DesignPane card={card} values={shown.values} />}
@@ -71,15 +70,17 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
         {!cardMode && (
           <aside className="vc-preview" aria-label="プレビュー">
             <p className="vc-hint">他の人にはこう見えます</p>
-            <CardPreview card={card} values={shown.values} />
+            <button type="button" className="vc-preview-card" aria-label="カードを大きく見る" onClick={() => setZoom(true)}>
+              <CardPreview card={card} values={shown.values} />
+            </button>
           </aside>
         )}
       </div>
 
-      {!cardMode && (
-        <button type="button" className="vc-btn vc-btn-primary vc-preview-toggle" onClick={() => setPreview(!preview)}>
-          {preview ? '編集に戻る' : 'プレビュー'}
-        </button>
+      {zoom && (
+        <div className="vc-zoom" role="dialog" aria-label="カードを大きく表示" onClick={() => setZoom(false)}>
+          <div><CardPreview card={card} values={shown.values} /></div>
+        </div>
       )}
     </div>
   )

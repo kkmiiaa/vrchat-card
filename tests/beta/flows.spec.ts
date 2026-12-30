@@ -40,13 +40,11 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
   await expect(field(page, 'vrchat.mic_on_rate')).toBeVisible()
   await expect(field(page, 'trpg.systems')).toHaveCount(0)
 
-  // 狭い画面ではプレビューに切り替えて確認する
-  const toggle = page.getByRole('button', { name: 'プレビュー' })
-  if (await toggle.isVisible()) {
-    await toggle.click()
-    await expect(page.getByRole('complementary', { name: 'プレビュー' }).getByText('テスト太郎').first()).toBeVisible()
-    await page.getByRole('button', { name: '編集に戻る' }).click()
-  }
+  // カードは入力中もいつも見えている
+  await page.locator('[data-field="vrchat.mic_on_rate"]').scrollIntoViewIfNeeded()
+  const preview = page.getByRole('complementary', { name: 'プレビュー' })
+  await expect(preview).toBeInViewport()
+  await expect(preview.getByText('テスト太郎').first()).toBeVisible()
 
   await field(page, 'vrchat.mic_on_rate').getByRole('slider').fill('90')
   await field(page, 'common.languages').getByRole('button', { name: '日本語' }).click()

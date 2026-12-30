@@ -1,14 +1,11 @@
 'use client'
 
 /** 保存と公開。入力のどこにいても押せる位置に置く */
-import Link from 'next/link'
 import { useState } from 'react'
 import { toPng } from 'html-to-image'
 import type { Card } from '../../contracts'
 import { CARD_SIZE } from '../../card/CardArtwork'
-import { useBeta } from '../../store/store'
-import { Dialog } from '../parts'
-import ShareButtons from '../ShareButtons'
+import ShareDialog from '../ShareDialog'
 
 type Props = {
   card: Card
@@ -17,13 +14,10 @@ type Props = {
 }
 
 export default function CardActions({ card, cardRef, overflow }: Props) {
-  const { catalog, actions } = useBeta()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const published = card.status === 'published'
-  const title = catalog.fields.find(f => f.role === 'title')
-  const named = !!title && card.values[title.id]?.answer.state === 'answered'
 
   const download = async () => {
     if (!cardRef.current) return
@@ -52,25 +46,7 @@ export default function CardActions({ card, cardRef, overflow }: Props) {
       </div>
       <p className="vc-hint">保存した画像は、あとから回収できません。</p>
 
-      <Dialog open={open} onClose={() => setOpen(false)} title={published ? '公開中のカード' : 'カードを公開しますか？'}>
-        <div className="vc-stack">
-            <p className="vc-hint">/beta/p/{card.handle}</p>
-            {published ? (
-              <div className="vc-row">
-                <ShareButtons handle={card.handle} />
-                <Link href={`/beta/p/${card.handle}`} className="vc-btn">ページを見る</Link>
-              </div>
-            ) : (
-              <>
-                <p className="vc-hint">入力した項目は、すべてページと画像に出ます。</p>
-                {!named && <p className="vc-error">公開するには、名前を入れてください。</p>}
-                <button type="button" className="vc-btn vc-btn-primary" disabled={!named} onClick={() => actions.updateCard(card.id, { status: 'published' })}>公開する</button>
-              </>
-            )}
-            <Link href={`/beta/edit/${card.id}?tab=publish`} className="vc-btn vc-btn-ghost" onClick={() => setOpen(false)}>公開の設定を開く</Link>
-            <button type="button" className="vc-btn vc-btn-ghost" onClick={() => setOpen(false)}>閉じる</button>
-        </div>
-      </Dialog>
+      <ShareDialog card={card} open={open} onClose={() => setOpen(false)} />
     </div>
   )
 }

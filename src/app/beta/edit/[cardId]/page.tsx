@@ -4,17 +4,16 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { use, useRef, useState } from 'react'
 import { MOCK_ACCOUNT_ID } from '@/beta/data/seed'
+import { scopeOf } from '@/beta/domain/scope'
 import { useBeta, publicCard } from '@/beta/store/store'
 import ContentPane from '@/beta/ui/editor/ContentPane'
 import DesignPane from '@/beta/ui/editor/DesignPane'
-import PublishPane from '@/beta/ui/editor/PublishPane'
 import CardActions from '@/beta/ui/editor/CardActions'
 import CardPreview from '@/beta/ui/CardPreview'
 
 const MODES = [
   { key: 'content', label: '内容', note: '何を伝えるか' },
   { key: 'design', label: '見せ方', note: '背景と表示' },
-  { key: 'publish', label: '公開', note: '誰に見せるか' },
 ] as const
 
 export default function EditPage({ params }: { params: Promise<{ cardId: string }> }) {
@@ -51,7 +50,7 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
             onChange={e => data.actions.updateCard(card.id, { internalName: e.target.value })} />
         </h1>
         <span className="vc-row">
-          <span className={card.status === 'published' ? 'vc-tag vc-tag-ok' : 'vc-tag'}>{card.status === 'published' ? '公開中' : '下書き'}</span>
+          <span className={card.status === 'published' ? 'vc-tag vc-tag-ok' : 'vc-tag'}>{scopeOf(card).label}</span>
           <span className="vc-hint">自動保存</span>
         </span>
       </div>
@@ -67,7 +66,6 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
         <div className="vc-pane vc-stack" role="tabpanel">
           {tab === 'content' && <ContentPane card={card} />}
           {tab === 'design' && <DesignPane card={card} />}
-          {tab === 'publish' && <PublishPane card={card} />}
         </div>
         <aside className="vc-preview" aria-label="プレビュー">
           <p className="vc-hint">他の人にはこう見えます</p>

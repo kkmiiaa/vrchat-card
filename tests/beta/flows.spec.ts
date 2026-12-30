@@ -26,9 +26,9 @@ async function createCard(page: Page, name: string, community: string) {
   await page.locator('.vc-pick').filter({ hasText: community }).click()
   await expect(page).toHaveURL(/\/beta\/edit\//)
   await page.getByLabel('名前', { exact: true }).fill(name)
-  await page.getByRole('tab', { name: /公開/ }).click()
+  await page.getByRole('button', { name: '公開', exact: true }).click()
   const href = await page.getByRole('link', { name: '公開前に確認' }).getAttribute('href')
-  await page.getByRole('tab', { name: /内容/ }).click()
+  await page.getByRole('button', { name: '閉じる' }).click()
   return href!.replace('/beta/p/', '')
 }
 
@@ -57,10 +57,10 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
   await expect(page.getByRole('status')).toHaveText('0件')
 
   await page.goto('/beta/me')
-  await page.getByRole('article', { name: 'VRChat用' }).filter({ hasText: handle }).getByRole('link', { name: '公開設定' }).click()
-  await page.getByRole('button', { name: 'この内容で公開する' }).click()
-  await page.getByLabel('プロフィールページと検索に載せる').check()
-  await expect(page.getByText('公開中').first()).toBeVisible()
+  await page.getByRole('article', { name: 'VRChat用' }).filter({ hasText: handle }).getByRole('button', { name: '公開の範囲・共有' }).click()
+  await page.getByRole('radio', { name: 'みんなに公開' }).check()
+  await page.getByRole('button', { name: '閉じる' }).click()
+  await expect(page.getByRole('article', { name: 'VRChat用' }).filter({ hasText: handle })).toContainText('みんなに公開')
   await expectNoHorizontalScroll(page)
 
   await page.goto(`/beta/p/${handle}`)
@@ -79,8 +79,8 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
 
 test('プロフィールページには載せたカードだけが並び、載せないカードからはたどれない', async ({ page }) => {
   const handle = await createCard(page, 'ひみつの名前', 'TRPG')
-  await page.getByRole('tab', { name: /公開/ }).click()
-  await page.getByRole('button', { name: 'この内容で公開する' }).click()
+  await page.getByRole('button', { name: '公開', exact: true }).click()
+  await page.getByRole('radio', { name: 'URL を知っている人だけ' }).check()
 
   await page.goto('/beta/u/yuzu')
   await expect(page.getByRole('link', { name: /ゆず/ }).filter({ hasText: 'VRChat' })).toHaveCount(1)
@@ -117,7 +117,7 @@ test('カードの複製', async ({ page }) => {
   await page.goto('/beta/me')
   await page.getByRole('article', { name: 'VRChat用' }).getByRole('button', { name: '複製' }).click()
   await expect(page.getByLabel(/管理名/)).toHaveValue('VRChat用 のコピー')
-  await expect(page.getByText('下書き').first()).toBeVisible()
+  await expect(page.getByText('非公開').first()).toBeVisible()
 })
 
 test('運営: 項目と界隈を足すと専用テンプレートなしで使える', async ({ page }) => {
@@ -204,8 +204,8 @@ test('入力画面から直接、公開と共有ができる', async ({ page }) 
   const handle = await createCard(page, 'すぐ公開', 'VRChat')
   await page.getByRole('tab', { name: /内容/ }).click()
   await page.getByRole('button', { name: '公開', exact: true }).click()
-  await page.getByRole('dialog', { name: 'カードを公開しますか？' }).getByRole('button', { name: '公開する' }).click()
-  await expect(page.getByRole('dialog', { name: '公開中のカード' }).getByRole('link', { name: 'ページを見る' })).toHaveAttribute('href', `/beta/p/${handle}`)
+  await page.getByRole('radio', { name: 'URL を知っている人だけ' }).check()
+  await expect(page.getByRole('dialog', { name: '公開の範囲' }).getByRole('link', { name: 'ページを見る' })).toHaveAttribute('href', `/beta/p/${handle}`)
   await expectNoHorizontalScroll(page)
 })
 
@@ -223,6 +223,6 @@ test('作成は界隈を選ぶだけ。名前がないと公開できない', as
   await page.goto('/beta/create')
   await page.locator('.vc-pick').filter({ hasText: 'TRPG' }).click()
   await expect(page).toHaveURL(/\/beta\/edit\//)
-  await page.getByRole('tab', { name: /公開/ }).click()
-  await expect(page.getByRole('button', { name: 'この内容で公開する' })).toBeDisabled()
+  await page.getByRole('button', { name: '公開', exact: true }).click()
+  await expect(page.getByRole('radio', { name: 'みんなに公開' })).toBeDisabled()
 })

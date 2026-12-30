@@ -108,3 +108,4 @@ UI の検証は補助であり、**サーバーは同じ規則を必ず再検証
 任意。値を開く先の URL で、`{value}` を入力値に置き換える（例: X）。未指定の `handle` はクリックでコピーする。
 
 2026-12-30: 画面からは項目ごとの公開・検索の切り替えと URL の設定を外した。`CardFieldValue.visibility` / `searchable` は契約に残すが、新しい回答は常に公開で始まる。`handle` は自動で付く。
+公開の範囲は画面では1つの選択にし、`status` と `listed` の組で保存する（非公開=draft、URL を知っている人だけ=published かつ listed=false、みんなに公開=published かつ listed=true）。

@@ -6,7 +6,8 @@ import { useState } from 'react'
 import { MOCK_ACCOUNT_ID } from '@/beta/data/seed'
 import { useBeta } from '@/beta/store/store'
 import { Dialog } from '@/beta/ui/parts'
-import ShareButtons from '@/beta/ui/ShareButtons'
+import ShareDialog from '@/beta/ui/ShareDialog'
+import { scopeOf } from '@/beta/domain/scope'
 
 export default function MyPage() {
   const { catalog, profiles, cards, actions } = useBeta()
@@ -15,6 +16,7 @@ export default function MyPage() {
   const mine = cards.filter(p => p.accountId === MOCK_ACCOUNT_ID)
   const [deleting, setDeleting] = useState<string | null>(null)
   const target = mine.find(p => p.id === deleting)
+  const [sharing, setSharing] = useState<string | null>(null)
   const nameField = catalog.fields.find(f => f.role === 'title')
 
   return (
@@ -29,7 +31,7 @@ export default function MyPage() {
           <h2 className="vc-h2">プロフィール</h2>
           <Link href={`/beta/u/${me.slug}`} className="vc-btn vc-btn-sm">プロフィールページを見る</Link>
         </div>
-        <p className="vc-hint">あなたのカード一覧になるページです。載せるカードは、カードごとに公開設定で選びます。</p>
+        <p className="vc-hint">あなたのカード一覧になるページです。「みんなに公開」にしたカードだけが並びます。</p>
         <label className="vc-label" htmlFor="me-name">表示名</label>
         <input id="me-name" className="vc-input" value={me.displayName} maxLength={30} onChange={e => actions.updateProfile({ displayName: e.target.value })} />
         <label className="vc-label" htmlFor="me-bio">自己紹介</label>
@@ -44,13 +46,12 @@ export default function MyPage() {
         {mine.map(card => {
           const entry = nameField && card.values[nameField.id]
           const name = entry?.answer.state === 'answered' ? String(entry.answer.value) : '名前未設定'
-          const published = card.status === 'published'
+          const scope = scopeOf(card)
           return (
             <article key={card.id} className="vc-panel vc-stack" style={{ gap: 10 }} aria-label={card.internalName}>
               <div className="vc-row vc-between">
                 <h2 className="vc-h2">{card.internalName}</h2>
-                <span className={published ? 'vc-tag vc-tag-ok' : 'vc-tag'}>{published ? '公開中' : '下書き'}</span>
-                {published && !card.listed && <span className="vc-tag">一覧に載せない</span>}
+                <span className={scope.id === 'private' ? 'vc-tag' : 'vc-tag vc-tag-ok'}>{scope.label}</span>
               </div>
               <div>
                 <b>{name}</b>
@@ -64,9 +65,9 @@ export default function MyPage() {
               <div className="vc-row">
                 <Link href={`/beta/edit/${card.id}`} className="vc-btn vc-btn-primary vc-btn-sm">編集</Link>
                 <Link href={`/beta/p/${card.handle}`} className="vc-btn vc-btn-sm">表示</Link>
-                <Link href={`/beta/edit/${card.id}?tab=publish`} className="vc-btn vc-btn-sm">公開設定</Link>
+                <button type="button" className="vc-btn vc-btn-sm" onClick={() => setSharing(card.id)}>公開の範囲・共有</button>
               </div>
-              {published && <div className="vc-row"><ShareButtons handle={card.handle} /></div>}
+              <ShareDialog card={card} open={sharing === card.id} onClose={() => setSharing(null)} />
               <div className="vc-row">
                 <button type="button" className="vc-btn vc-btn-ghost vc-btn-sm"
                   onClick={() => router.push(`/beta/edit/${actions.duplicateCard(card.id)}`)}>複製</button>

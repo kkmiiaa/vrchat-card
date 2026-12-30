@@ -33,7 +33,7 @@ export default function PublicCardPage({ params }: { params: Promise<{ handle: s
     <div>
       {owner && (
         <div className="vc-banner vc-row" style={{ justifyContent: 'center' }}>
-          {card.status === 'draft' ? '下書きのプレビューです。他の人には見えません。' : 'あなたの公開ページです。'}
+          {card.status === 'draft' ? '非公開のプレビューです。他の人には見えません。' : 'あなたの公開ページです。'}
           <Link href={`/beta/edit/${card.id}`} className="vc-btn vc-btn-sm">編集する</Link>
         </div>
       )}

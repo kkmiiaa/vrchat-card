@@ -104,11 +104,16 @@ textarea.vc-input { resize: vertical; }
 
 /* トップ: 見本カードを敷き詰め、中央に入口を置く */
 .vc-main:has(.vc-wall) { max-width: none; padding: 0 0 96px; }
-.vc-wall { position: relative; overflow: hidden; display: grid; place-items: center; min-height: max(520px, calc(100svh - 140px)); }
+.vc-wall { position: relative; overflow: hidden; display: grid; place-items: center; min-height: max(520px, calc(100svh - 210px)); }
 .vc-wall-cards { position: absolute; top: 10px; left: 0; }
-.vc-wall-cards > div { display: flex; gap: 10px; width: max-content; margin: 0 0 10px -30px; }
-.vc-wall-cards > div:nth-child(even) { margin-left: -100px; }
-.vc-wall-cards img { width: 200px; height: auto; border-radius: 8px; }
+/* 行ごとに逆向きへゆっくり流す。同じ並びを3巡置き、1巡ぶん動いたら戻すと継ぎ目が出ない（間隔は margin にして幅を割り切る） */
+.vc-wall-cards > div { display: flex; width: max-content; margin: 0 0 10px; animation: vc-drift 80s linear infinite; }
+.vc-wall-cards > div:nth-child(even) { animation-direction: reverse; animation-duration: 100s; }
+.vc-wall-cards img { width: 200px; height: auto; margin-right: 10px; border-radius: 8px; }
+@keyframes vc-drift { to { transform: translateX(-33.3333%); } }
+@media (prefers-reduced-motion: reduce) { .vc-wall-cards > div { animation: none; } }
+.vc-wall-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.vc-wall-below { max-width: 1040px; margin: 0 auto; padding: 32px 16px 0; }
 .vc-wall::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 100% 42% at 50% 50%, rgba(255,255,255,.95) 0%, rgba(255,255,255,.69) 60%, rgba(255,255,255,.2) 100%); }
 .vc-wall-panel { position: relative; z-index: 1; width: min(500px, calc(100% - 48px)); padding: 30px 18px; text-align: center; background: #fff; border-radius: 24px; box-shadow: 0 22px 60px rgba(31,58,90,.22); }
 .vc-wall-panel h1 { font-size: 32px; font-weight: 900; color: var(--vc-accent); }
@@ -117,10 +122,10 @@ textarea.vc-input { resize: vertical; }
 .vc-wall-panel .vc-btn { width: 240px; min-height: 52px; font-size: 15px; }
 @media (min-width: 900px) {
   .vc-main:has(.vc-wall) { padding: 0 0 48px; }
-  .vc-wall { min-height: max(520px, calc(100svh - 82px)); }
-  .vc-wall-cards > div { gap: 16px; margin-bottom: 16px; }
-  .vc-wall-cards > div:nth-child(even) { margin-left: -150px; }
-  .vc-wall-cards img { width: 300px; }
+  .vc-wall { min-height: max(520px, calc(100svh - 160px)); }
+  .vc-wall-cards > div { margin-bottom: 16px; }
+  .vc-wall-cards img { width: 300px; margin-right: 16px; }
+  .vc-wall-below { padding: 40px 24px 0; }
   .vc-wall::after { background: radial-gradient(ellipse 55% 45% at 50% 50%, rgba(255,255,255,.93) 0%, rgba(255,255,255,.67) 55%, rgba(255,255,255,.2) 100%); }
   .vc-wall-panel { padding: 38px 30px; }
   .vc-wall-panel h1 { font-size: 40px; }

@@ -171,7 +171,7 @@ test('公開ページはカードと Web を切り替えられ、URL に残る',
   await expect(page.locator('.vw a[href="https://x.com/yuzu_vrc"]')).toHaveCount(1)
   await page.reload()
   await expect(page.locator('.vw')).toBeVisible()
-  await page.getByRole('button', { name: 'カード', exact: true }).click()
+  await page.getByRole('button', { name: 'カード表示', exact: true }).click()
   await expect(page).not.toHaveURL(/view=/)
 })
 

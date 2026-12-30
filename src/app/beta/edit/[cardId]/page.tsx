@@ -55,7 +55,7 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
         </div>
         <aside className="vc-preview" aria-label="プレビュー">
           <div className="vc-modes" role="tablist" aria-label="プレビューの表示">
-            {([['card', 'カード', '画像で保存する見た目'], ['web', 'Web表示', 'URL を開いた見た目']] as const).map(([id, label, note]) => (
+            {([['card', 'カード表示', '画像で保存する見た目'], ['web', 'Web表示', 'URL を開いた見た目']] as const).map(([id, label, note]) => (
               <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}>
                 <b>{label}</b><span>{note}</span>
               </button>

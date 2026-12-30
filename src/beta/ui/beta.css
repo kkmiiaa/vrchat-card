@@ -144,11 +144,13 @@ textarea.vc-input { resize: vertical; }
 /* カードを見ながら書く。狭い画面は上に固定、広い画面は右に大きく置く */
 .vc-editor { display: flex; flex-direction: column; gap: 16px; }
 .vc-editor-head { align-items: flex-end; }
-.vc-editor-head > .vc-row { min-height: 44px; }
-.vc-name { display: grid; gap: 4px; flex: 1; max-width: 440px; min-width: 220px; }
+.vc-editor-head > .vc-row { min-height: 36px; }
+/* 見出しの下の段組みより目立たないように、枠は操作するときだけ出す */
+.vc-name { display: grid; gap: 0; flex: 1; max-width: 260px; min-width: 220px; }
 .vc-name-box { position: relative; display: block; }
-.vc-name-box .vc-input { font-weight: 700; padding-right: 40px; }
-.vc-name-box svg { position: absolute; right: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); fill: none; stroke: var(--vc-accent); stroke-width: 2; stroke-linejoin: round; pointer-events: none; }
+.vc-name-box .vc-input { min-height: 36px; padding: 2px 32px 2px 0; font-weight: 800; border-color: transparent; border-radius: 0; background: transparent; }
+.vc-name-box .vc-input:hover, .vc-name-box .vc-input:focus { border-bottom-color: var(--vc-line-strong); }
+.vc-name-box svg { position: absolute; right: 6px; top: 50%; width: 15px; height: 15px; transform: translateY(-50%); fill: none; stroke: var(--vc-accent); stroke-width: 2; stroke-linejoin: round; pointer-events: none; }
 .vc-modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-bottom: 8px; background: var(--vc-accent-soft); border: 1px solid var(--vc-line); border-radius: 18px; padding: 4px; }
 .vc-modes button { min-height: 36px; border: 0; border-radius: 12px; background: transparent; font: inherit; color: var(--vc-sub); cursor: pointer; }
 .vc-modes button b { display: block; font-size: 15px; line-height: 1.3; }

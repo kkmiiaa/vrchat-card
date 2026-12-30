@@ -13,35 +13,22 @@ function FieldRow({ card, entry }: { card: Card; entry: FormEntry }) {
   const { catalog, actions } = useBeta()
   const { field } = entry
   const current = card.values[field.id]
-  const declined = current?.answer.state === 'declined'
   const { Component } = inputFor(field)
   const id = `f-${card.id}-${field.id}`
   const tags = catalog.communities.filter(c => entry.communityIds.includes(c.id))
 
   return (
-    <div className="vc-field" data-declined={declined} data-field={field.key}>
-      <div className="vc-row vc-between">
-        <label className="vc-label" htmlFor={id}>
-          {field.label}{' '}
-          {entry.recommendation === 'recommended' && <span className="vc-tag vc-tag-accent">おすすめ</span>}{' '}
-          {tags.map(c => <span key={c.id} className="vc-tag">{c.emoji} {c.label}</span>)}
-        </label>
-        {field.role !== 'title' && (
-          <button type="button" className="vc-btn vc-btn-ghost vc-btn-sm" aria-pressed={declined}
-            onClick={() => actions.setAnswer(card.id, field.id, declined ? null : { state: 'declined' })}>
-            {declined ? '回答する' : '回答しない'}
-          </button>
-        )}
-      </div>
+    <div className="vc-field" data-field={field.key}>
+      <label className="vc-label" htmlFor={id}>
+        {field.label}{' '}
+        {entry.recommendation === 'recommended' && <span className="vc-tag vc-tag-accent">おすすめ</span>}{' '}
+        {tags.map(c => <span key={c.id} className="vc-tag">{c.emoji} {c.label}</span>)}
+      </label>
       {field.description && <p className="vc-hint">{field.description}</p>}
-      {declined ? (
-        <p className="vc-hint">「回答しない」を選んでいます。</p>
-      ) : (
-        <div className="vc-field-input">
-          <Component key={id} id={id} field={field} value={answeredValue(current)}
-            onChange={value => actions.setAnswer(card.id, field.id, value === null ? null : { state: 'answered', value })} />
-        </div>
-      )}
+      <div className="vc-field-input">
+        <Component key={id} id={id} field={field} value={answeredValue(current)}
+          onChange={value => actions.setAnswer(card.id, field.id, value === null ? null : { state: 'answered', value })} />
+      </div>
     </div>
   )
 }

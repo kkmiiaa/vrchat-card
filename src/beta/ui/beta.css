@@ -165,7 +165,6 @@ textarea.vc-input { resize: vertical; }
 }
 .vc-field { padding: 14px 0; border-top: 1px solid var(--vc-line); }
 .vc-field:first-of-type { border-top: 0; }
-.vc-field[data-declined="true"] .vc-field-input { display: none; }
 .vc-card-stage { overflow: hidden; border-radius: 12px; border: 1px solid var(--vc-line); }
 .vc-card-stage > div { transform-origin: top left; }
 

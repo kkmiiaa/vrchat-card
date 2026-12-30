@@ -1,9 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Community, PublicCard } from '../contracts'
-import { useBeta, getPresentation, publicCard } from '../store/store'
+import { useBeta, getPresentation } from '../store/store'
 import CardArtwork from '../card/CardArtwork'
 
 export function CommunityTile({ community, count }: { community: Community; count: number }) {
@@ -43,28 +43,6 @@ export function ResultCard({ card }: { card: PublicCard }) {
   )
 }
 
-/** テーマを自分で切り替えていくトップの見本 */
-export function FaceDeck() {
-  const data = useBeta()
-  const [index, setIndex] = useState(0)
-  const faces = data.cards.filter(p => p.status === 'published' && data.presentations.some(x => x.cardId === p.id))
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timer = setInterval(() => setIndex(i => i + 1), 3200)
-    return () => clearInterval(timer)
-  }, [])
-
-  if (!faces.length) return null
-  const card = faces[index % faces.length]
-  // 公開ページと同じ投影を通し、非公開の値や所属を出さない
-  const shown = publicCard(data, card)!
-  return (
-    <div aria-hidden style={{ width: '100%', maxWidth: 560, margin: '0 auto', pointerEvents: 'none' }}>
-      <CardArtwork catalog={data.catalog} values={shown.values} presentation={getPresentation(data, card.id, 'card')} />
-    </div>
-  )
-}
 
 export function Dialog({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)

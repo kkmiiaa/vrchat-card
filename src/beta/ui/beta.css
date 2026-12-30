@@ -102,15 +102,31 @@ textarea.vc-input { resize: vertical; }
 .vc-dialog { border: 0; border-radius: var(--vc-r); padding: 20px; width: min(420px, calc(100vw - 32px)); margin: auto; color: var(--vc-ink); }
 .vc-dialog::backdrop { background: rgba(10,12,20,.5); }
 
-/* ─── top page ─── */
-.vc-hero { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 20px; padding: 40px 0 8px; }
-.vc-hero > :not(.vc-bubbles) { position: relative; }
-.vc-hero h1 { font-size: clamp(38px, 9vw, 60px); font-weight: 900; letter-spacing: -.03em; line-height: 1.2; }
-.vc-hero-lead { max-width: 420px; color: #9ca3af; font-size: 15px; }
-.vc-pill { display: inline-flex; gap: 8px; padding: 5px 16px; border-radius: 999px; background: var(--vc-accent-soft); border: 1px solid var(--vc-line-strong); color: #0ea5e9; font-size: 12px; font-weight: 700; }
-.vc-bubbles { position: absolute; inset: -20px -16px 0; overflow: hidden; pointer-events: none; }
-.vc-bubbles i { position: absolute; border-radius: 50%; font-style: normal; font-weight: 900; }
-@media (prefers-reduced-motion: reduce) { .vc-bubbles i, .vc-root .lp-gradient-flow { animation: none; } }
+/* トップ: 見本カードを敷き詰め、中央に入口を置く */
+.vc-main:has(.vc-wall) { max-width: none; padding: 0 0 96px; }
+.vc-wall { position: relative; overflow: hidden; display: grid; place-items: center; min-height: max(520px, calc(100svh - 140px)); }
+.vc-wall-cards { position: absolute; top: 10px; left: 0; }
+.vc-wall-cards > div { display: flex; gap: 10px; width: max-content; margin: 0 0 10px -30px; }
+.vc-wall-cards > div:nth-child(even) { margin-left: -100px; }
+.vc-wall-cards img { width: 200px; height: auto; border-radius: 8px; }
+.vc-wall::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 100% 42% at 50% 50%, rgba(255,255,255,.95) 0%, rgba(255,255,255,.69) 60%, rgba(255,255,255,.2) 100%); }
+.vc-wall-panel { position: relative; z-index: 1; width: min(500px, calc(100% - 48px)); padding: 30px 18px; text-align: center; background: #fff; border-radius: 24px; box-shadow: 0 22px 60px rgba(31,58,90,.22); }
+.vc-wall-panel h1 { font-size: 32px; font-weight: 900; color: var(--vc-accent); }
+.vc-wall-panel p { margin: 14px 0 24px; font-size: 13px; line-height: 1.9; }
+.vc-wall-panel p span { display: block; }
+.vc-wall-panel .vc-btn { width: 240px; min-height: 52px; font-size: 15px; }
+@media (min-width: 900px) {
+  .vc-main:has(.vc-wall) { padding: 0 0 48px; }
+  .vc-wall { min-height: max(520px, calc(100svh - 82px)); }
+  .vc-wall-cards > div { gap: 16px; margin-bottom: 16px; }
+  .vc-wall-cards > div:nth-child(even) { margin-left: -150px; }
+  .vc-wall-cards img { width: 300px; }
+  .vc-wall::after { background: radial-gradient(ellipse 55% 45% at 50% 50%, rgba(255,255,255,.93) 0%, rgba(255,255,255,.67) 55%, rgba(255,255,255,.2) 100%); }
+  .vc-wall-panel { padding: 38px 30px; }
+  .vc-wall-panel h1 { font-size: 40px; }
+  .vc-wall-panel p { font-size: 15px; }
+  .vc-wall-panel p span { display: inline; }
+}
 .vc-com { display: block; background: color-mix(in srgb, var(--com) 7%, #fff); border: 2px solid color-mix(in srgb, var(--com) 28%, #fff); }
 .vc-com { transition: transform .3s, box-shadow .3s; }
 .vc-com:hover { border-color: var(--com); transform: translateY(-4px); box-shadow: 0 14px 30px rgba(0,170,219,.14); }

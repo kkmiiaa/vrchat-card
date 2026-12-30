@@ -38,15 +38,15 @@ export default function BetaTopPage() {
 
       <div className="vc-wall-below vc-stack-lg">
         <section className="vc-stack">
-          <div className="vc-row vc-between">
-            <h2 className="vc-h1">いろいろな界隈で使えます</h2>
-            <Link href="/beta/communities" className="vc-btn vc-btn-ghost">すべて見る</Link>
-          </div>
+          <h2 className="vc-h1">いろいろな界隈で使えます</h2>
           <p className="vc-lead">界隈ごとに、聞かれる項目が変わります。カードは界隈ごとに分けて持てます。</p>
           <div className="vc-grid">
             {catalog.communities.filter(c => c.lifecycle === 'active').map(c => (
               <CommunityTile key={c.id} community={c} count={published.filter(p => p.listed && p.communityId === c.id).length} />
             ))}
+          </div>
+          <div className="vc-row" style={{ justifyContent: 'center' }}>
+            <Link href="/beta/communities" className="vc-btn vc-btn-ghost">すべての界隈を見る</Link>
           </div>
         </section>
 

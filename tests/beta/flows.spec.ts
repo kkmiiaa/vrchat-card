@@ -23,8 +23,6 @@ async function expectNoHorizontalScroll(page: Page) {
 async function createCard(page: Page, name: string, handle: string, community: string) {
   await page.goto('/beta/create')
   await page.locator('.vc-pick').filter({ hasText: community }).click()
-  await expect(page).toHaveURL(/community=/)
-  await page.locator('.vc-pick').first().click()
   await expect(page).toHaveURL(/\/beta\/edit\//)
   await page.getByLabel('名前', { exact: true }).fill(name)
   await page.getByRole('tab', { name: /公開/ }).click()
@@ -60,7 +58,7 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
   await expect(page.getByRole('status')).toHaveText('0件')
 
   await page.goto('/beta/me')
-  await page.getByRole('article', { name: 'VRChat V1' }).filter({ hasText: 'e2e-taro' }).getByRole('link', { name: '公開設定' }).click()
+  await page.getByRole('article', { name: 'VRChat用' }).filter({ hasText: 'e2e-taro' }).getByRole('link', { name: '公開設定' }).click()
   await expect(page.getByLabel('性別を公開')).not.toBeChecked()
   await page.getByRole('button', { name: 'この内容で公開する' }).click()
   await page.getByLabel('プロフィールページと検索に載せる').check()
@@ -191,19 +189,28 @@ test('公開ページはカードと Web を切り替えられ、URL に残る',
   await expect(page).not.toHaveURL(/view=/)
 })
 
-test('同じ界隈で何枚でも作れ、テンプレートで聞かれる項目が変わり、共通の項目は引き継げる', async ({ page }) => {
-  await page.goto('/beta/edit/p-me?tab=design')
-  await page.getByRole('link', { name: '別のテンプレートで新しく作る' }).click()
-  await page.locator('.vc-pick').filter({ hasText: 'VRChat' }).click()
-  await expect(page.getByLabel('内容を引き継ぐカード')).toHaveValue('p-me')
-  await page.locator('.vc-pick').filter({ hasText: 'VRChat V2' }).click()
-  await expect(page.getByLabel('名前', { exact: true })).toHaveValue('ゆず')
-  await expect(field(page, 'vrchat.trust_rank')).toBeVisible()
-  await expect(page.getByLabel(/管理名/)).toHaveValue('VRChat V2')
+test('入力画面でテンプレートを選ぶと聞かれる項目が変わり、入力は残る', async ({ page }) => {
+  await page.goto('/beta/edit/p-me')
+  await expect(field(page, 'vrchat.trust_rank')).toHaveCount(0)
+  await page.getByRole('button', { name: 'VRChat V2' }).click()
+  await field(page, 'vrchat.trust_rank').getByRole('button', { name: 'Trusted User' }).click()
+  await page.getByRole('button', { name: 'VRChat V1' }).click()
+  await expect(page.getByText('このテンプレートに無いので公開されません')).toContainText('Trust Rank')
+  await page.goto('/beta/p/yuzu?view=web')
+  await expect(page.locator('.vw')).toBeVisible()
+  await expect(page.locator('.vw')).not.toContainText('Trusted User')
+})
 
-  await page.goto('/beta/create?community=vrchat')
-  await page.locator('.vc-pick').filter({ hasText: 'VRChat V2' }).click()
-  await expect(page.getByLabel(/管理名/)).toHaveValue('VRChat V2 2')
+test('同じ界隈で何枚でも作れ、共通の項目は引き継げる', async ({ page }) => {
+  await page.goto('/beta/create')
+  await page.getByLabel('内容を引き継ぐカード').selectOption('p-me')
+  await page.locator('.vc-pick').filter({ hasText: 'VRChat' }).click()
+  await expect(page.getByLabel('名前', { exact: true })).toHaveValue('ゆず')
+  await expect(page.getByLabel(/管理名/)).toHaveValue('VRChat用 2')
+
+  await page.goto('/beta/create')
+  await page.locator('.vc-pick').filter({ hasText: 'VRChat' }).click()
+  await expect(page.getByLabel(/管理名/)).toHaveValue('VRChat用 3')
   await expect(page.getByLabel('名前', { exact: true })).toHaveValue('')
 })
 
@@ -217,10 +224,9 @@ test('トップは運営の見本を敷き詰め、利用者のカードを並�
   await expect(page).toHaveURL(/\/beta\/create/)
 })
 
-test('作成は界隈とテンプレートを選ぶだけ。名前がないと公開できない', async ({ page }) => {
+test('作成は界隈を選ぶだけ。名前がないと公開できない', async ({ page }) => {
   await page.goto('/beta/create')
   await page.locator('.vc-pick').filter({ hasText: 'TRPG' }).click()
-  await page.locator('.vc-pick').filter({ hasText: 'TRPG 自己紹介' }).click()
   await expect(page).toHaveURL(/\/beta\/edit\//)
   await page.getByRole('tab', { name: /公開/ }).click()
   await expect(page.getByRole('button', { name: 'この内容で公開する' })).toBeDisabled()

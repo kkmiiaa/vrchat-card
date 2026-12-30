@@ -1,13 +1,12 @@
 'use client'
 
-import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { toPng } from 'html-to-image'
 import type { CanonicalValue, Card } from '../../contracts'
 import { shrinkToDataUrl } from '../../inputs/resizeToDataUrl'
 import { getPresentation, useBeta } from '../../store/store'
 import CardArtwork, { CARD_SIZE } from '../../card/CardArtwork'
-import { CARD_BACKGROUNDS, designById, designItems, templateLabel } from '../../card/designs'
+import { CARD_BACKGROUNDS } from '../../card/designs'
 
 type Props = {
   card: Card
@@ -16,12 +15,8 @@ type Props = {
 
 export default function DesignPane({ card, values }: Props) {
   const data = useBeta()
-  const { catalog, actions } = data
+  const { actions } = data
   const presentation = getPresentation(data, card.id, 'card')
-  const design = designById(presentation.designId)
-  // 入力済みだが、このテンプレートに無いので公開されない項目
-  const items = designItems(design)
-  const unused = items ? catalog.fields.filter(f => card.values[f.id]?.answer.state === 'answered' && !items.has(f.id)).map(f => f.label) : []
   const save = (patch: Partial<typeof presentation>) => actions.savePresentation({ ...presentation, ...patch })
   const [imageError, setImageError] = useState<string | null>(null)
   const upload = async (file: File) => {
@@ -38,11 +33,7 @@ export default function DesignPane({ card, values }: Props) {
       <CardStage card={card} values={values} />
 
       <section className="vc-panel vc-stack">
-          <div className="vc-row vc-between">
-            <h2 className="vc-h2">テンプレート: {templateLabel(design, catalog.communities.find(c => c.id === card.communityId))}</h2>
-            <Link className="vc-btn vc-btn-sm" href={`/beta/create?copy=${card.id}`}>別のテンプレートで新しく作る</Link>
-          </div>
-          {unused.length > 0 && <p className="vc-hint">このテンプレートに無いので公開されません（入力は残ります）: {unused.join('、')}</p>}
+          <h2 className="vc-h2">背景と表示</h2>
           <h3 className="vc-hint">Web の並べ方</h3>
           <div className="vc-chips" role="group" aria-label="Web の並べ方">
             {([['index', '目次つき'], ['single', '1列']] as const).map(([id, label]) => (

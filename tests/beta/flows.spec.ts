@@ -116,7 +116,7 @@ test('テンプレートと背景を変えても値は変わらず、画像カ�
 test('カードの複製', async ({ page }) => {
   await page.goto('/beta/me')
   await page.getByRole('article', { name: 'VRChat用' }).getByRole('button', { name: '複製' }).click()
-  await expect(page.getByLabel(/管理名/)).toHaveValue('VRChat用 のコピー')
+  await expect(page.getByLabel(/カードの名前/)).toHaveValue('VRChat用 のコピー')
   await expect(page.getByText('非公開').first()).toBeVisible()
 })
 
@@ -192,11 +192,11 @@ test('同じ界隈で何枚でも作れ、共通の項目は引き継げる', as
   await page.getByLabel('内容を引き継ぐカード').selectOption('p-me')
   await page.locator('.vc-pick').filter({ hasText: 'VRChat' }).click()
   await expect(page.getByLabel('名前', { exact: true })).toHaveValue('ゆず')
-  await expect(page.getByLabel(/管理名/)).toHaveValue('VRChat用 2')
+  await expect(page.getByLabel(/カードの名前/)).toHaveValue('VRChat用 2')
 
   await page.goto('/beta/create')
   await page.locator('.vc-pick').filter({ hasText: 'VRChat' }).click()
-  await expect(page.getByLabel(/管理名/)).toHaveValue('VRChat用 3')
+  await expect(page.getByLabel(/カードの名前/)).toHaveValue('VRChat用 3')
   await expect(page.getByLabel('名前', { exact: true })).toHaveValue('')
 })
 

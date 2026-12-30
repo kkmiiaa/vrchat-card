@@ -143,6 +143,10 @@ textarea.vc-input { resize: vertical; }
 /* ─── editor ─── */
 /* カードを見ながら書く。狭い画面は上に固定、広い画面は右に大きく置く */
 .vc-editor { display: flex; flex-direction: column; gap: 16px; }
+.vc-name { display: grid; gap: 4px; flex: 1; max-width: 440px; min-width: 220px; }
+.vc-name-box { position: relative; display: block; }
+.vc-name-box .vc-input { font-weight: 700; padding-right: 40px; }
+.vc-name-box svg { position: absolute; right: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); fill: none; stroke: var(--vc-accent); stroke-width: 2; stroke-linejoin: round; pointer-events: none; }
 .vc-modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-bottom: 8px; background: var(--vc-accent-soft); border: 1px solid var(--vc-line); border-radius: 18px; padding: 4px; }
 .vc-modes button { min-height: 36px; border: 0; border-radius: 12px; background: transparent; font: inherit; color: var(--vc-sub); cursor: pointer; }
 .vc-modes button b { display: block; font-size: 15px; line-height: 1.3; }
@@ -163,7 +167,7 @@ textarea.vc-input { resize: vertical; }
   .vc-editor .vc-preview { order: 0; top: 72px; margin: 0; padding: 0; border: 0; background: none; }
   .vc-modes button { min-height: 52px; }
   .vc-modes button span, .vc-actions > .vc-hint { display: block; }
-  .vc-web-preview { max-height: calc(100dvh - 260px); padding: 12px; }
+  .vc-web-preview { max-height: max(220px, calc(100dvh - 390px)); padding: 12px; }
   .vc-actions { position: static; padding: 10px 0 0; background: none; border: 0; }
   .vc-preview-card { cursor: default; pointer-events: none; }
 }

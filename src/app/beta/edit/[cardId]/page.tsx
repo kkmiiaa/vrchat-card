@@ -34,10 +34,15 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
   return (
     <div className="vc-stack">
       <div className="vc-row vc-between">
-        <h1 className="vc-h2">
-          <input className="vc-input" aria-label="カードの管理名（自分だけに表示）" value={card.internalName} maxLength={30}
-            onChange={e => data.actions.updateCard(card.id, { internalName: e.target.value })} />
-        </h1>
+        <h1 className="vc-sr">カードを編集</h1>
+        <label className="vc-name">
+          <span className="vc-hint">カードの名前（自分だけに表示）</span>
+          <span className="vc-name-box">
+            <input className="vc-input" value={card.internalName} maxLength={30}
+              onChange={e => data.actions.updateCard(card.id, { internalName: e.target.value })} />
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" /></svg>
+          </span>
+        </label>
         <span className="vc-row">
           <span className={card.status === 'published' ? 'vc-tag vc-tag-ok' : 'vc-tag'}>{scopeOf(card).label}</span>
           <span className="vc-hint">自動保存</span>

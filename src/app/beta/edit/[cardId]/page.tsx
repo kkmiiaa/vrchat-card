@@ -33,7 +33,7 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
 
   return (
     <div className="vc-stack">
-      <div className="vc-row vc-between">
+      <div className="vc-row vc-between vc-editor-head">
         <h1 className="vc-sr">カードを編集</h1>
         <label className="vc-name">
           <span className="vc-hint">カードの名前（自分だけに表示）</span>

@@ -143,6 +143,8 @@ textarea.vc-input { resize: vertical; }
 /* ─── editor ─── */
 /* カードを見ながら書く。狭い画面は上に固定、広い画面は右に大きく置く */
 .vc-editor { display: flex; flex-direction: column; gap: 16px; }
+.vc-editor-head { align-items: flex-end; }
+.vc-editor-head > .vc-row { min-height: 44px; }
 .vc-name { display: grid; gap: 4px; flex: 1; max-width: 440px; min-width: 220px; }
 .vc-name-box { position: relative; display: block; }
 .vc-name-box .vc-input { font-weight: 700; padding-right: 40px; }
@@ -302,6 +304,8 @@ body:has(.vc-stage) { overflow-x: clip; }
 .vc-pick img { width: 100%; height: auto; margin-bottom: 6px; border-radius: 10px; }
 .vc-pick span { font-size: 12px; color: var(--vc-sub); }
 .vc-pick strong span { font-size: inherit; color: inherit; }
+/* 横に並べて選ぶ小さい一覧は、選んでいるものを持ち上げない（高さがずれて見える） */
+.vc-picks-sm .vc-pick { transform: none; }
 .vc-picks.vc-picks-sm { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .vc-scope { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--vc-line); border-radius: 12px; cursor: pointer; }
 .vc-scope b { display: block; }

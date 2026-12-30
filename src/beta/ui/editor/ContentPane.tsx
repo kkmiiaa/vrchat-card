@@ -8,6 +8,7 @@ import { answeredValue } from '../../domain/values'
 import { designById, designItems, designsFor, templateLabel } from '../../card/designs'
 import { inputFor } from '../../inputs'
 import BackgroundPicker from './BackgroundPicker'
+import Progress, { countFilled } from './Progress'
 import { cardItems, getPresentation, useBeta } from '../../store/store'
 
 function FieldRow({ card, entry }: { card: Card; entry: FormEntry }) {
@@ -62,22 +63,32 @@ function TemplatePicker({ card }: { card: Card }) {
   )
 }
 
-export default function ContentPane({ card }: { card: Card }) {
+/** このカードで聞く項目。進み具合の表示にも使う */
+export function useFormSections(card: Card) {
   const data = useBeta()
-  const { catalog } = data
-  const sections = buildForm(catalog, COMMON_SECTIONS, card.communityId, card.values, cardItems(data, card.id))
-  const entries = sections.flatMap(s => s.entries)
-  const filled = entries.filter(e => card.values[e.field.id]?.answer.state === 'answered').length
+  return buildForm(data.catalog, COMMON_SECTIONS, card.communityId, card.values, cardItems(data, card.id))
+}
+
+export function CardProgress({ card }: { card: Card }) {
+  const entries = useFormSections(card).flatMap(s => s.entries)
+  return <Progress filled={countFilled(card, entries)} total={entries.length} />
+}
+
+export default function ContentPane({ card }: { card: Card }) {
+  const sections = useFormSections(card)
 
   return (
     <>
       <TemplatePicker card={card} />
       <BackgroundPicker card={card} />
-      <p className="vc-hint" aria-live="polite">すべて任意です。入力済み {filled} / {entries.length}。</p>
+      <p className="vc-hint">すべて任意です。</p>
 
       {sections.map(section => (
         <section key={section.label} className="vc-panel">
-          <h2 className="vc-h2">{section.label}</h2>
+          <h2 className="vc-h2 vc-row vc-between">
+            {section.label}
+            <span className="vc-hint">{countFilled(card, section.entries)} / {section.entries.length}</span>
+          </h2>
           {section.entries.map(entry => <FieldRow key={entry.field.id} card={card} entry={entry} />)}
         </section>
       ))}

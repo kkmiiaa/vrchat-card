@@ -31,7 +31,7 @@ export function resolveCard(catalog: Catalog, values: Record<string, CanonicalVa
 
 /** 背景を選んでいないとき、固定デザインは現行と同じ初期背景、おまかせはテーマの背景 */
 export function cardBackground(presentation: Presentation): BackgroundValue {
-  if (presentation.background) return { type: 'image', value: presentation.background }
+  if (presentation.background) return presentation.background
   return designById(presentation.designId).definition
     ? (getComponent('background')!.defaultValue as BackgroundValue)
     : { type: 'color', value: presentation.theme.background }

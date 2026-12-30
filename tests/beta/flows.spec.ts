@@ -99,7 +99,7 @@ test('プロフィールページには載せたカードだけが並び、載�
 
 test('テンプレートと背景を変えても値は変わらず、画像カードを保存できる', async ({ page }) => {
   await page.goto('/beta/edit/p-me')
-  await page.getByLabel('背景の画像を選ぶ').setInputFiles('public/backgrounds/bg_2.webp')
+  await page.locator('#bg-image-upload').setInputFiles('public/backgrounds/bg_2.webp')
   // 色・書体・並べ替えは利用者に出さない
   await expect(page.getByLabel('アクセント色')).toHaveCount(0)
 

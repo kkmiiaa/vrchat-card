@@ -170,6 +170,13 @@ export type Theme = {
   font: 'sans' | 'rounded' | 'serif' | 'mono'
 }
 
+/** 現行のカードの背景と同じ形。画像は URL かデータ URL */
+export type Background = {
+  type: 'color' | 'gradient' | 'image'
+  /** color: 色, gradient: [開始, 終了], image: URL */
+  value: string | [string, string]
+}
+
 export type Presentation = {
   id: string
   cardId: string
@@ -177,8 +184,8 @@ export type Presentation = {
   theme: Theme
   /** カードの土台となるデザイン。未指定は自動で組み立てる「おまかせ」 */
   designId?: string
-  /** 背景画像。未指定はテーマの背景 */
-  background?: string
+  /** 単色・グラデーション・画像。未指定はデザインの初期背景 */
+  background?: Background
 }
 
 // ─── 公開投影 ────────────────────────────────────────────────────────────────

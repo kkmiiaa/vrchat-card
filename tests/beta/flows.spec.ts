@@ -211,7 +211,7 @@ test('入力画面から直接、公開と共有ができる', async ({ page }) 
 test('入力画面で Web 表示を確認できる', async ({ page }) => {
   await page.goto('/beta/edit/p-me')
   const preview = page.getByRole('complementary', { name: 'プレビュー' })
-  await preview.getByRole('button', { name: 'Web', exact: true }).click()
+  await preview.getByRole('tab', { name: /Web/ }).click()
   await expect(preview.locator('.vw')).toBeVisible()
   await expectNoHorizontalScroll(page)
 
@@ -220,7 +220,7 @@ test('入力画面で Web 表示を確認できる', async ({ page }) => {
   await page.getByRole('button', { name: '画像で保存' }).click()
   expect(fs.statSync(await (await download).path()).size).toBeGreaterThan(10_000)
 
-  await preview.getByRole('button', { name: 'カード', exact: true }).click()
+  await preview.getByRole('tab', { name: /カード/ }).click()
   await expect(preview.locator('.vw')).toHaveCount(0)
 })
 

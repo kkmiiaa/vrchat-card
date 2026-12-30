@@ -49,13 +49,12 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
           <ContentPane card={card} />
         </div>
         <aside className="vc-preview" aria-label="プレビュー">
-          <div className="vc-row vc-between vc-preview-head">
-            <p className="vc-hint">他の人にはこう見えます</p>
-            <div className="vc-chips" role="group" aria-label="プレビューの表示">
-              {([['card', 'カード'], ['web', 'Web']] as const).map(([id, label]) => (
-                <button key={id} type="button" className="vc-chip" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>
-              ))}
-            </div>
+          <div className="vc-modes" role="tablist" aria-label="プレビューの表示">
+            {([['card', 'カード', '画像で保存する見た目'], ['web', 'Web', 'URL を開いた見た目']] as const).map(([id, label, note]) => (
+              <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}>
+                <b>{label}</b><span>{note}</span>
+              </button>
+            ))}
           </div>
           {/* Web を見ている間も、画像の保存に使うのでカードは画面の外に残す */}
           <div className={view === 'web' ? 'vc-offstage' : undefined} aria-hidden={view === 'web' || undefined} inert={view === 'web'}>

@@ -143,10 +143,13 @@ textarea.vc-input { resize: vertical; }
 /* ─── editor ─── */
 /* カードを見ながら書く。狭い画面は上に固定、広い画面は右に大きく置く */
 .vc-editor { display: flex; flex-direction: column; gap: 16px; }
+.vc-modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-bottom: 8px; background: var(--vc-accent-soft); border: 1px solid var(--vc-line); border-radius: 18px; padding: 4px; }
+.vc-modes button { min-height: 36px; border: 0; border-radius: 12px; background: transparent; font: inherit; color: var(--vc-sub); cursor: pointer; }
+.vc-modes button b { display: block; font-size: 15px; line-height: 1.3; }
+.vc-modes button span { display: none; font-size: 10px; line-height: 1.3; }
+.vc-modes button[aria-selected="true"] { background: #fff; color: var(--vc-accent); box-shadow: 0 2px 8px rgba(0,170,219,.18); }
+.vc-actions > .vc-hint { display: none; }
 .vc-preview { order: -1; position: sticky; top: var(--vc-top-h); z-index: 15; margin: 0 -16px; padding: 8px 16px; background: #fff; border-bottom: 1px solid var(--vc-line); }
-.vc-preview-head .vc-hint, .vc-actions > .vc-hint { display: none; }
-.vc-preview-head { justify-content: flex-end; margin-bottom: 6px; }
-.vc-preview-head .vc-chip { min-height: 32px; padding: 0 14px; }
 .vc-offstage { position: absolute; left: -300vw; top: 0; width: 100%; }
 .vc-web-preview { max-height: 34dvh; overflow: auto; border-radius: 16px; padding: 8px; }
 .vc-actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: grid; gap: 6px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--vc-line); }
@@ -158,8 +161,8 @@ textarea.vc-input { resize: vertical; }
   .vc-main:has(.vc-editor) { max-width: 1280px; }
   .vc-editor { display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); gap: 20px; align-items: start; }
   .vc-editor .vc-preview { order: 0; top: 72px; margin: 0; padding: 0; border: 0; background: none; }
-  .vc-preview-head .vc-hint, .vc-actions > .vc-hint { display: block; }
-  .vc-preview-head { justify-content: space-between; }
+  .vc-modes button { min-height: 52px; }
+  .vc-modes button span, .vc-actions > .vc-hint { display: block; }
   .vc-web-preview { max-height: calc(100dvh - 260px); padding: 12px; }
   .vc-actions { position: static; padding: 10px 0 0; background: none; border: 0; }
   .vc-preview-card { cursor: default; pointer-events: none; }

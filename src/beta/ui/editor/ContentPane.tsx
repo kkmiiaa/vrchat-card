@@ -11,19 +11,16 @@ import BackgroundPicker from './BackgroundPicker'
 import { cardItems, getPresentation, useBeta } from '../../store/store'
 
 function FieldRow({ card, entry }: { card: Card; entry: FormEntry }) {
-  const { catalog, actions } = useBeta()
+  const { actions } = useBeta()
   const { field } = entry
   const current = card.values[field.id]
   const { Component } = inputFor(field)
   const id = `f-${card.id}-${field.id}`
-  const tags = catalog.communities.filter(c => entry.communityIds.includes(c.id))
 
   return (
     <div className="vc-field" data-field={field.key}>
       <label className="vc-label" htmlFor={id}>
-        {field.label}{' '}
-        {entry.recommendation === 'recommended' && <span className="vc-tag vc-tag-accent">おすすめ</span>}{' '}
-        {tags.map(c => <span key={c.id} className="vc-tag">{c.emoji} {c.label}</span>)}
+        {field.label}
       </label>
       {field.description && <p className="vc-hint">{field.description}</p>}
       <div className="vc-field-input">

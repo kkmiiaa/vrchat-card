@@ -209,6 +209,25 @@ test('入力画面から直接、公開と共有ができる', async ({ page }) 
   await expectNoHorizontalScroll(page)
 })
 
+test('入力画面で Web 表示を確認でき、並べ方を選ぶと切り替わる', async ({ page }) => {
+  await page.goto('/beta/edit/p-me')
+  const preview = page.getByRole('complementary', { name: 'プレビュー' })
+  await page.getByRole('tab', { name: /見せ方/ }).click()
+  await page.getByRole('button', { name: '1列' }).click()
+  await expect(preview.locator('.vw')).toHaveAttribute('data-layout', 'single')
+  await page.getByRole('button', { name: '目次つき' }).click()
+  await expect(preview.locator('.vw')).toHaveAttribute('data-layout', 'index')
+  await expectNoHorizontalScroll(page)
+
+  // Web を見ている間も画像は保存できる
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: '画像で保存' }).click()
+  expect(fs.statSync(await (await download).path()).size).toBeGreaterThan(10_000)
+
+  await preview.getByRole('button', { name: 'カード', exact: true }).click()
+  await expect(preview.locator('.vw')).toHaveCount(0)
+})
+
 test('トップは運営の見本を敷き詰め、利用者のカードを並べない', async ({ page }) => {
   await page.goto('/beta')
   await expect(page.getByRole('heading', { level: 1, name: 'vaacard' })).toBeVisible()

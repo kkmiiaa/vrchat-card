@@ -9,6 +9,7 @@ import { useBeta, publicCard } from '@/beta/store/store'
 import ContentPane from '@/beta/ui/editor/ContentPane'
 import DesignPane from '@/beta/ui/editor/DesignPane'
 import CardActions from '@/beta/ui/editor/CardActions'
+import WebPreview from '@/beta/ui/editor/WebPreview'
 import CardPreview from '@/beta/ui/CardPreview'
 
 const MODES = [
@@ -23,6 +24,7 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
   const search = useSearchParams()
   const tab = MODES.find(m => m.key === search.get('tab'))?.key ?? 'content'
   const [zoom, setZoom] = useState(false)
+  const [view, setView] = useState<'card' | 'web'>('card')
   const [overflow, setOverflow] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
   const card = data.cards.find(p => p.id === cardId && p.accountId === MOCK_ACCOUNT_ID)
@@ -65,13 +67,24 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
       <div className="vc-editor">
         <div className="vc-pane vc-stack" role="tabpanel">
           {tab === 'content' && <ContentPane card={card} />}
-          {tab === 'design' && <DesignPane card={card} />}
+          {tab === 'design' && <DesignPane card={card} onWebLayout={() => setView('web')} />}
         </div>
         <aside className="vc-preview" aria-label="プレビュー">
-          <p className="vc-hint">他の人にはこう見えます</p>
-          <button type="button" className="vc-preview-card" aria-label="カードを大きく見る" onClick={() => setZoom(true)}>
-            <CardPreview card={card} values={shown.values} cardRef={cardRef} onOverflow={setOverflow} />
-          </button>
+          <div className="vc-row vc-between vc-preview-head">
+            <p className="vc-hint">他の人にはこう見えます</p>
+            <div className="vc-chips" role="group" aria-label="プレビューの表示">
+              {([['card', 'カード'], ['web', 'Web']] as const).map(([id, label]) => (
+                <button key={id} type="button" className="vc-chip" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>
+              ))}
+            </div>
+          </div>
+          {/* Web を見ている間も、画像の保存に使うのでカードは画面の外に残す */}
+          <div className={view === 'web' ? 'vc-offstage' : undefined} aria-hidden={view === 'web' || undefined} inert={view === 'web'}>
+            <button type="button" className="vc-preview-card" aria-label="カードを大きく見る" onClick={() => setZoom(true)}>
+              <CardPreview card={card} values={shown.values} cardRef={cardRef} onOverflow={setOverflow} />
+            </button>
+          </div>
+          {view === 'web' && <WebPreview card={shown} />}
           <CardActions card={card} cardRef={cardRef} overflow={overflow} />
         </aside>
       </div>

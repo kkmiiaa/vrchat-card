@@ -14,6 +14,8 @@ export default function PublishPane({ card }: { card: Card }) {
   const [handle, setHandle] = useState(card.handle)
   const error = handleError(handle, cards, card.id)
   const items = cardItems(data, card.id)
+  const title = catalog.fields.find(f => f.role === 'title')
+  const named = !!title && card.values[title.id]?.answer.state === 'answered'
   const answered = catalog.fields.filter(f => card.values[f.id]?.answer.state === 'answered' && (!items || items.has(f.id)))
 
   return (
@@ -30,11 +32,13 @@ export default function PublishPane({ card }: { card: Card }) {
         </p>
         <div className="vc-row">
           <button type="button" className={published ? 'vc-btn' : 'vc-btn vc-btn-primary'}
+            disabled={!published && !named}
             onClick={() => actions.updateCard(card.id, { status: published ? 'draft' : 'published' })}>
             {published ? '非公開に戻す' : 'この内容で公開する'}
           </button>
           <Link href={`/beta/p/${card.handle}`} className="vc-btn">{published ? 'ページを見る' : '公開前に確認'}</Link>
         </div>
+        {!published && !named && <p className="vc-error">公開するには、「内容」で名前を入れてください。</p>}
         {published && <div className="vc-row"><ShareButtons handle={card.handle} /></div>}
       </section>
 

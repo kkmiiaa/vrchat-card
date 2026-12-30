@@ -22,12 +22,13 @@ async function expectNoHorizontalScroll(page: Page) {
 
 async function createCard(page: Page, name: string, handle: string, community: string) {
   await page.goto('/beta/create')
-  await page.getByLabel('名前', { exact: true }).fill(name)
-  await page.getByLabel(/カードのURL/).fill(handle)
-  await page.getByRole('button', { name: '次へ' }).click()
   await page.getByRole('button', { name: new RegExp(community) }).click()
-  await page.getByRole('button', { name: /入力をはじめる/ }).click()
   await expect(page).toHaveURL(/\/beta\/edit\//)
+  await page.getByLabel('名前', { exact: true }).fill(name)
+  await page.getByRole('tab', { name: /公開/ }).click()
+  await page.getByLabel('URL', { exact: true }).fill(handle)
+  await page.getByRole('button', { name: 'URLを変更' }).click()
+  await page.getByRole('tab', { name: /内容/ }).click()
 }
 
 const field = (page: Page, key: string) => page.locator(`[data-field="${key}"]`)
@@ -218,4 +219,12 @@ test('トップは運営の見本を敷き詰め、利用者のカードを並�
   await expect.poll(() => page.locator('.vc-wall img').evaluateAll(imgs => imgs.every(i => (i as HTMLImageElement).naturalWidth > 0))).toBe(true)
   await page.getByRole('link', { name: 'カードを作る' }).click()
   await expect(page).toHaveURL(/\/beta\/create/)
+})
+
+test('作成はカードを選ぶだけ。名前がないと公開できない', async ({ page }) => {
+  await page.goto('/beta/create')
+  await page.getByRole('button', { name: /TRPG/ }).click()
+  await expect(page).toHaveURL(/\/beta\/edit\//)
+  await page.getByRole('tab', { name: /公開/ }).click()
+  await expect(page.getByRole('button', { name: 'この内容で公開する' })).toBeDisabled()
 })

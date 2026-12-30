@@ -81,6 +81,8 @@ export type Community = {
   slug: string
   label: string
   tagline: string
+  /** 運営が用意する見本カードの画像。無ければ絵文字だけで出す */
+  sampleImage?: string
   emoji: string
   color: string
   lifecycle: 'active' | 'deprecated'

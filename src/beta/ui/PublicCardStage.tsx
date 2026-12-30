@@ -18,7 +18,7 @@ export type PublicView = 'card' | 'web'
 
 /** 横長カードは画面の高さに収まる範囲でできるだけ大きく出す */
 const { width: W, height: H } = CARD_SIZE
-const LANDSCAPE_MAX = `min(1200px, max(640px, calc((100dvh - 220px) * ${W / H})))`
+const LANDSCAPE_MAX = `min(1200px, max(520px, calc((100dvh - 300px) * ${W / H})))`
 
 const VIEWS: [PublicView, string][] = [['card', 'カード表示'], ['web', 'Web表示']]
 

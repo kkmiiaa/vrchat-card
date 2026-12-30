@@ -20,7 +20,7 @@ export type PublicView = 'card' | 'web'
 const { width: W, height: H } = CARD_SIZE
 const LANDSCAPE_MAX = `min(1200px, max(640px, calc((100dvh - 220px) * ${W / H})))`
 
-const VIEWS: [PublicView, string][] = [['card', 'カード'], ['web', 'Web']]
+const VIEWS: [PublicView, string][] = [['card', 'カード'], ['web', 'Web表示']]
 
 function useCopiedToast() {
   const [toast, setToast] = useState<string | null>(null)

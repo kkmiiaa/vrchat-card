@@ -161,7 +161,7 @@ test('公開ページは背景を画面全体に敷き、カードの項目を�
 
 test('公開ページはカードと Web を切り替えられ、URL に残る', async ({ page }) => {
   await page.goto('/beta/p/yuzu')
-  await page.getByRole('button', { name: 'Web', exact: true }).click()
+  await page.getByRole('button', { name: 'Web表示', exact: true }).click()
   await expect(page).toHaveURL(/view=web/)
   // 章は入力画面と同じ名前
   await expect(page.locator('.vw h2')).toHaveText(['基本', 'VRChat'])

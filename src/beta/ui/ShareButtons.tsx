@@ -5,7 +5,7 @@ import { QRCodeCanvas } from 'qrcode.react'
 import { Dialog } from './parts'
 
 /** path は共有する画面、name は QR 画像のファイル名に使う */
-export default function ShareButtons({ path, name }: { path: string; name: string }) {
+export default function ShareButtons({ path, name, subtle = false }: { path: string; name: string; subtle?: boolean }) {
   const [copied, setCopied] = useState(false)
   const [qr, setQr] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -34,8 +34,8 @@ export default function ShareButtons({ path, name }: { path: string; name: strin
 
   return (
     <>
-      <button type="button" className="vc-btn vc-btn-primary" onClick={share}>{copied ? 'コピーしました' : 'URLを共有'}</button>
-      <button type="button" className="vc-btn" onClick={() => setQr(true)}>QRコード</button>
+      <button type="button" className={subtle ? 'vc-btn vc-btn-sm' : 'vc-btn vc-btn-primary'} onClick={share}>{copied ? 'コピーしました' : 'URLを共有'}</button>
+      <button type="button" className={subtle ? 'vc-btn vc-btn-sm' : 'vc-btn'} onClick={() => setQr(true)}>QRコード</button>
       <Dialog open={qr} onClose={() => setQr(false)} title="QRコードで共有">
         <div style={{ display: 'flex', justifyContent: 'center' }}>{/* 保存する画像は大きめに描き、画面では縮めて出す */}
           <QRCodeCanvas ref={canvas} value={url} size={640} marginSize={4} style={{ width: 220, height: 220 }} /></div>

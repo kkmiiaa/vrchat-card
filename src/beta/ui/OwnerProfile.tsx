@@ -70,7 +70,7 @@ export default function OwnerProfile() {
             <button type="button" className="vc-btn vc-btn-sm" onClick={() => setEditing(true)}><HiOutlinePencil aria-hidden />プロフィールを編集</button>
           } />
           <div className="vc-row" style={{ justifyContent: 'center' }}>
-            <ShareButtons path={`/beta/u/${me.slug}`} name={me.slug} />
+            <ShareButtons path={`/beta/u/${me.slug}`} name={me.slug} subtle />
           </div>
         </>
       )}

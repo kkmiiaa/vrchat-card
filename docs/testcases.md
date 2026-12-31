@@ -1592,3 +1592,10 @@ labelInset 機能（`LabelDef.dir`）の横並び・縦並び・センタリン�
 | 4 | 4回目: 403 limit_exceeded | `{ error: 'limit_exceeded', remaining: 0 }` |
 | 5 | フィルターなしはカウントを消費しない | フィルターなし後の1回目は remaining=2 |
 | 6 | リセット後はカウントが元に戻る | リセット後1回目は remaining=2 |
+
+## `/card/vrchat` の保存と引き継ぎ
+
+| # | テスト内容 | 期待値 |
+|---|---|---|
+| 1 | ログインせずに背景を選んで再読み込み（E2E `vrchat-maker.spec.ts`） | 選んだ背景が残る |
+| 2 | 旧版の OK・NG の「✗」「×」を読み込む（ユニット `useCardValues.migration.test.ts`） | テンプレートの「✕」になる |

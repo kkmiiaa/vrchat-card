@@ -86,7 +86,7 @@ test('プロフィールページには載せたカードだけが並び、載�
   // 本人には全カードが見える
   await expect(page.getByRole('article', { name: 'TRPG用' }).first()).toBeVisible()
   await page.getByRole('tab', { name: /プレビュー/ }).click()
-  await expect(page.getByRole('link', { name: /ゆず/ }).filter({ hasText: 'VRChat' })).toHaveCount(1)
+  await expect(page.getByRole('link', { name: 'ゆずのカード', exact: true })).toHaveCount(1)
   await expect(page.getByRole('link', { name: /ひみつの名前/ })).toHaveCount(0)
 
   await page.goto(`/beta/p/${handle}`)

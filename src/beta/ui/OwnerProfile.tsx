@@ -4,10 +4,11 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { HiDotsHorizontal, HiOutlinePencil, HiOutlinePlus, HiOutlineShare } from 'react-icons/hi'
 import { MOCK_ACCOUNT_ID } from '../data/seed'
 import { scopeOf } from '../domain/scope'
 import { publicCard, useBeta } from '../store/store'
-import CardPreview from './CardPreview'
+import CardTile from './CardTile'
 import { Dialog } from './parts'
 import ProfileHeader from './ProfileHeader'
 import ShareDialog from './ShareDialog'
@@ -23,7 +24,6 @@ export default function OwnerProfile() {
   const [editing, setEditing] = useState(false)
   const [menu, setMenu] = useState<string | null>(null)
   const [sharing, setSharing] = useState<string | null>(null)
-  const nameField = catalog.fields.find(f => f.role === 'title')
 
   return (
     <div className="vc-stack">
@@ -40,46 +40,36 @@ export default function OwnerProfile() {
         </section>
       ) : (
         <ProfileHeader profile={me} action={
-          <button type="button" className="vc-btn vc-btn-sm" onClick={() => setEditing(true)}>✎ プロフィールを編集</button>
+          <button type="button" className="vc-btn vc-btn-primary vc-btn-sm" onClick={() => setEditing(true)}><HiOutlinePencil aria-hidden />プロフィールを編集</button>
         } />
       )}
 
       <div className="vc-row vc-between">
         <h2 className="vc-h2">カード</h2>
-        <Link href="/beta/create" className="vc-btn vc-btn-primary">新しいカードを作る</Link>
+        <Link href="/beta/create" className="vc-btn vc-btn-primary vc-btn-sm"><HiOutlinePlus aria-hidden />新しいカードを作る</Link>
       </div>
       {mine.length === 0 && <p className="vc-panel">まだカードがありません。</p>}
-      <div className="vc-grid">
-        {mine.map(card => {
-          const entry = nameField && card.values[nameField.id]
-          const name = entry?.answer.state === 'answered' ? String(entry.answer.value) : '名前未設定'
+      <div className="vc-tiles">
+        {mine.map((card, i) => {
           const scope = scopeOf(card)
           // 持ち主には非公開でも見せるので、公開済みとして値を組み立てる
           const shown = publicCard(data, { ...card, status: 'published' })!
           return (
-            <article key={card.id} className="vc-panel vc-stack" style={{ gap: 10 }} aria-label={card.internalName}>
-              <Link href={`/beta/edit/${card.id}`} aria-label={`${card.internalName}の画像から編集`}>
-                <span aria-hidden style={{ display: 'block', pointerEvents: 'none' }}>
-                  <CardPreview card={card} values={shown.values} />
-                </span>
-              </Link>
-              <div className="vc-row vc-between">
-                <h3 className="vc-h2">{card.internalName}</h3>
-                <span className={scope.id === 'private' ? 'vc-tag' : 'vc-tag vc-tag-ok'}>{scope.label}</span>
-              </div>
-              <div>
-                <b>{name}</b>
-                <div className="vc-chips" style={{ gap: 4 }}>
+            <article key={card.id} aria-label={card.internalName}>
+              <CardTile card={card} values={shown.values} index={i} href={`/beta/edit/${card.id}`} label={`${card.internalName}の画像から編集`}>
+                <div className="vc-tile-name">
+                  <h3>{card.internalName}</h3>
+                  <span className={scope.id === 'private' ? 'vc-tag' : 'vc-tag vc-tag-ok'}>{scope.label}</span>
                   {catalog.communities.filter(c => c.id === card.communityId).map(c => (
                     <span key={c.id} className="vc-tag">{c.emoji} {c.label}</span>
                   ))}
                 </div>
-              </div>
-              <div className="vc-row">
-                <Link href={`/beta/edit/${card.id}`} className="vc-btn vc-btn-primary vc-btn-sm">編集</Link>
-                <button type="button" className="vc-btn vc-btn-sm" onClick={() => setSharing(card.id)}>公開の範囲・共有</button>
-                <button type="button" className="vc-btn vc-btn-ghost vc-btn-sm" aria-label="その他の操作" onClick={() => setMenu(card.id)}>⋯</button>
-              </div>
+                <div className="vc-tile-actions">
+                  <button type="button" className="vc-iconbtn" aria-label="公開の範囲・共有" title="公開の範囲・共有" onClick={() => setSharing(card.id)}><HiOutlineShare aria-hidden /></button>
+                  <Link href={`/beta/edit/${card.id}`} className="vc-iconbtn" aria-label="編集" title="編集"><HiOutlinePencil aria-hidden /></Link>
+                  <button type="button" className="vc-iconbtn" aria-label="その他の操作" title="その他の操作" onClick={() => setMenu(card.id)}><HiDotsHorizontal aria-hidden /></button>
+                </div>
+              </CardTile>
               <ShareDialog card={card} open={sharing === card.id} onClose={() => setSharing(null)} />
               <Dialog open={menu === card.id} onClose={() => setMenu(null)} title={`「${card.internalName}」の操作`}>
                 <Link href={`/beta/p/${card.handle}`} className="vc-btn">カードを表示</Link>

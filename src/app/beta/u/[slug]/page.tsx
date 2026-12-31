@@ -6,7 +6,8 @@ import { use, useState } from 'react'
 import { MOCK_ACCOUNT_ID } from '@/beta/data/seed'
 import { useBeta, publicCard } from '@/beta/store/store'
 import OwnerProfile from '@/beta/ui/OwnerProfile'
-import { ResultCard } from '@/beta/ui/parts'
+import CardTile from '@/beta/ui/CardTile'
+import ProfileDeco from '@/beta/ui/ProfileDeco'
 import ProfileHeader from '@/beta/ui/ProfileHeader'
 import ViewSwitch from '@/beta/ui/ViewSwitch'
 
@@ -26,23 +27,42 @@ export default function ProfilePage({ params }: { params: Promise<{ slug: string
   }
 
   const owner = profile.accountId === MOCK_ACCOUNT_ID
-  const viewSwitch = owner && <ViewSwitch asVisitor={asVisitor} onChange={setAsVisitor} />
-  if (owner && !asVisitor) return <div className="vc-stack">{viewSwitch}<OwnerProfile /></div>
-
   // 本人以外には、公開して一覧に載せたカードだけを出す
   const cards = data.cards
     .filter(c => c.accountId === profile.accountId)
     .map(c => publicCard(data, c))
     .flatMap(c => (c && c.listed ? [c] : []))
+  const titleField = data.catalog.fields.find(f => f.role === 'title')
 
   return (
-    <div className="vc-stack">
-      {viewSwitch}
-      <ProfileHeader profile={profile} />
-      {cards.length === 0 && <p className="vc-panel">公開しているカードはありません。</p>}
-      <div className="vc-grid">
-        {cards.map(c => <ResultCard key={c.id} card={c} />)}
+    <>
+      <ProfileDeco />
+      <div className="vc-stack vc-profile-page">
+        {owner && <ViewSwitch asVisitor={asVisitor} onChange={setAsVisitor} />}
+        {owner && !asVisitor ? <OwnerProfile /> : (
+          <>
+            <ProfileHeader profile={profile} />
+            {cards.length === 0 && <p className="vc-panel">公開しているカードはありません。</p>}
+            <div className="vc-tiles">
+              {cards.map((c, i) => {
+                const source = data.cards.find(x => x.id === c.id)!
+                const title = String((titleField && c.values[titleField.id]) ?? c.handle)
+                return (
+                  <article key={c.id}>
+                    <CardTile card={source} values={c.values} index={i} href={`/beta/p/${c.handle}`} label={`${title}のカード`}>
+                      <div className="vc-tile-name">
+                        {data.catalog.communities.filter(x => x.id === c.communityId).map(x => (
+                          <span key={x.id} className="vc-tag">{x.emoji} {x.label}</span>
+                        ))}
+                      </div>
+                    </CardTile>
+                  </article>
+                )
+              })}
+            </div>
+          </>
+        )}
       </div>
-    </div>
+    </>
   )
 }

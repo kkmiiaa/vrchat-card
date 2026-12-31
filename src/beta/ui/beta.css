@@ -325,3 +325,29 @@ body:has(.vc-stage) { overflow-x: clip; }
 .vc-scope input { margin-top: 5px; }
 .vc-scope:has(input:checked) { border-color: var(--vc-accent); background: var(--vc-accent-soft); }
 .vc-scope:has(input:disabled) { opacity: .5; cursor: default; }
+
+/* ── プロフィールページ（現行の /u/[slug] の作りに合わせる） ── */
+.vc-deco { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.vc-profile-page { position: relative; }
+.vc-profile { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 12px 0 8px; }
+.vc-profile[data-action="true"] { padding-top: 48px; }
+.vc-profile-action { position: absolute; top: 0; right: 0; }
+.vc-profile-avatar { display: grid; place-items: center; width: 80px; height: 80px; margin-bottom: 12px; border-radius: 50%; background: linear-gradient(135deg, #00aadb, #00c9b8); color: #fff; font-size: 30px; font-weight: 800; box-shadow: 0 6px 16px rgba(0,170,219,.28); }
+.vc-profile-slug { font-size: 12px; font-weight: 700; color: var(--vc-accent); }
+.vc-profile-bio { max-width: 24rem; margin-top: 10px; font-size: 14px; line-height: 1.8; color: var(--vc-sub); white-space: pre-wrap; }
+.vc-profile-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.vc-profile-links a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 1px solid var(--vc-line-strong); border-radius: 999px; background: #fff; color: var(--vc-accent); font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+.vc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 480px)); justify-content: center; gap: 32px 24px; }
+.vc-tiles article { min-width: 0; }
+.vc-tile-art { position: relative; }
+.vc-tile-art a { position: relative; display: block; transition: transform .3s cubic-bezier(.34,1.56,.64,1); }
+.vc-tile-halo { position: absolute; inset: 8px 4px -10px; border-radius: 18px; filter: blur(18px); opacity: .55; transition: opacity .35s ease; }
+.vc-tile-art:hover a { transform: translateY(-4px); }
+.vc-tile-art:hover .vc-tile-halo { opacity: .9; }
+.vc-tile-foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 4px 0; }
+.vc-tile-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.vc-tile-name h3 { font-size: 15px; font-weight: 800; margin-right: 2px; }
+.vc-tile-actions { display: flex; gap: 6px; margin-left: auto; }
+.vc-iconbtn { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--vc-line-strong); border-radius: 50%; background: #fff; color: var(--vc-accent); font-size: 17px; box-shadow: 0 2px 8px rgba(0,170,219,.14); cursor: pointer; }
+.vc-iconbtn:hover { border-color: var(--vc-accent); }
+@media (prefers-reduced-motion: reduce) { .vc-profile-page .stagger-item, .vc-profile-page .fade-up, .vc-deco * { animation: none; opacity: 1; } .vc-tile-art a { transition: none; } }

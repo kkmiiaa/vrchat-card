@@ -9,7 +9,7 @@
 
 vaacard は VRChat の自己紹介カードメーカーを起点に、界隈を問わずカードを作成・共有し、共通の情報から人を発見できるサービスを目指す。画像出力は重要な既存価値だが、URL で公開するために画像出力を必須としない。
 
-今回の改訂では、1 アカウントに 1 プロフィールを持ち、用途や界隈に応じて複数のカードを作成する構成とする。カードは必ずテンプレートに紐づく。カードごとの入力値とテンプレートの表現、運営が管理する項目の意味を分離する。
+今回の改訂では、1 アカウントに 1 プロフィールを持ち、用途や界隈に応じて複数のカードを作成する構成とする。カードは必ずテンプレートに紐づき、そのテンプレートは一つの界隈に属する。カードごとの入力値とテンプレートの表現、運営が管理する項目の意味を分離する。
 
 - テンプレート作成者が、運営の標準項目を自由に組み合わせてテンプレートを定義できる。
 - 運営は界隈ごとに推奨する項目を選び、異なるテンプレート間でも共通条件で検索できるようにする。
@@ -134,8 +134,7 @@ erDiagram
 erDiagram
     COMMUNITY ||--o{ COMMUNITY_FIELD : recommends
     FIELD ||--o{ COMMUNITY_FIELD : referenced_by
-    COMMUNITY ||--o{ COMMUNITY_TEMPLATE : classifies
-    TEMPLATE ||--o{ COMMUNITY_TEMPLATE : referenced_by
+    COMMUNITY ||--o{ TEMPLATE : classifies
 ```
 
 Community Field と Template Field は同じ Field をそれぞれ参照する独立した関係である。
@@ -151,8 +150,10 @@ flowchart LR
 
 - Community Field は界隈の推奨・検索項目であり、テンプレートが利用できる項目の許可リストではない。
 - 界隈に紐づくテンプレートがすべての Community Field を採用する必要はない。逆に Community Field に未登録の Field を採用できる。
-- Community Template は界隈とテンプレートの分類関係を表す。カードの界隈は Card → Template → Community Template で導出し、ユーザー本人の所属とは区別する。
-- 既存の多対多の分類関係を維持する候補とし、一つのテンプレートを複数界隈に関連付けられるようにする。公開時の界隈設定・承認主体、単一界隈に制限するかは要レビュー（PR #24 の試作はカード 1 枚につき 1 界隈）。
+- Community : Template = 1 : N。一つの Community は 0 個以上の Template を持ち、一つの Template は必ず一つの Community に属する。Community と Template の多対多の中間エンティティは次期論理モデルに設けない。
+- カードの界隈は Card → Template → Community で導出する。カードに別の界隈を設定せず、ユーザー本人の所属とも区別する。
+- テンプレート作成者は対象界隈の Community Field を参考にしつつ、採用する Field を自由に設定できる。異なる界隈で似たテンプレートが必要な場合も、Field、Input Component、Renderer、レイアウト定義を再利用できる。
+- 公開済みテンプレートの界隈を変更すると既存カードの検索範囲にも影響するため、暗黙の変更・公開範囲の拡大を認めない。登録・承認権限、界隈変更時の扱いは別途レビューする。界隈を選ばない作成導線（PR #24 の試作）との整合も要確認。
 
 ### 4.4 論理エンティティと制約
 
@@ -163,13 +164,12 @@ flowchart LR
 | Card | id、account_id（必須）、template_version_id（必須）、共有用識別子、公開状態、表示設定 |
 | Field | field_id、stable_key（一意）、lifecycle。ID は再利用しない |
 | Field Version | field_id、version、data_type、label、description、unit、constraints、options、search_policy |
-| Template | template_id、owner、status。テンプレート作成者の編集権を管理 |
+| Template | template_id、community_id（必須・Template ごとに一つ）、owner、status。テンプレート作成者の編集権を管理 |
 | Template Version | template_id、version、フォーム、レイアウト、テーマ。公開版は不変とする候補 |
 | Template Field | template_version_id、field_id（組で一意）、適合する Field Version、input_key、入力・表示設定 |
 | Card Field Value | card_id、field_id（組で一意）、field_version、canonical_value、公開・検索方針、updated_at |
 | Community | id、slug（一意）、label、lifecycle |
 | Community Field | community_id、field_id（組で一意）、recommended、priority、検索条件の提示・順序 |
-| Community Template | community_id、template_id（組で一意）。界隈の分類に利用 |
 
 Card Field Value が参照する Field Version は同一の field_id に属し、カードが採用する Template Version の Template Field と互換でなければならない。Template Field への直接 FK と複合制約・検証の選択は物理設計で決める。Account と Profile の 1:1 は登録フローと参照制約で保証する。既存 users と Profile の物理的な統合・分離は未定。
 
@@ -311,10 +311,11 @@ flowchart TD
 | card_layout / web_layout | Template Version の媒体別レイアウト |
 | cards.card_data | Card Field Value（互換性を確認できた値のみ） |
 | cards.template_id | Template への必須参照（固定バージョン参照案） |
-| community_templates | Community Template の分類関係 |
+| community_templates | Template の必須 Community 参照（一テンプレートにつき一界隈） |
 | テンプレート固有探索 | 全体・界隈・テンプレートのカード検索 |
 
 - template_id / 旧 dataKey / 旧型・選択肢をキーとする明示的な移行マッピングを作る。単純なキー一致で統合しない。
+- 既存のテンプレートと界隈の関連付けが複数または未設定の場合は、移行先の界隈を明示的に確認する。機械的に一つを選択したり、既存カードを新しい界隈に公開したりしない。
 - Simple と Glass の共通項目を比較し、フレンド申請等の異なる型を変換できる範囲を検証する。曖昧な値は保全し、推測で変換しない。
 - 既存 user/profile/card の個人名義、公開範囲、URL を維持する。別カードの回答を一つにまとめない。新しい検索面への公開を自動許可しない。
 - 新基盤は実験導線で検証し、既存匿名メーカーの localStorage、画像保存、SNS 共有、登録不要の価値を守る。
@@ -325,7 +326,7 @@ flowchart TD
 
 | 検証 | 合格条件 |
 | --- | --- |
-| 所有関係 | 1 Account : 1 Profile、1 Account : N Card、各 Card に必ず一つの Template。テンプレート再利用が可能 |
+| 所有関係 | 1 Account : 1 Profile、1 Account : N Card、各 Card に必ず一つの Template、各 Template に必ず一つの Community。同一テンプレートの複数カードでの再利用が可能 |
 | 回答の独立性 | 同一ユーザーの別カードに異なる回答を保存でき、互いに上書きされない |
 | テンプレート作成 | Community Field に未登録のカタログ Field を使え、互換性のない入力・描画や Field 定義の変更は拒否 |
 | 推奨化 | Community Field の追加・解除で既存のテンプレート、カード値、公開許可が変わらない |
@@ -348,6 +349,7 @@ flowchart TD
 - [x] 1 アカウントに 1 プロフィール、複数カード。各カードは一つのテンプレートに必ず紐づく。
 - [x] データの型、項目の意味、入力方法、表現を分離する。
 - [x] 基礎的な界隈・標準 Field・Community Field は運営が管理する。
+- [x] Community : Template = 1 : N。Template は一つの Community に必ず属し、Card の界隈は Template から導出する。Field は界隈に依存しない。
 - [x] Template / Template Field は将来的にテンプレート作成者が管理し、Community Field に制限されずに Field を採用できる。
 - [x] 運営が利用の広がった Template Field の参照先 Field を Community Field として推奨できる。
 - [x] 全体検索（文字列のみ）、界隈内検索（Community Field）、テンプレート検索（Template Field）を提供する。
@@ -356,7 +358,7 @@ flowchart TD
 ### 設計案・要レビュー
 
 - [ ] カード単位の回答管理を前提とした値の引き継ぎ、共通 Profile 情報の範囲・公開方針を確定する。
-- [ ] Community Template の多重度、登録・承認権限、界隈分類の変更時の扱いを確定する。
+- [ ] Template の界隈設定・承認権限、公開済みテンプレートの界隈変更、界隈を選択しない作成導線の扱いを確定する。
 - [ ] Field / Template Version の互換性、更新時の固定参照・移行方法、テンプレートの編集可能な設定を確定する。
 - [ ] Field の追加・提案、廃止、Community Field 推奨化の判断基準を確定する。
 - [ ] 文字列検索の対象・マッチ方式・並べ替え、構造化フィルターの詳細、公開・検索・表示ポリシーと計測方法を確定する。

@@ -30,7 +30,7 @@ export default function ShareDialog({ card, open, onClose }: { card: Card; open:
       <p className="vc-hint">公開すると、入力した項目はすべてページと画像に出ます。</p>
       <p className="vc-hint">/beta/p/{card.handle}</p>
       <div className="vc-row">
-        {published && <ShareButtons handle={card.handle} />}
+        {published && <ShareButtons path={`/beta/p/${card.handle}`} name={card.handle} />}
         <Link href={`/beta/p/${card.handle}`} className="vc-btn">{published ? 'ページを見る' : '公開前に確認'}</Link>
       </div>
       <button type="button" className="vc-btn vc-btn-ghost" onClick={onClose}>閉じる</button>

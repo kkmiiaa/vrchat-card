@@ -18,7 +18,10 @@ export default function ProfilePage({ params }: { params: Promise<{ slug: string
   const data = useBeta()
   const [asVisitor, setAsVisitor] = useState(false)
   const toast = useCopiedToast()
-  const profile = data.profiles.find(p => p.slug === slug)
+  const bySlug = data.profiles.find(p => p.slug === slug)
+  // URL の名前を変えた直後は、移動が終わるまで同じ人を出し続ける
+  const [accountId] = useState(bySlug?.accountId)
+  const profile = bySlug ?? data.profiles.find(p => p.accountId === accountId)
 
   if (!profile) {
     return (

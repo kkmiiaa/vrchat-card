@@ -255,3 +255,15 @@ test('アイコンの画像を設定すると、プレビューにも出る', as
   await page.getByRole('tab', { name: /プレビュー/ }).click()
   await expect(page.locator('img.vc-profile-avatar')).toBeVisible()
 })
+
+test('自分のページの URL の名前を変えられる', async ({ page }) => {
+  await page.goto('/beta/u/yuzu')
+  await expect(page.getByRole('button', { name: 'URLを共有' })).toBeVisible()
+  await page.getByRole('button', { name: 'プロフィールを編集' }).click()
+  await page.getByLabel('ページの URL').fill('a')
+  await expect(page.getByRole('button', { name: 'URL を変更' })).toBeDisabled()
+  await page.getByLabel('ページの URL').fill('yuzu-photo')
+  await page.getByRole('button', { name: 'URL を変更' }).click()
+  await expect(page).toHaveURL(/\/beta\/u\/yuzu-photo$/)
+  await expect(page.getByRole('heading', { name: 'ゆず', level: 1 })).toBeVisible()
+})

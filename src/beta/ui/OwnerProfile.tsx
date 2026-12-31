@@ -12,7 +12,9 @@ import CardTile from './CardTile'
 import LinkFields from './LinkFields'
 import { Dialog } from './parts'
 import ProfileHeader, { Avatar } from './ProfileHeader'
+import ShareButtons from './ShareButtons'
 import ShareDialog from './ShareDialog'
+import SlugField from './SlugField'
 
 export default function OwnerProfile() {
   const data = useBeta()
@@ -58,13 +60,19 @@ export default function OwnerProfile() {
           <input id="me-name" className="vc-input" value={me.displayName} maxLength={30} onChange={e => actions.updateProfile({ displayName: e.target.value })} />
           <label className="vc-label" htmlFor="me-bio">自己紹介</label>
           <textarea id="me-bio" className="vc-input" rows={2} value={me.bio} maxLength={200} onChange={e => actions.updateProfile({ bio: e.target.value })} />
+          <SlugField />
           <LinkFields links={me.links} onChange={links => actions.updateProfile({ links })} />
           <div><button type="button" className="vc-btn vc-btn-primary vc-btn-sm" onClick={() => setEditing(false)}>完了</button></div>
         </section>
       ) : (
-        <ProfileHeader profile={me} action={
-          <button type="button" className="vc-btn vc-btn-sm" onClick={() => setEditing(true)}><HiOutlinePencil aria-hidden />プロフィールを編集</button>
-        } />
+        <>
+          <ProfileHeader profile={me} action={
+            <button type="button" className="vc-btn vc-btn-sm" onClick={() => setEditing(true)}><HiOutlinePencil aria-hidden />プロフィールを編集</button>
+          } />
+          <div className="vc-row" style={{ justifyContent: 'center' }}>
+            <ShareButtons path={`/beta/u/${me.slug}`} name={me.slug} />
+          </div>
+        </>
       )}
 
       <div className="vc-row vc-between">

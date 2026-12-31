@@ -4,17 +4,18 @@ import { useRef, useState } from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
 import { Dialog } from './parts'
 
-export default function ShareButtons({ handle, query = '' }: { handle: string; query?: string }) {
+/** path は共有する画面、name は QR 画像のファイル名に使う */
+export default function ShareButtons({ path, name }: { path: string; name: string }) {
   const [copied, setCopied] = useState(false)
   const [qr, setQr] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
   const saveQr = () => {
     const link = document.createElement('a')
-    link.download = `vaacard-qr-${handle}.png`
+    link.download = `vaacard-qr-${name}.png`
     link.href = canvas.current!.toDataURL('image/png')
     link.click()
   }
-  const url = `${window.location.origin}/beta/p/${handle}${query}`
+  const url = `${window.location.origin}${path}`
 
   const share = async () => {
     try {

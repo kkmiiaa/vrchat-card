@@ -25,3 +25,6 @@ export function describeLink(url: string) {
   const text = `${parsed.hostname}${parsed.pathname === '/' ? '' : parsed.pathname}`
   return known ? { label: known.label, icon: known.icon, color: known.color } : { label: text, icon: null, color: '#00aadb' }
 }
+
+/** プロフィールの URL の名前（現行と同じ決まり） */
+export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{2,29}$/

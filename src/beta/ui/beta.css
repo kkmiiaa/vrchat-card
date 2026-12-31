@@ -364,3 +364,6 @@ body:has(.vc-stage) { overflow-x: clip; }
 img.vc-profile-avatar { object-fit: cover; }
 .vc-file:focus-within { outline: 3px solid var(--vc-accent); outline-offset: 2px; }
 .vc-row > .vc-profile-avatar { margin-bottom: 0; }
+.vc-slug { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vc-slug span { font-size: 13px; color: var(--vc-sub); }
+.vc-slug .vc-input { flex: 1; min-width: 140px; width: auto; }

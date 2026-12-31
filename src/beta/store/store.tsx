@@ -59,7 +59,7 @@ function makeActions(update: (fn: (d: BetaData) => BetaData) => void) {
     }))
 
   return {
-    updateProfile(patch: Partial<Pick<Profile, 'displayName' | 'avatarUrl' | 'bio' | 'links'>>) {
+    updateProfile(patch: Partial<Pick<Profile, 'slug' | 'displayName' | 'avatarUrl' | 'bio' | 'links'>>) {
       update(d => ({ ...d, profiles: d.profiles.map(p => (p.accountId === MOCK_ACCOUNT_ID ? { ...p, ...patch } : p)) }))
     },
 

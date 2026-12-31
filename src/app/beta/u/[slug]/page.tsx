@@ -48,7 +48,7 @@ export default function ProfilePage({ params }: { params: Promise<{ slug: string
                 const source = data.cards.find(x => x.id === c.id)!
                 const title = String((titleField && c.values[titleField.id]) ?? c.handle)
                 return (
-                  <article key={c.id}>
+                  <article key={c.id} className="vc-tile">
                     <CardTile card={source} values={c.values} index={i} href={`/beta/p/${c.handle}`} label={`${title}のカード`}>
                       <div className="vc-tile-name">
                         {data.catalog.communities.filter(x => x.id === c.communityId).map(x => (

@@ -40,7 +40,7 @@ export default function OwnerProfile() {
         </section>
       ) : (
         <ProfileHeader profile={me} action={
-          <button type="button" className="vc-btn vc-btn-primary vc-btn-sm" onClick={() => setEditing(true)}><HiOutlinePencil aria-hidden />プロフィールを編集</button>
+          <button type="button" className="vc-btn vc-btn-sm" onClick={() => setEditing(true)}><HiOutlinePencil aria-hidden />プロフィールを編集</button>
         } />
       )}
 
@@ -55,7 +55,7 @@ export default function OwnerProfile() {
           // 持ち主には非公開でも見せるので、公開済みとして値を組み立てる
           const shown = publicCard(data, { ...card, status: 'published' })!
           return (
-            <article key={card.id} aria-label={card.internalName}>
+            <article key={card.id} className="vc-tile" aria-label={card.internalName}>
               <CardTile card={card} values={shown.values} index={i} href={`/beta/edit/${card.id}`} label={`${card.internalName}の画像から編集`}>
                 <div className="vc-tile-name">
                   <h3>{card.internalName}</h3>

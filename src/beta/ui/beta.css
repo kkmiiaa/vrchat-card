@@ -89,6 +89,15 @@ textarea.vc-input { resize: vertical; }
 .vc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .vc-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--vc-line-strong); background: #fff; color: #4b5563; font: inherit; font-size: 14px; cursor: pointer; }
 .vc-chip[aria-pressed="true"] { background: var(--vc-grad); border-color: transparent; color: #fff; font-weight: 800; }
+.vc-chip-note { margin-left: 6px; font-size: 11px; opacity: .7; }
+/* 検索の入れ子。左の線で「この中」を示す */
+.vc-nest { border-left: 3px solid color-mix(in srgb, var(--com) 55%, #fff); padding-left: 12px; }
+.vc-pill { min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--vc-line-strong); background: #fff; color: #4b5563; font: inherit; font-size: 13px; cursor: pointer; }
+.vc-pill::after { content: ' ▾'; color: var(--vc-sub); }
+.vc-pill[aria-expanded="true"] { border-color: var(--vc-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--vc-accent) 25%, #fff); }
+.vc-pill[aria-expanded="true"]::after { content: ' ▴'; }
+.vc-pill[data-on="true"] { background: var(--vc-accent); border-color: var(--vc-accent); color: #fff; font-weight: 800; }
+.vc-pill[data-on="true"]::after { color: #fff; }
 
 .vc-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--vc-accent-soft); color: #0284c7; white-space: nowrap; }
 .vc-tag-accent { background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; }

@@ -71,7 +71,7 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
   await expectNoHorizontalScroll(page)
 
   await page.goto('/beta/communities/vrchat')
-  await page.getByRole('button', { name: /条件でしぼる/ }).click()
+  await page.getByRole('button', { name: 'マイクON率' }).click()
   await page.getByRole('slider').fill('85')
   await expect(page.getByRole('link', { name: /テスト太郎/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /ゆず/ })).toHaveCount(0)
@@ -79,19 +79,23 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
 
 test('さがすは、界隈を選ぶと条件が出て、テンプレートを選ぶと項目が増える', async ({ page }) => {
   await page.goto('/beta/search')
-  const open = page.getByRole('button', { name: /条件でしぼる/ })
-  await expect(open).toHaveCount(0)
+  const trust = page.getByRole('button', { name: 'Trust Rank' })
+  await expect(page.getByRole('button', { name: '使う言語' })).toHaveCount(0)
 
   await page.getByRole('group', { name: '界隈' }).getByRole('button', { name: /VRChat/ }).click()
-  await open.click()
-  await expect(page.getByRole('group', { name: 'Trust Rank' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '活動時間' })).toBeVisible()
+  await expect(trust).toHaveCount(0)
 
-  await page.getByRole('group', { name: 'テンプレート' }).getByRole('button', { name: 'VRChat V2' }).click()
-  await expect(page.getByRole('group', { name: 'Trust Rank' })).toBeVisible()
+  await page.getByRole('group', { name: 'テンプレート' }).getByRole('button', { name: /VRChat V2/ }).click()
+  await expect(page.getByRole('group', { name: 'VRChat V2 で増える項目' }).getByRole('button', { name: 'Trust Rank' })).toBeVisible()
+  await expect(page.getByText('VRChat V2 にない項目: 活動時間')).toBeVisible()
+  await trust.click()
+  await page.getByRole('button', { name: 'Trusted User' }).click()
+  await expect(page.getByRole('status')).toHaveText('1件')
   await expectNoHorizontalScroll(page)
 
   await page.getByRole('group', { name: '界隈' }).getByRole('button', { name: 'すべて' }).click()
-  await expect(open).toHaveCount(0)
+  await expect(trust).toHaveCount(0)
   await expect(page.getByRole('group', { name: 'テンプレート' })).toHaveCount(0)
 })
 

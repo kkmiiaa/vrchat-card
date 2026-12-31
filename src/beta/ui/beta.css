@@ -89,9 +89,16 @@ textarea.vc-input { resize: vertical; }
 .vc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .vc-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--vc-line-strong); background: #fff; color: #4b5563; font: inherit; font-size: 14px; cursor: pointer; }
 .vc-chip[aria-pressed="true"] { background: var(--vc-grad); border-color: transparent; color: #fff; font-weight: 800; }
-.vc-chip-note { margin-left: 6px; font-size: 11px; opacity: .7; }
-/* 検索の入れ子。左の線で「この中」を示す */
-.vc-nest { border-left: 3px solid color-mix(in srgb, var(--com) 55%, #fff); padding-left: 12px; }
+/* 検索のタブ。選んだタブは下の面とつながる */
+.vc-tabs { display: flex; gap: 4px; overflow-x: auto; }
+.vc-tabs button { flex: 1 0 auto; min-height: 46px; padding: 0 8px; border: 1px solid transparent; border-bottom: 0; border-radius: 14px 14px 0 0; background: var(--vc-accent-soft); color: var(--vc-sub); font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.vc-tabs button[aria-selected="true"] { position: relative; margin-bottom: -1px; background: var(--vc-surface); border-color: var(--vc-line-strong); color: var(--vc-accent); font-weight: 800; box-shadow: inset 0 3px 0 var(--vc-accent); }
+.vc-tabpanel { padding: 14px; background: var(--vc-surface); border: 1px solid var(--vc-line-strong); border-radius: var(--vc-r); }
+.vc-tabpanel[data-joined="true"] { border-radius: 0 0 var(--vc-r) var(--vc-r); }
+.vc-subtabs { display: flex; gap: 18px; overflow-x: auto; border-bottom: 1px solid var(--vc-line-strong); }
+.vc-subtabs button { min-height: 40px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--vc-sub); font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.vc-subtabs button[aria-selected="true"] { border-bottom-color: var(--vc-accent); color: var(--vc-accent); font-weight: 800; }
+.vc-subtabs small { margin-left: 5px; padding: 1px 6px; border-radius: 999px; background: var(--vc-accent-soft); font-size: 11px; }
 .vc-pill { min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--vc-line-strong); background: #fff; color: #4b5563; font: inherit; font-size: 13px; cursor: pointer; }
 .vc-pill::after { content: ' ▾'; color: var(--vc-sub); }
 .vc-pill[aria-expanded="true"] { border-color: var(--vc-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--vc-accent) 25%, #fff); }

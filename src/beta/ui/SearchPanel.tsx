@@ -8,22 +8,30 @@ import type { Items } from '../domain/search'
 import { cardItems, getPresentation, useBeta } from '../store/store'
 import { ResultCard } from './parts'
 
-function Choice({ label, options, value, onChange }: {
+/** 左右キーでも移れるタブ。null は「すべて」 */
+function Tabs({ label, className, options, value, onChange }: {
   label: string
+  className: string
   options: { id: string | null; label: string; note?: string }[]
   value: string | null
   onChange: (id: string | null) => void
 }) {
   return (
-    <div role="group" aria-label={label}>
-      <span className="vc-label">{label}</span>
-      <div className="vc-chips">
-        {options.map(o => (
-          <button key={o.id ?? ''} type="button" className="vc-chip" aria-pressed={value === o.id} onClick={() => onChange(o.id)}>
-            {o.label}{o.note && <small className="vc-chip-note">{o.note}</small>}
-          </button>
-        ))}
-      </div>
+    <div className={className} role="tablist" aria-label={label}
+      onKeyDown={e => {
+        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+        if (!step) return
+        e.preventDefault()
+        const next = (options.findIndex(o => o.id === value) + step + options.length) % options.length
+        onChange(options[next].id)
+        e.currentTarget.querySelectorAll('button')[next].focus()
+      }}>
+      {options.map(o => (
+        <button key={o.id ?? ''} type="button" role="tab" aria-selected={value === o.id} tabIndex={value === o.id ? 0 : -1}
+          onClick={() => onChange(o.id)}>
+          {o.label}{o.note && <small>{o.note}</small>}
+        </button>
+      ))}
     </div>
   )
 }
@@ -122,7 +130,7 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityId = nul
   const own = filters.filter(f => !common.includes(f))
   const missing = shared.filter(f => !filters.some(x => x.id === f.id))
   const opened = filters.find(f => f.id === openId)
-  const countFor = (items: Items) => `条件${filterableFields(catalog, communityId, items).length}`
+  const countFor = (items: Items) => `${filterableFields(catalog, communityId, items).length}`
   // 画面に出ていない条件は結果に影響させない
   const active = filters.map(f => conditions[f.id]).filter(c => c && isActiveCondition(c))
   const result = searchCards(
@@ -138,49 +146,50 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityId = nul
       <input className="vc-input" type="search" aria-label="キーワード" placeholder="名前・ひとこと・好きなもの" value={keyword}
         onChange={e => setKeyword(e.target.value)} />
 
-      {!fixedCommunityId && (
-        <Choice label="界隈" value={picked}
-          options={[{ id: null, label: 'すべて' }, ...catalog.communities.filter(c => c.lifecycle === 'active').map(c => ({ id: c.id, label: `${c.emoji} ${c.label}` }))]}
-          onChange={id => { setPicked(id); setTemplate(null); setOpenId(null) }} />
-      )}
-
-      {!community && <p className="vc-hint">界隈を選ぶと、その中のテンプレートと、しぼれる項目が出ます。</p>}
-      {community && (
-        <section className="vc-nest vc-stack" style={{ '--com': community.color } as React.CSSProperties} aria-label={`${community.label} の中でしぼる`}>
-          <b>{community.emoji} {community.label} の中でしぼる</b>
-          {templates.length > 0 && (
-            <Choice label="テンプレート" value={design?.id ?? null} onChange={setTemplate}
-              options={[
-                { id: null, label: 'すべて', note: countFor(null) },
-                ...templates.map(t => ({ id: t.id, label: t.label, note: countFor(designItems(t)) })),
-              ]} />
+      {/* 界隈のタブと、その中のテンプレートのタブ */}
+      <div>
+        {!fixedCommunityId && (
+          <Tabs label="界隈" className="vc-tabs" value={picked}
+            options={[{ id: null, label: 'すべて' }, ...catalog.communities.filter(c => c.lifecycle === 'active').map(c => ({ id: c.id, label: `${c.emoji} ${c.label}` }))]}
+            onChange={id => { setPicked(id); setTemplate(null); setOpenId(null) }} />
+        )}
+        <div className="vc-tabpanel vc-stack" data-joined={!fixedCommunityId}>
+          {!community && <p className="vc-hint">すべてのカードから文字で探します。界隈のタブを選ぶと、項目でしぼれます。</p>}
+          {community && (
+            <>
+              {templates.length > 0 && (
+                <Tabs label="テンプレート" className="vc-subtabs" value={design?.id ?? null} onChange={setTemplate}
+                  options={[
+                    { id: null, label: 'すべて', note: countFor(null) },
+                    ...templates.map(t => ({ id: t.id, label: t.label, note: countFor(designItems(t)) })),
+                  ]} />
+              )}
+              <FilterNames title={`${community.label} の項目`} fields={common} conditions={conditions} openId={openId} onOpen={setOpenId} />
+              {design && own.length > 0 && (
+                <FilterNames title={`${design.label} で増える項目`} fields={own} conditions={conditions} openId={openId} onOpen={setOpenId} />
+              )}
+              {design && missing.length > 0 && <p className="vc-hint">{design.label} にない項目: {missing.map(f => f.label).join('、')}</p>}
+              {opened && (
+                <div className="vc-panel">
+                  <Filter field={opened} condition={conditions[opened.id]}
+                    onChange={c => setConditions(prev => {
+                      const next = { ...prev }
+                      if (c) next[opened.id] = c
+                      else delete next[opened.id]
+                      return next
+                    })} />
+                </div>
+              )}
+              {active.length > 0 && (
+                <div className="vc-row">
+                  <span className="vc-hint">選んだ条件をすべて満たす人を表示中。未回答の人は含まれません。</span>
+                  <button type="button" className="vc-btn vc-btn-ghost vc-btn-sm" onClick={() => setConditions({})}>条件をクリア</button>
+                </div>
+              )}
+            </>
           )}
-          <div className="vc-nest vc-stack">
-            <FilterNames title={`${community.label} の項目`} fields={common} conditions={conditions} openId={openId} onOpen={setOpenId} />
-            {design && own.length > 0 && (
-              <FilterNames title={`${design.label} で増える項目`} fields={own} conditions={conditions} openId={openId} onOpen={setOpenId} />
-            )}
-            {design && missing.length > 0 && <p className="vc-hint">{design.label} にない項目: {missing.map(f => f.label).join('、')}</p>}
-            {opened && (
-              <div className="vc-panel">
-                <Filter field={opened} condition={conditions[opened.id]}
-                  onChange={c => setConditions(prev => {
-                    const next = { ...prev }
-                    if (c) next[opened.id] = c
-                    else delete next[opened.id]
-                    return next
-                  })} />
-              </div>
-            )}
-            {active.length > 0 && (
-              <div className="vc-row">
-                <span className="vc-hint">選んだ条件をすべて満たす人を表示中。未回答の人は含まれません。</span>
-                <button type="button" className="vc-btn vc-btn-ghost vc-btn-sm" onClick={() => setConditions({})}>条件をクリア</button>
-              </div>
-            )}
-          </div>
-        </section>
-      )}
+        </div>
+      </div>
 
       <p className="vc-hint" role="status">{result.total}件</p>
       {result.total === 0 && <p className="vc-panel">当てはまる人がいません。条件を減らしてみてください。</p>}

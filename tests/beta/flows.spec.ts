@@ -82,11 +82,11 @@ test('さがすは、界隈を選ぶと条件が出て、テンプレートを�
   const trust = page.getByRole('button', { name: 'Trust Rank' })
   await expect(page.getByRole('button', { name: '使う言語' })).toHaveCount(0)
 
-  await page.getByRole('group', { name: '界隈' }).getByRole('button', { name: /VRChat/ }).click()
+  await page.getByRole('tablist', { name: '界隈' }).getByRole('tab', { name: /VRChat/ }).click()
   await expect(page.getByRole('button', { name: '活動時間' })).toBeVisible()
   await expect(trust).toHaveCount(0)
 
-  await page.getByRole('group', { name: 'テンプレート' }).getByRole('button', { name: /VRChat V2/ }).click()
+  await page.getByRole('tablist', { name: 'テンプレート' }).getByRole('tab', { name: /VRChat V2/ }).click()
   await expect(page.getByRole('group', { name: 'VRChat V2 で増える項目' }).getByRole('button', { name: 'Trust Rank' })).toBeVisible()
   await expect(page.getByText('VRChat V2 にない項目: 活動時間')).toBeVisible()
   await trust.click()
@@ -94,9 +94,9 @@ test('さがすは、界隈を選ぶと条件が出て、テンプレートを�
   await expect(page.getByRole('status')).toHaveText('1件')
   await expectNoHorizontalScroll(page)
 
-  await page.getByRole('group', { name: '界隈' }).getByRole('button', { name: 'すべて' }).click()
+  await page.getByRole('tablist', { name: '界隈' }).getByRole('tab', { name: 'すべて' }).click()
   await expect(trust).toHaveCount(0)
-  await expect(page.getByRole('group', { name: 'テンプレート' })).toHaveCount(0)
+  await expect(page.getByRole('tablist', { name: 'テンプレート' })).toHaveCount(0)
 })
 
 test('プロフィールページには載せたカードだけが並び、載せないカードからはたどれない', async ({ page }) => {

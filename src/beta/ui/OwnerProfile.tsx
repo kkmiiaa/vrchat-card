@@ -12,7 +12,7 @@ import { Dialog } from './parts'
 import ProfileHeader from './ProfileHeader'
 import ShareDialog from './ShareDialog'
 
-export default function OwnerProfile({ onViewAsVisitor }: { onViewAsVisitor: () => void }) {
+export default function OwnerProfile() {
   const data = useBeta()
   const { catalog, profiles, cards, actions } = data
   const me = profiles.find(p => p.accountId === MOCK_ACCOUNT_ID)!
@@ -38,12 +38,9 @@ export default function OwnerProfile({ onViewAsVisitor }: { onViewAsVisitor: () 
           <div><button type="button" className="vc-btn vc-btn-primary vc-btn-sm" onClick={() => setEditing(false)}>完了</button></div>
         </section>
       ) : (
-        <ProfileHeader profile={me}>
-          <div className="vc-row" style={{ justifyContent: 'center' }}>
-            <button type="button" className="vc-btn vc-btn-sm" onClick={() => setEditing(true)}>プロフィールを編集</button>
-            <button type="button" className="vc-btn vc-btn-ghost vc-btn-sm" onClick={onViewAsVisitor}>他の人からの見え方</button>
-          </div>
-        </ProfileHeader>
+        <ProfileHeader profile={me} action={
+          <button type="button" className="vc-btn vc-btn-sm" onClick={() => setEditing(true)}>✎ プロフィールを編集</button>
+        } />
       )}
 
       <div className="vc-row vc-between">

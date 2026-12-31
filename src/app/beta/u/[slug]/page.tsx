@@ -8,6 +8,7 @@ import { useBeta, publicCard } from '@/beta/store/store'
 import OwnerProfile from '@/beta/ui/OwnerProfile'
 import { ResultCard } from '@/beta/ui/parts'
 import ProfileHeader from '@/beta/ui/ProfileHeader'
+import ViewSwitch from '@/beta/ui/ViewSwitch'
 
 export default function ProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params)
@@ -25,7 +26,8 @@ export default function ProfilePage({ params }: { params: Promise<{ slug: string
   }
 
   const owner = profile.accountId === MOCK_ACCOUNT_ID
-  if (owner && !asVisitor) return <OwnerProfile onViewAsVisitor={() => setAsVisitor(true)} />
+  const viewSwitch = owner && <ViewSwitch asVisitor={asVisitor} onChange={setAsVisitor} />
+  if (owner && !asVisitor) return <div className="vc-stack">{viewSwitch}<OwnerProfile /></div>
 
   // 本人以外には、公開して一覧に載せたカードだけを出す
   const cards = data.cards
@@ -35,12 +37,7 @@ export default function ProfilePage({ params }: { params: Promise<{ slug: string
 
   return (
     <div className="vc-stack">
-      {owner && (
-        <div className="vc-panel vc-row vc-between">
-          <span>他の人にはこう見えています</span>
-          <button type="button" className="vc-btn vc-btn-sm" onClick={() => setAsVisitor(false)}>自分の画面に戻る</button>
-        </div>
-      )}
+      {viewSwitch}
       <ProfileHeader profile={profile} />
       {cards.length === 0 && <p className="vc-panel">公開しているカードはありません。</p>}
       <div className="vc-grid">

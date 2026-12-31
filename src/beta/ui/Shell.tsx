@@ -7,13 +7,13 @@ import { MOCK_ACCOUNT_ID } from '../data/seed'
 import { useBeta } from '../store/store'
 import ResetPrototype from './ResetPrototype'
 
-/** 「マイ」は自分のプロフィールページを開く */
+/** 「マイページ」は自分のプロフィールページを開く */
 const nav = (mySlug: string) => [
   { href: '/beta', label: 'ホーム', Icon: HiOutlineHome },
   { href: '/beta/search', label: 'さがす', Icon: HiOutlineSearch },
   { href: '/beta/create', label: '作る', Icon: HiOutlinePlusCircle },
   { href: '/beta/communities', label: '界隈', Icon: HiOutlineUsers },
-  { href: `/beta/u/${mySlug}`, label: 'マイ', Icon: HiOutlineUserCircle },
+  { href: `/beta/u/${mySlug}`, label: 'マイページ', Icon: HiOutlineUserCircle },
 ]
 
 export default function Shell({ children }: { children: React.ReactNode }) {

@@ -37,6 +37,7 @@ html:has(.vc-root), html:has(.vc-root) body { overflow-x: clip; }
 .vc-topnav a { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--vc-sub); }
 .vc-topnav a[aria-current="page"] { background: var(--vc-accent-soft); color: var(--vc-accent); }
 .vc-banner { font-size: 11px; text-align: center; padding: 4px 12px; background: var(--vc-accent-soft); color: #0369a1; }
+.vc-banner-btn { margin-left: 10px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 .vc-main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 96px; }
 .vc-tabbar { position: fixed; inset: auto 0 0 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--vc-surface); border-top: 1px solid var(--vc-line); padding-bottom: env(safe-area-inset-bottom); }
 .vc-tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 58px; font-size: 11px; font-weight: 700; color: var(--vc-sub); }

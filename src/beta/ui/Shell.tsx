@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { HiOutlineHome, HiOutlinePlusCircle, HiOutlineSearch, HiOutlineUserCircle, HiOutlineUsers } from 'react-icons/hi'
 import { MOCK_ACCOUNT_ID } from '../data/seed'
 import { useBeta } from '../store/store'
+import ResetPrototype from './ResetPrototype'
 
 /** 「マイ」は自分のプロフィールページを開く */
 const nav = (mySlug: string) => [
@@ -27,7 +28,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="vc-root">
-      <div className="vc-banner">試作中の新UI・データはこのブラウザにだけ保存されます</div>
+      <div className="vc-banner">試作中の新UI・データはこのブラウザにだけ保存されます<ResetPrototype /></div>
       {!bare && (
         <header className="vc-top">
           <Link href="/beta" className="vc-logo">vaacard<small>BETA</small></Link>

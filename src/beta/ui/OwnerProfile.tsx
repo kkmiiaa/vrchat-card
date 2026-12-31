@@ -93,24 +93,17 @@ export default function OwnerProfile() {
         })}
       </div>
 
-      <section className="vc-panel vc-stack">
-        <h2 className="vc-h2">試作データ</h2>
-        <p className="vc-hint">このブラウザに保存した試作データを初期状態に戻します。</p>
-        <div><button type="button" className="vc-btn vc-btn-sm" onClick={() => setDeleting('reset')}>初期状態に戻す</button></div>
-      </section>
-
-      <Dialog open={!!deleting} onClose={() => setDeleting(null)} title={deleting === 'reset' ? '試作データを戻しますか？' : 'カードを削除しますか？'}>
+      <Dialog open={!!deleting} onClose={() => setDeleting(null)} title="カードを削除しますか？">
         <p className="vc-lead">
-          {deleting === 'reset' ? '作成・変更した内容がすべて消えます。' : `「${target?.internalName}」の内容とデザインが消えます。元に戻せません。`}
+          「{target?.internalName}」の内容とデザインが消えます。元に戻せません。
         </p>
         <div className="vc-row">
           <button type="button" className="vc-btn vc-btn-danger"
             onClick={() => {
-              if (deleting === 'reset') actions.reset()
-              else if (deleting) actions.deleteCard(deleting)
+              if (deleting) actions.deleteCard(deleting)
               setDeleting(null)
             }}>
-            {deleting === 'reset' ? '戻す' : '削除する'}
+            削除する
           </button>
           <button type="button" className="vc-btn" onClick={() => setDeleting(null)}>やめる</button>
         </div>

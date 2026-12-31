@@ -116,12 +116,13 @@ test('テンプレートと背景を変えても値は変わらず、画像カ�
   await expect(field(page, 'vrchat.mic_on_rate').getByRole('slider')).toHaveValue('80')
 })
 
-test('カードの複製', async ({ page }) => {
+test('同じ界隈で元のカードを選ぶと、界隈の項目まで写る', async ({ page }) => {
   await page.goto('/beta/create')
-  await page.getByRole('tab', { name: /カードを複製/ }).click()
-  await page.getByRole('button', { name: 'VRChat用', exact: true }).click()
-  await expect(page.getByLabel(/カードの名前/)).toHaveValue('VRChat用 のコピー')
+  await page.getByLabel(/元にするカード/).selectOption('p-me')
+  await page.locator('.vc-pick').filter({ hasText: 'VRChat' }).click()
+  await expect(page.getByLabel(/カードの名前/)).toHaveValue('VRChat用 2')
   await expect(page.getByText('非公開').first()).toBeVisible()
+  await expect(field(page, 'vrchat.mic_on_rate').getByRole('slider')).toHaveValue('80')
 })
 
 test('運営: 項目と界隈を足すと専用テンプレートなしで使える', async ({ page }) => {
@@ -193,7 +194,7 @@ test('入力画面でテンプレートを選ぶと聞かれる項目が変わ�
 
 test('同じ界隈で何枚でも作れ、共通の項目は引き継げる', async ({ page }) => {
   await page.goto('/beta/create')
-  await page.getByLabel('内容を引き継ぐカード').selectOption('p-me')
+  await page.getByLabel(/元にするカード/).selectOption('p-me')
   await page.locator('.vc-pick').filter({ hasText: 'VRChat' }).click()
   await expect(page.getByLabel('名前', { exact: true })).toHaveValue('ゆず')
   await expect(page.getByLabel(/カードの名前/)).toHaveValue('VRChat用 2')

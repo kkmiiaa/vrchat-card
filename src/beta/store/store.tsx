@@ -63,14 +63,19 @@ function makeActions(update: (fn: (d: BetaData) => BetaData) => void) {
       update(d => ({ ...d, profiles: d.profiles.map(p => (p.accountId === MOCK_ACCOUNT_ID ? { ...p, ...patch } : p)) }))
     },
 
-    /** copyFrom があれば共通の項目（名前・アイコン・自己紹介・SNS など）を写す。以後は連動しない */
+    /**
+     * copyFrom があれば内容を写す。同じ界隈なら全項目とテンプレート・背景、別の界隈なら共通の項目
+     * （名前・アイコン・自己紹介・SNS など）だけ。以後は連動しない。
+     * 別名義を自動で結び付けないため、写すのは元を指定されたときだけ。
+     */
     createCard(input: { handle: string; internalName: string; communityId: string | null; designId: string; copyFrom?: string }) {
       const id = uid('p')
       update(d => {
         const source = d.cards.find(c => c.id === input.copyFrom && c.accountId === MOCK_ACCOUNT_ID)
+        const sameCommunity = source?.communityId === input.communityId
         const values: Card['values'] = {}
         for (const field of d.catalog.fields) {
-          const value = field.scope === 'common' && source?.values[field.id]
+          const value = (sameCommunity || field.scope === 'common') && source?.values[field.id]
           if (value) values[field.id] = structuredClone(value)
         }
         const card: Card = {
@@ -85,32 +90,11 @@ function makeActions(update: (fn: (d: BetaData) => BetaData) => void) {
           createdAt: now(),
           updatedAt: now(),
         }
-        const presentation = { ...createPresentation(id, 'card', themeById('aqua')), designId: input.designId }
-        return { ...d, cards: [...d.cards, card], presentations: [...d.presentations, presentation] }
-      })
-      return id
-    },
-
-    /** 別名義を自動で結び付けないため、複製は明示操作のみ。複製先は下書き */
-    duplicateCard(sourceId: string) {
-      const id = uid('p')
-      update(d => {
-        const source = d.cards.find(p => p.id === sourceId && p.accountId === MOCK_ACCOUNT_ID)
-        if (!source) return d
-        const copy: Card = {
-          ...structuredClone(source),
-          id,
-          handle: randomHandle(),
-          internalName: `${source.internalName} のコピー`,
-          status: 'draft',
-          listed: false,
-          createdAt: now(),
-          updatedAt: now(),
-        }
-        const presentations = d.presentations
-          .filter(p => p.cardId === sourceId)
-          .map(p => ({ ...structuredClone(p), id: `pr-${id}-${p.medium}`, cardId: id }))
-        return { ...d, cards: [...d.cards, copy], presentations: [...d.presentations, ...presentations] }
+        const copied = sameCommunity
+          ? d.presentations.filter(p => p.cardId === source.id).map(p => ({ ...structuredClone(p), id: `pr-${id}-${p.medium}`, cardId: id }))
+          : []
+        const presentations = copied.length > 0 ? copied : [{ ...createPresentation(id, 'card', themeById('aqua')), designId: input.designId }]
+        return { ...d, cards: [...d.cards, card], presentations: [...d.presentations, ...presentations] }
       })
       return id
     },

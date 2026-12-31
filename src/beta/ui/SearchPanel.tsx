@@ -130,7 +130,7 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityId = nul
   const own = filters.filter(f => !common.includes(f))
   const missing = shared.filter(f => !filters.some(x => x.id === f.id))
   const opened = filters.find(f => f.id === openId)
-  const countFor = (items: Items) => `${filterableFields(catalog, communityId, items).length}`
+  const addedBy = (items: Items) => filterableFields(catalog, communityId, items).filter(f => !shared.some(x => x.id === f.id)).length
   // 画面に出ていない条件は結果に影響させない
   const active = filters.map(f => conditions[f.id]).filter(c => c && isActiveCondition(c))
   const result = searchCards(
@@ -157,14 +157,22 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityId = nul
           {!community && <p className="vc-hint">すべてのカードから文字で探します。界隈のタブを選ぶと、項目でしぼれます。</p>}
           {community && (
             <>
-              {templates.length > 0 && (
-                <Tabs label="テンプレート" className="vc-subtabs" value={design?.id ?? null} onChange={setTemplate}
-                  options={[
-                    { id: null, label: 'すべて', note: countFor(null) },
-                    ...templates.map(t => ({ id: t.id, label: t.label, note: countFor(designItems(t)) })),
-                  ]} />
-              )}
               <FilterNames title={`${community.label} の項目`} fields={common} conditions={conditions} openId={openId} onOpen={setOpenId} />
+              {templates.length > 0 && (
+                <div className="vc-addon" role="group" aria-label="テンプレート">
+                  <span className="vc-label">テンプレートでもしぼる <small>任意</small></span>
+                  <div className="vc-chips">
+                    {templates.map(t => {
+                      const on = design?.id === t.id
+                      return (
+                        <button key={t.id} type="button" className="vc-chip" aria-pressed={on} onClick={() => setTemplate(on ? null : t.id)}>
+                          {on ? '✓' : '＋'} {t.label}<small className="vc-chip-note">項目+{addedBy(designItems(t))}</small>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
               {design && own.length > 0 && (
                 <FilterNames title={`${design.label} で増える項目`} fields={own} conditions={conditions} openId={openId} onOpen={setOpenId} />
               )}

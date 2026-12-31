@@ -124,7 +124,7 @@ erDiagram
 
 - Template Field は、Template と Field の関係を表現する。実際の入力 UI、フォーム順、表示設定はテンプレート作成者が定義する。
 - 作成者にとっては、Template Field の追加操作で既存の標準 Field を選ぶか、自分で新しい項目を定義するかを選択できる。新規項目の場合は、内部で意味・型を持つ独自 Field を登録し、その Field を参照する Template Field を設定する。両者を別々に操作する必要はない。
-- 独自 Field にも安定した Field ID を割り当てる。テンプレート内検索は、標準・独自の区別ではなく、そのテンプレートに採用されている検索可能な Field を対象にする。
+- 独自 Field にも安定した Field ID を割り当てる。再利用可能として公開した独自 Field は、他の作成者も同じ Field ID を参照する Template Field として採用できる。参照した作成者には Field 自体の編集権限を与えず、自分の Template Field の入力・表示設定のみ編集できる。テンプレート内検索は、標準・独自の区別ではなく、そのテンプレートに採用されている検索可能な Field を対象にする。
 - Card Field Value は Card が所有する。対応する Template Field が指定する Field の意味・型・制約で検証する。同一カードに Field ごとに一つの論理値を持つ。複数選択などは値の型で扱う。
 - Card の Template に含まれない Field の回答を新規登録しない。Template Field とカードの所属テンプレート（実際には採用バージョン）が一致することを保証する。
 - Card Field Value は同じユーザーの別カードと独立する。同じ Field でも回答が異なり得る。ユーザーによる明示的なコピー、初期値の引き継ぎ、自動同期の有無は後続設計で決める。
@@ -164,7 +164,7 @@ flowchart LR
 | Account | id、認証・アカウント情報 |
 | Profile | account_id（一意・必須）、slug、共通情報、公開状態 |
 | Card | id、account_id（必須）、template_version_id（必須）、共有用識別子、公開状態、表示設定 |
-| Field | field_id、stable_key（一意）、標準／独自の区分と管理主体、lifecycle。ID は再利用しない |
+| Field | field_id、stable_key（一意）、標準／独自の区分、管理主体、再利用公開方針、lifecycle。ID は再利用しない |
 | Field Version | field_id、version、data_type、label、description、unit、constraints、options、search_policy |
 | Template | template_id、community_id（必須・Template ごとに一つ）、owner、status。テンプレート作成者の編集権を管理 |
 | Template Version | template_id、version、フォーム、レイアウト、テーマ。公開版は不変とする候補 |
@@ -181,7 +181,7 @@ Data Type / Input Component / Renderer はコードのレジストリでもよ�
 
 ## 5. Field の標準化と界隈への推奨
 
-Field の意味と ID はテンプレートや界隈との関連から独立させる。標準 Field の登録・変更・廃止、界隈と Community Field の管理は運営が行う。テンプレート作成者は Template Field の追加時に独自 Field を定義できる。独自 Field は推奨前は作成者が管理し、運営が Community Field に推奨化する際に意味・型・制約の管理権限を運営へ移す。推奨前の独自 Field の再利用範囲（作成者内、他の作成者への共有など）は別途確定する。意味が異なる項目は同じ型でも別 Field とし、ラベルの変更だけでは Field の ID を変えない。選択肢の表示名と安定 ID を分ける。
+Field の意味と ID はテンプレートや界隈との関連から独立させる。標準 Field の登録・変更・廃止、界隈と Community Field の管理は運営が行う。テンプレート作成者は Template Field の追加時に独自 Field を定義できる。独自 Field は推奨前は作成者が管理し、運営が Community Field に推奨化する際に意味・型・制約の管理権限を運営へ移す。推奨前でも公開された独自 Field は、別のテンプレート作成者が自由に採用できる。非公開の独自 Field は作成者の管理範囲内でのみ新規採用できる。Field の公開は定義の再利用を許可するものであり、ユーザーの回答を公開するものではない。推奨前の定義管理権限は元の作成者に限定し、参照先の Template Field を管理する権限とは区別する。他のテンプレートが参照している Field の非互換な変更や廃止は、既存参照・回答の保全とバージョン管理に従う。意味が異なる項目は同じ型でも別 Field とし、ラベルの変更だけでは Field の ID を変えない。選択肢の表示名と安定 ID を分ける。
 
 非互換な意味・単位・選択肢・データ型の変更は新 Field または明示的なバージョン移行とする。互換性が確認できない値は同じ検索条件で比較しない。廃止済み Field の参照を保全し、ID の使い回しをしない。
 
@@ -332,7 +332,7 @@ flowchart TD
 | --- | --- |
 | 所有関係 | 1 Account : 1 Profile、1 Account : N Card、各 Card に必ず一つの Template、各 Template に必ず一つの Community。同一テンプレートの複数カードでの再利用が可能 |
 | 回答の独立性 | 同一ユーザーの別カードに異なる回答を保存でき、互いに上書きされない |
-| テンプレート作成 | Community Field に未登録の標準 Field を使え、独自 Field を定義できる。標準 Field の無断変更・互換性のない入力や描画は拒否 |
+| テンプレート作成 | Community Field に未登録の標準 Field を使え、独自 Field を定義できる。公開された独自 Field は別作成者も同じ ID で採用できるが、定義の無断変更・非公開 Field の無断採用・互換性のない入力や描画は拒否 |
 | 推奨化 | 同じ Field ID を維持し、推奨された独自 Field の意味・型の管理権限が運営に移る。作成者は Template Field の入力・表示設定を管理でき、元のカード値・公開許可は変わらない。推奨解除で既存回答を削除しない |
 | Web 公開・描画 | 画像未生成でも URL で閲覧でき、媒体・描画変更で値・検索結果が変わらない |
 | 全体検索 | 文字列検索のみ。構造化フィルターが提示・実行されない |
@@ -355,6 +355,7 @@ flowchart TD
 - [x] 基礎的な界隈・標準 Field・Community Field は運営が管理する。
 - [x] Community : Template = 1 : N。Template は一つの Community に必ず属し、Card の界隈は Template から導出する。Field は界隈に依存しない。
 - [x] Template / Template Field は将来的にテンプレート作成者が管理し、Community Field に制限されずに標準 Field の採用・独自 Field の新規定義ができる。Field の意味と Template Field の入力・表示設定は分離する。
+- [x] 公開された独自 Field は、他のテンプレート作成者も同じ Field ID で再利用できる。推奨前の Field 定義の編集権限は元の作成者に限定する。
 - [x] 運営が利用の広がった Template Field の参照先 Field を Community Field として推奨できる。独自 Field の推奨化では同じ Field ID の定義管理権限を運営に移し、Template Field の入力・表示設定は作成者が管理し続ける。
 - [x] 全体検索（文字列のみ）、界隈内検索（Community Field）、テンプレート検索（Template Field）を提供する。
 - [x] 既存技術を絶対条件にせず、既存メーカーと公開 URL の価値を維持する。
@@ -364,7 +365,7 @@ flowchart TD
 - [ ] カード単位の回答管理を前提とした値の引き継ぎ、共通 Profile 情報の範囲・公開方針を確定する。
 - [ ] Template の界隈設定・承認権限、公開済みテンプレートの界隈変更、界隈を選択しない作成導線の扱いを確定する。
 - [ ] Field / Template Version の互換性、更新時の固定参照・移行方法、テンプレートの編集可能な設定を確定する。
-- [ ] 推奨前の独自 Field の再利用範囲、追加時の制約・廃止、Community Field 推奨化の判断基準・管理権限移管の承認手順、推奨解除、標準カタログへの公開範囲、既存 Field との重複時の扱いを確定する。
+- [ ] 独自 Field の追加時の制約・廃止、再利用公開の初期値・公開停止時の既存参照、Community Field 推奨化の判断基準・管理権限移管の承認手順、推奨解除、標準カタログへの公開範囲、既存 Field との重複時の扱いを確定する。
 - [ ] 文字列検索の対象・マッチ方式・並べ替え、構造化フィルターの詳細、公開・検索・表示ポリシーと計測方法を確定する。
 - [ ] 物理データモデル、API 契約、技術選定の比較検証と ADR、旧カードの段階移行・切り戻し・リリース条件を確定する。
 - [ ] PR #24 の UI・データ契約との整合（カードと界隈の多重度、値・公開範囲、3 段階検索）を確認し、後続 PR に反映する。

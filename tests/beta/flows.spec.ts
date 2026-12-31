@@ -57,10 +57,10 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
   await expect(page.getByRole('status')).toHaveText('0件')
 
   await page.goto('/beta/me')
-  await page.getByRole('article', { name: 'VRChat用' }).filter({ hasText: handle }).getByRole('button', { name: '公開の範囲・共有' }).click()
+  await page.getByRole('article', { name: 'VRChat用' }).filter({ hasText: 'テスト太郎' }).getByRole('button', { name: '公開の範囲・共有' }).click()
   await page.getByRole('radio', { name: 'みんなに公開' }).check()
   await page.getByRole('button', { name: '閉じる' }).click()
-  await expect(page.getByRole('article', { name: 'VRChat用' }).filter({ hasText: handle })).toContainText('みんなに公開')
+  await expect(page.getByRole('article', { name: 'VRChat用' }).filter({ hasText: 'テスト太郎' })).toContainText('みんなに公開')
   await expectNoHorizontalScroll(page)
 
   await page.goto(`/beta/p/${handle}`)
@@ -118,7 +118,8 @@ test('テンプレートと背景を変えても値は変わらず、画像カ�
 
 test('カードの複製', async ({ page }) => {
   await page.goto('/beta/me')
-  await page.getByRole('article', { name: 'VRChat用' }).getByRole('button', { name: '複製' }).click()
+  await page.getByRole('article', { name: 'VRChat用' }).getByRole('button', { name: 'その他の操作' }).click()
+  await page.getByRole('button', { name: '複製' }).click()
   await expect(page.getByLabel(/カードの名前/)).toHaveValue('VRChat用 のコピー')
   await expect(page.getByText('非公開').first()).toBeVisible()
 })

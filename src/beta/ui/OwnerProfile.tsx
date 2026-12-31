@@ -21,6 +21,7 @@ export default function OwnerProfile() {
   const [deleting, setDeleting] = useState<string | null>(null)
   const target = mine.find(p => p.id === deleting)
   const [editing, setEditing] = useState(false)
+  const [menu, setMenu] = useState<string | null>(null)
   const [sharing, setSharing] = useState<string | null>(null)
   const nameField = catalog.fields.find(f => f.role === 'title')
 
@@ -68,7 +69,6 @@ export default function OwnerProfile() {
               </div>
               <div>
                 <b>{name}</b>
-                <div className="vc-hint">/beta/p/{card.handle}</div>
                 <div className="vc-chips" style={{ gap: 4 }}>
                   {catalog.communities.filter(c => c.id === card.communityId).map(c => (
                     <span key={c.id} className="vc-tag">{c.emoji} {c.label}</span>
@@ -77,15 +77,17 @@ export default function OwnerProfile() {
               </div>
               <div className="vc-row">
                 <Link href={`/beta/edit/${card.id}`} className="vc-btn vc-btn-primary vc-btn-sm">編集</Link>
-                <Link href={`/beta/p/${card.handle}`} className="vc-btn vc-btn-sm">表示</Link>
                 <button type="button" className="vc-btn vc-btn-sm" onClick={() => setSharing(card.id)}>公開の範囲・共有</button>
+                <button type="button" className="vc-btn vc-btn-ghost vc-btn-sm" aria-label="その他の操作" onClick={() => setMenu(card.id)}>⋯</button>
               </div>
               <ShareDialog card={card} open={sharing === card.id} onClose={() => setSharing(null)} />
-              <div className="vc-row">
-                <button type="button" className="vc-btn vc-btn-ghost vc-btn-sm"
+              <Dialog open={menu === card.id} onClose={() => setMenu(null)} title={`「${card.internalName}」の操作`}>
+                <Link href={`/beta/p/${card.handle}`} className="vc-btn">カードを表示</Link>
+                <button type="button" className="vc-btn"
                   onClick={() => router.push(`/beta/edit/${actions.duplicateCard(card.id)}`)}>複製</button>
-                <button type="button" className="vc-btn vc-btn-ghost vc-btn-sm vc-btn-danger" onClick={() => setDeleting(card.id)}>削除</button>
-              </div>
+                <button type="button" className="vc-btn vc-btn-danger" onClick={() => { setMenu(null); setDeleting(card.id) }}>削除</button>
+                <button type="button" className="vc-btn vc-btn-ghost" onClick={() => setMenu(null)}>閉じる</button>
+              </Dialog>
             </article>
           )
         })}

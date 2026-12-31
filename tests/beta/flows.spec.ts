@@ -83,6 +83,9 @@ test('プロフィールページには載せたカードだけが並び、載�
   await page.getByRole('radio', { name: 'URL を知っている人だけ' }).check()
 
   await page.goto('/beta/u/yuzu')
+  // 本人には全カードが見える
+  await expect(page.getByRole('article', { name: 'TRPG用' }).first()).toBeVisible()
+  await page.getByRole('button', { name: '他の人からの見え方' }).click()
   await expect(page.getByRole('link', { name: /ゆず/ }).filter({ hasText: 'VRChat' })).toHaveCount(1)
   await expect(page.getByRole('link', { name: /ひみつの名前/ })).toHaveCount(0)
 

@@ -23,7 +23,7 @@ export default function EditPage({ params }: { params: Promise<{ cardId: string 
     return (
       <div className="vc-stack">
         <p>このカードは編集できません。</p>
-        <div><Link href="/beta/me" className="vc-btn">マイページへ</Link></div>
+        <div><Link href="/beta/me" className="vc-btn">自分のページへ</Link></div>
       </div>
     )
   }

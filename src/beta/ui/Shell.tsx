@@ -3,19 +3,22 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { HiOutlineHome, HiOutlinePlusCircle, HiOutlineSearch, HiOutlineUserCircle, HiOutlineUsers } from 'react-icons/hi'
+import { MOCK_ACCOUNT_ID } from '../data/seed'
 import { useBeta } from '../store/store'
 
-const NAV = [
+/** 「マイ」は自分のプロフィールページを開く */
+const nav = (mySlug: string) => [
   { href: '/beta', label: 'ホーム', Icon: HiOutlineHome },
   { href: '/beta/search', label: 'さがす', Icon: HiOutlineSearch },
   { href: '/beta/create', label: '作る', Icon: HiOutlinePlusCircle },
   { href: '/beta/communities', label: '界隈', Icon: HiOutlineUsers },
-  { href: '/beta/me', label: 'マイ', Icon: HiOutlineUserCircle },
+  { href: `/beta/u/${mySlug}`, label: 'マイ', Icon: HiOutlineUserCircle },
 ]
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const { ready, storageError } = useBeta()
+  const { ready, storageError, profiles } = useBeta()
+  const NAV = nav(profiles.find(p => p.accountId === MOCK_ACCOUNT_ID)!.slug)
   // 公開ページはプロフィールが主役、編集中は集中させる
   const bare = pathname.startsWith('/beta/p/')
   const editing = pathname.startsWith('/beta/edit/')

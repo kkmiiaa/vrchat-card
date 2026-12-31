@@ -1,15 +1,18 @@
 'use client'
 
-/** その人のページ。公開して一覧に載せたカードを並べる（現行の `/u/[slug]` の役割）。 */
+/** その人のページ（現行の `/u/[slug]` と同じ構成）。本人は管理し、他の人は公開カードを見る。 */
 import Link from 'next/link'
-import { use } from 'react'
+import { use, useState } from 'react'
 import { MOCK_ACCOUNT_ID } from '@/beta/data/seed'
 import { useBeta, publicCard } from '@/beta/store/store'
+import OwnerProfile from '@/beta/ui/OwnerProfile'
 import { ResultCard } from '@/beta/ui/parts'
+import ProfileHeader from '@/beta/ui/ProfileHeader'
 
 export default function ProfilePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params)
   const data = useBeta()
+  const [asVisitor, setAsVisitor] = useState(false)
   const profile = data.profiles.find(p => p.slug === slug)
 
   if (!profile) {
@@ -22,24 +25,23 @@ export default function ProfilePage({ params }: { params: Promise<{ slug: string
   }
 
   const owner = profile.accountId === MOCK_ACCOUNT_ID
+  if (owner && !asVisitor) return <OwnerProfile onViewAsVisitor={() => setAsVisitor(true)} />
+
   // 本人以外には、公開して一覧に載せたカードだけを出す
   const cards = data.cards
     .filter(c => c.accountId === profile.accountId)
     .map(c => publicCard(data, c))
     .flatMap(c => (c && c.listed ? [c] : []))
-  const links = profile.links.filter(url => /^https?:\/\//i.test(url))
 
   return (
     <div className="vc-stack">
-      <header className="vc-stack" style={{ alignItems: 'center', textAlign: 'center', gap: 6 }}>
-        <h1 className="vc-h1">{profile.displayName}</h1>
-        <p className="vc-hint">@{profile.slug}</p>
-        {profile.bio && <p className="vc-lead" style={{ whiteSpace: 'pre-wrap' }}>{profile.bio}</p>}
-        {links.map(url => (
-          <a key={url} href={url} target="_blank" rel="noopener noreferrer nofollow" className="vc-btn vc-btn-sm">{url.replace(/^https?:\/\//i, '')}</a>
-        ))}
-        {owner && <Link href="/beta/me" className="vc-btn vc-btn-sm">編集する</Link>}
-      </header>
+      {owner && (
+        <div className="vc-panel vc-row vc-between">
+          <span>他の人にはこう見えています</span>
+          <button type="button" className="vc-btn vc-btn-sm" onClick={() => setAsVisitor(false)}>自分の画面に戻る</button>
+        </div>
+      )}
+      <ProfileHeader profile={profile} />
       {cards.length === 0 && <p className="vc-panel">公開しているカードはありません。</p>}
       <div className="vc-grid">
         {cards.map(c => <ResultCard key={c.id} card={c} />)}

@@ -40,8 +40,8 @@ Vercel 本番では 404（`NEXT_PUBLIC_ENABLE_BETA_UI=1` で有効化）。詳�
 | `/beta` | トップ |
 | `/beta/create` / `/beta/edit/[profileId]` | 作成 / 編集（テンプレート・背景・項目を1画面） |
 | `/beta/p/[handle]` | カードの公開ページ（カード / Web） |
-| `/beta/u/[slug]` | プロフィールページ（カード一覧） |
-| `/beta/me` | 複数プロフィール管理 |
+| `/beta/u/[slug]` | プロフィールページ（本人は編集とカード管理、他の人は公開カード一覧） |
+| `/beta/me` | 自分の `/beta/u/[slug]` へ移る |
 | `/beta/communities` / `/beta/communities/[slug]` | 界隈一覧 / 界隈内検索 |
 | `/beta/search` | 全体・界隈横断検索 |
 | `/beta/admin` / `/beta/admin/communities` | 運営: Field カタログ / 界隈の推奨項目（試作・認証なし） |

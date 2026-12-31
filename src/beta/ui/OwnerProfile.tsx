@@ -2,7 +2,6 @@
 
 /** 本人が自分のページを開いたときの画面。その場でプロフィールを直し、全カードを管理する。 */
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { HiDotsHorizontal, HiOutlinePencil, HiOutlinePlus, HiOutlineShare } from 'react-icons/hi'
 import { MOCK_ACCOUNT_ID } from '../data/seed'
@@ -17,7 +16,6 @@ export default function OwnerProfile() {
   const data = useBeta()
   const { catalog, profiles, cards, actions } = data
   const me = profiles.find(p => p.accountId === MOCK_ACCOUNT_ID)!
-  const router = useRouter()
   const mine = cards.filter(p => p.accountId === MOCK_ACCOUNT_ID)
   const [deleting, setDeleting] = useState<string | null>(null)
   const target = mine.find(p => p.id === deleting)
@@ -73,8 +71,6 @@ export default function OwnerProfile() {
               <ShareDialog card={card} open={sharing === card.id} onClose={() => setSharing(null)} />
               <Dialog open={menu === card.id} onClose={() => setMenu(null)} title={`「${card.internalName}」の操作`}>
                 <Link href={`/beta/p/${card.handle}`} className="vc-btn">カードを表示</Link>
-                <button type="button" className="vc-btn"
-                  onClick={() => router.push(`/beta/edit/${actions.duplicateCard(card.id)}`)}>複製</button>
                 <button type="button" className="vc-btn vc-btn-danger" onClick={() => { setMenu(null); setDeleting(card.id) }}>削除</button>
                 <button type="button" className="vc-btn vc-btn-ghost" onClick={() => setMenu(null)}>閉じる</button>
               </Dialog>

@@ -117,9 +117,9 @@ test('テンプレートと背景を変えても値は変わらず、画像カ�
 })
 
 test('カードの複製', async ({ page }) => {
-  await page.goto('/beta/me')
-  await page.getByRole('article', { name: 'VRChat用' }).getByRole('button', { name: 'その他の操作' }).click()
-  await page.getByRole('button', { name: '複製' }).click()
+  await page.goto('/beta/create')
+  await page.getByRole('tab', { name: /カードを複製/ }).click()
+  await page.getByRole('button', { name: 'VRChat用', exact: true }).click()
   await expect(page.getByLabel(/カードの名前/)).toHaveValue('VRChat用 のコピー')
   await expect(page.getByText('非公開').first()).toBeVisible()
 })

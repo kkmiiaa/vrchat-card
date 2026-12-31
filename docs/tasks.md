@@ -23,7 +23,8 @@ X のハッシュタグ・リツイート起点で VRChat ユーザーへのリ�
 設計仕様: [field-centric-profile-architecture.md](./field-centric-profile-architecture.md)
 
 - ✅ **論理設計の改訂** — 1 プロフィール・複数カード、必須テンプレート、カード単位の回答、Template Field と Community Field の独立、推奨化、3 段階の検索（2027-01-01）
-- [ ] 論理モデルの残論点（界隈分類の多重度と承認権限、バージョン、項目提案・公開設定・文字列検索の範囲）をレビュー
+- ✅ **界隈とテンプレートの多重度** — Community : Template = 1 : N。カードの界隈はテンプレートから導出（2027-01-01）
+- [ ] 論理モデルの残論点（界隈設定の承認権限・変更時の扱い、バージョン、項目提案・公開設定・文字列検索の範囲）をレビュー
 - [ ] PR #24 の UI とデータ契約を改訂 RFC と照合し、差分を反映
 - [ ] 物理 DB・検索の技術検証、API 契約、既存データの段階移行・認可・リリース条件を設計
 
@@ -138,6 +139,7 @@ X のハッシュタグ・リツイート起点で VRChat ユーザーへのリ�
 | お知らせ表示 | `AnnouncementBanner` 廃止。`NotificationBell`（ヘッダー）+ `system_notifications` テーブルに統一 |
 | 次期設計: プロフィールとカード | 1 アカウントに 1 プロフィール、複数カード。各カードは 1 テンプレートを必ず参照する |
 | 次期設計: 項目定義・管理 | 型・意味・入力・表現を分離。運営が Field と Community Field、テンプレート作成者が Template / Template Field を管理。Community Field は利用の制限ではない |
+| 次期設計: 界隈とテンプレート | Community : Template = 1 : N。各 Template は一つの Community に属し、Card の界隈は Template から導出する。Field は界隈に依存しない |
 | 次期設計: 界隈の推奨化 | 人気の Template Field の参照先と同じ Field を Community Field に追加・推奨できる。回答・テンプレートは移動しない |
 | 次期設計: 3 段階検索 | 全体は文字列のみ、界隈は Community Field、テンプレートは Template Field による構造化検索を追加 |
 
@@ -352,3 +354,4 @@ skip のうち explore の無料回数制限テストは、テストユーザー
 - ✅ [設計 RFC](./field-centric-profile-architecture.md) を改訂。複数 Profile・任意 Template・Profile Field Value・独立 Presentation の前案を、1 Profile / 複数 Card / 必須 Template / Card Field Value の構成に変更。
 - ✅ 運営による Community Field 推奨化、テンプレート作成者による自由な Field 採用、全体・界隈内・テンプレート検索を明文化。論理図と検証計画を更新。
 - 物理 DB・API・実装・本番・課金は変更していない。PR #24 との契約差分と未決事項は後続レビューで確認する。
+- ✅ 界隈とテンプレートの多重度を 1 : N とする方針を記録。現行の多対多から移行する際の対応と界隈変更の承認は別途検討。

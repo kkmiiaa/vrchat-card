@@ -426,6 +426,8 @@ type TemplateDefinition = {
 
 Input と Renderer は型適合性だけを宣言し、`fieldId` ごとの分岐を持たない。
 
+今の Field とテンプレートの対応図は [field-template-map.md](./field-template-map.md)。
+
 ## useCardMotion（`src/hooks/useCardMotion.ts`）
 
 共有ページのカードの動き。`/card/[cardId]` と新 UI の公開ページが使う。

@@ -4,13 +4,15 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { MOCK_ACCOUNT_ID } from '@/beta/data/seed'
-import { useBeta } from '@/beta/store/store'
+import { useBeta, publicCard } from '@/beta/store/store'
+import CardPreview from '@/beta/ui/CardPreview'
 import { Dialog } from '@/beta/ui/parts'
 import ShareDialog from '@/beta/ui/ShareDialog'
 import { scopeOf } from '@/beta/domain/scope'
 
 export default function MyPage() {
-  const { catalog, profiles, cards, actions } = useBeta()
+  const data = useBeta()
+  const { catalog, profiles, cards, actions } = data
   const me = profiles.find(p => p.accountId === MOCK_ACCOUNT_ID)!
   const router = useRouter()
   const mine = cards.filter(p => p.accountId === MOCK_ACCOUNT_ID)
@@ -26,20 +28,6 @@ export default function MyPage() {
         <Link href="/beta/create" className="vc-btn vc-btn-primary">新しいカードを作る</Link>
       </div>
 
-      <section className="vc-panel vc-stack">
-        <div className="vc-row vc-between">
-          <h2 className="vc-h2">プロフィール</h2>
-          <Link href={`/beta/u/${me.slug}`} className="vc-btn vc-btn-sm">プロフィールページを見る</Link>
-        </div>
-        <p className="vc-hint">あなたのカード一覧になるページです。「みんなに公開」にしたカードだけが並びます。</p>
-        <label className="vc-label" htmlFor="me-name">表示名</label>
-        <input id="me-name" className="vc-input" value={me.displayName} maxLength={30} onChange={e => actions.updateProfile({ displayName: e.target.value })} />
-        <label className="vc-label" htmlFor="me-bio">自己紹介</label>
-        <textarea id="me-bio" className="vc-input" rows={2} value={me.bio} maxLength={200} onChange={e => actions.updateProfile({ bio: e.target.value })} />
-        <label className="vc-label" htmlFor="me-links">リンク（1行に1つ）</label>
-        <textarea id="me-links" className="vc-input" rows={2} value={me.links.join('\n')} onChange={e => actions.updateProfile({ links: e.target.value.split('\n') })} />
-      </section>
-
       <h2 className="vc-h2">カード</h2>
       {mine.length === 0 && <p className="vc-panel">まだカードがありません。</p>}
       <div className="vc-grid">
@@ -47,10 +35,17 @@ export default function MyPage() {
           const entry = nameField && card.values[nameField.id]
           const name = entry?.answer.state === 'answered' ? String(entry.answer.value) : '名前未設定'
           const scope = scopeOf(card)
+          // 持ち主には非公開でも見せるので、公開済みとして値を組み立てる
+          const shown = publicCard(data, { ...card, status: 'published' })!
           return (
             <article key={card.id} className="vc-panel vc-stack" style={{ gap: 10 }} aria-label={card.internalName}>
+              <Link href={`/beta/edit/${card.id}`} aria-label={`${card.internalName}の画像から編集`}>
+                <span aria-hidden style={{ display: 'block', pointerEvents: 'none' }}>
+                  <CardPreview card={card} values={shown.values} />
+                </span>
+              </Link>
               <div className="vc-row vc-between">
-                <h2 className="vc-h2">{card.internalName}</h2>
+                <h3 className="vc-h2">{card.internalName}</h3>
                 <span className={scope.id === 'private' ? 'vc-tag' : 'vc-tag vc-tag-ok'}>{scope.label}</span>
               </div>
               <div>
@@ -77,6 +72,20 @@ export default function MyPage() {
           )
         })}
       </div>
+
+      <section className="vc-panel vc-stack">
+        <div className="vc-row vc-between">
+          <h2 className="vc-h2">プロフィール</h2>
+          <Link href={`/beta/u/${me.slug}`} className="vc-btn vc-btn-sm">プロフィールページを見る</Link>
+        </div>
+        <p className="vc-hint">あなたのカード一覧になるページです。「みんなに公開」にしたカードだけが並びます。</p>
+        <label className="vc-label" htmlFor="me-name">表示名</label>
+        <input id="me-name" className="vc-input" value={me.displayName} maxLength={30} onChange={e => actions.updateProfile({ displayName: e.target.value })} />
+        <label className="vc-label" htmlFor="me-bio">自己紹介</label>
+        <textarea id="me-bio" className="vc-input" rows={2} value={me.bio} maxLength={200} onChange={e => actions.updateProfile({ bio: e.target.value })} />
+        <label className="vc-label" htmlFor="me-links">リンク（1行に1つ）</label>
+        <textarea id="me-links" className="vc-input" rows={2} value={me.links.join('\n')} onChange={e => actions.updateProfile({ links: e.target.value.split('\n') })} />
+      </section>
 
       <section className="vc-panel vc-stack">
         <h2 className="vc-h2">試作データ</h2>

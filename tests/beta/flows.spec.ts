@@ -249,6 +249,7 @@ test('作成は界隈を選ぶだけ。名前がないと公開できない', as
 
 test('アイコンの画像を設定すると、プレビューにも出る', async ({ page }) => {
   await page.goto('/beta/u/yuzu')
+  await page.getByRole('button', { name: 'プロフィールを編集' }).click()
   await page.getByLabel('アイコン画像を選ぶ').setInputFiles('public/backgrounds/bg_2.webp')
   await expect(page.locator('img.vc-profile-avatar')).toBeVisible()
   await page.getByRole('tab', { name: /プレビュー/ }).click()

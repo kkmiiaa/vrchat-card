@@ -11,7 +11,7 @@ import { publicCard, useBeta } from '../store/store'
 import CardTile from './CardTile'
 import LinkFields from './LinkFields'
 import { Dialog } from './parts'
-import ProfileHeader from './ProfileHeader'
+import ProfileHeader, { Avatar } from './ProfileHeader'
 import ShareDialog from './ShareDialog'
 
 export default function OwnerProfile() {
@@ -39,23 +39,33 @@ export default function OwnerProfile() {
       {editing ? (
         <section className="vc-panel vc-stack" aria-label="プロフィールを編集">
           <h1 className="vc-h2">プロフィールを編集</h1>
+          <span className="vc-label">アイコン画像</span>
+          <div className="vc-row">
+            <Avatar profile={me} />
+            <label className="vc-btn vc-btn-sm vc-file">
+              画像を選ぶ
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" aria-label="アイコン画像を選ぶ"
+                onChange={e => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ''
+                  if (file) setAvatar(file)
+                }} />
+            </label>
+            {me.avatarUrl && <button type="button" className="vc-btn vc-btn-ghost vc-btn-sm" onClick={() => actions.updateProfile({ avatarUrl: undefined })}>外す</button>}
+          </div>
+          {imageError && <p role="alert" className="vc-error">{imageError}</p>}
           <label className="vc-label" htmlFor="me-name">表示名</label>
           <input id="me-name" className="vc-input" value={me.displayName} maxLength={30} onChange={e => actions.updateProfile({ displayName: e.target.value })} />
           <label className="vc-label" htmlFor="me-bio">自己紹介</label>
           <textarea id="me-bio" className="vc-input" rows={2} value={me.bio} maxLength={200} onChange={e => actions.updateProfile({ bio: e.target.value })} />
-          {me.avatarUrl && (
-            <div><button type="button" className="vc-btn vc-btn-sm" onClick={() => actions.updateProfile({ avatarUrl: undefined })}>アイコン画像を外す</button></div>
-          )}
           <LinkFields links={me.links} onChange={links => actions.updateProfile({ links })} />
           <div><button type="button" className="vc-btn vc-btn-primary vc-btn-sm" onClick={() => setEditing(false)}>完了</button></div>
         </section>
       ) : (
-        <ProfileHeader profile={me} onAvatar={setAvatar} action={
+        <ProfileHeader profile={me} action={
           <button type="button" className="vc-btn vc-btn-sm" onClick={() => setEditing(true)}><HiOutlinePencil aria-hidden />プロフィールを編集</button>
         } />
       )}
-
-      {imageError && <p role="alert" className="vc-error">{imageError}</p>}
 
       <div className="vc-row vc-between">
         <h2 className="vc-h2">カード</h2>

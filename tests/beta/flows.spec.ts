@@ -77,6 +77,24 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
   await expect(page.getByRole('link', { name: /ゆず/ })).toHaveCount(0)
 })
 
+test('さがすは、界隈を選ぶと条件が出て、テンプレートを選ぶと項目が増える', async ({ page }) => {
+  await page.goto('/beta/search')
+  const open = page.getByRole('button', { name: /条件でしぼる/ })
+  await expect(open).toHaveCount(0)
+
+  await page.getByRole('group', { name: '界隈' }).getByRole('button', { name: /VRChat/ }).click()
+  await open.click()
+  await expect(page.getByRole('group', { name: 'Trust Rank' })).toHaveCount(0)
+
+  await page.getByRole('group', { name: 'テンプレート' }).getByRole('button', { name: 'VRChat V2' }).click()
+  await expect(page.getByRole('group', { name: 'Trust Rank' })).toBeVisible()
+  await expectNoHorizontalScroll(page)
+
+  await page.getByRole('group', { name: '界隈' }).getByRole('button', { name: 'すべて' }).click()
+  await expect(open).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'テンプレート' })).toHaveCount(0)
+})
+
 test('プロフィールページには載せたカードだけが並び、載せないカードからはたどれない', async ({ page }) => {
   const handle = await createCard(page, 'ひみつの名前', 'TRPG')
   await page.getByRole('button', { name: '公開', exact: true }).click()

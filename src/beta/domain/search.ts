@@ -73,16 +73,20 @@ function keywordMatches(card: PublicCard, fields: Map<string, Field>, keyword: s
   return words.every(w => haystack.includes(w))
 }
 
-export function searchCards(cards: Card[], catalog: Catalog, query: SearchQuery, itemsOf: ItemsOf): SearchResult {
+export type CardLookup = { itemsOf: ItemsOf; templateOf: (card: Card) => string }
+
+export function searchCards(cards: Card[], catalog: Catalog, query: SearchQuery, { itemsOf, templateOf }: CardLookup, templateItems: Items = null): SearchResult {
   const fields = new Map(catalog.fields.map(f => [f.id, f]))
-  const conditions = query.conditions.filter(isActiveCondition)
+  const offered = new Set(filterableFields(catalog, query.communityId, templateItems).map(f => f.id))
+  const conditions = query.conditions.filter(c => offered.has(c.fieldId) && isActiveCondition(c))
 
   const matched = cards
+    .filter(c => !query.templateId || templateOf(c) === query.templateId)
     .map(c => toPublicCard(c, itemsOf(c)))
     .filter((p): p is PublicCard => p !== null)
     // 一覧に載せないカードは検索にも出さない
     .filter(p => p.listed)
-    .filter(p => !query.communityIds.length || (p.communityId !== null && query.communityIds.includes(p.communityId)))
+    .filter(p => !query.communityId || p.communityId === query.communityId)
     .filter(p =>
       conditions.every(c => p.searchableFieldIds.includes(c.fieldId) && matchesCondition(p.values[c.fieldId], c)),
     )
@@ -93,20 +97,22 @@ export function searchCards(cards: Card[], catalog: Catalog, query: SearchQuery,
 }
 
 /**
- * 検索条件に出せる項目。
- * 界隈指定があればその filterOrder、なければ検索可能な共通項目。
+ * 検索条件に出せる項目。全体検索には出さない。
+ * 界隈内は界隈の検索項目、テンプレート内はそのテンプレートが持つ項目（界隈の検索順を先に並べる）。
  */
-export function filterableFields(catalog: Catalog, communityIds: string[]): Field[] {
+export function filterableFields(catalog: Catalog, communityId: string | null, templateItems: Items = null): Field[] {
+  if (!communityId) return []
   const byId = new Map(catalog.fields.map(f => [f.id, f]))
   const searchable = (f: Field | undefined): f is Field =>
     !!f && f.lifecycle === 'active' && f.searchPolicy !== 'none' && f.searchPolicy !== 'text' && f.sensitivity === 'normal'
 
-  const ids = communityIds.length
-    ? catalog.communityFields
-        .filter(cf => communityIds.includes(cf.communityId) && cf.filterOrder !== null)
-        .sort((a, b) => a.filterOrder! - b.filterOrder!)
-        .map(cf => cf.fieldId)
-    : catalog.fields.filter(f => f.scope === 'common').map(f => f.id)
+  const recommended = catalog.communityFields
+    .filter(cf => cf.communityId === communityId && cf.filterOrder !== null)
+    .sort((a, b) => a.filterOrder! - b.filterOrder!)
+    .map(cf => cf.fieldId)
+  const ids = templateItems
+    ? [...recommended.filter(id => templateItems.has(id)), ...catalog.fields.filter(f => templateItems.has(f.id)).map(f => f.id)]
+    : recommended
 
   return [...new Set(ids)].map(id => byId.get(id)).filter(searchable)
 }

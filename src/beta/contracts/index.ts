@@ -215,8 +215,11 @@ export type SearchCondition =
 
 export type SearchQuery = {
   keyword: string
-  communityIds: string[]
-  /** すべて満たす（AND） */
+  /** null は全体検索。文字列だけで探す */
+  communityId: string | null
+  /** 界隈の中でテンプレートを1つに絞る */
+  templateId: string | null
+  /** すべて満たす（AND）。指定した範囲で提示できる項目だけが効く */
   conditions: SearchCondition[]
 }
 

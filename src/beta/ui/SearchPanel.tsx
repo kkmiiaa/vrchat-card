@@ -1,10 +1,31 @@
 'use client'
 
 import { useState } from 'react'
+import { CARD_DESIGNS, designItems } from '../card/designs'
 import type { Field, SearchCondition } from '../contracts'
 import { filterableFields, isActiveCondition, searchCards } from '../domain/search'
-import { cardItems, useBeta } from '../store/store'
+import { cardItems, getPresentation, useBeta } from '../store/store'
 import { ResultCard } from './parts'
+
+function Choice({ label, options, value, onChange }: {
+  label: string
+  options: { id: string; label: string }[]
+  value: string | null
+  onChange: (id: string | null) => void
+}) {
+  return (
+    <div role="group" aria-label={label}>
+      <span className="vc-label">{label}</span>
+      <div className="vc-chips">
+        {[{ id: null, label: 'すべて' }, ...options].map(o => (
+          <button key={o.id ?? ''} type="button" className="vc-chip" aria-pressed={value === o.id} onClick={() => onChange(o.id)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 function Filter({ field, condition, onChange }: {
   field: Field
@@ -51,22 +72,32 @@ function Filter({ field, condition, onChange }: {
   )
 }
 
-export default function SearchPanel({ fixedCommunityId, initialCommunityIds = [] }: {
+export default function SearchPanel({ fixedCommunityId, initialCommunityId = null }: {
   fixedCommunityId?: string
-  initialCommunityIds?: string[]
+  initialCommunityId?: string | null
 }) {
   const data = useBeta()
   const { catalog, cards } = data
   const [keyword, setKeyword] = useState('')
-  const [picked, setPicked] = useState<string[]>(initialCommunityIds)
+  const [picked, setPicked] = useState<string | null>(initialCommunityId)
+  const [template, setTemplate] = useState<string | null>(null)
   const [conditions, setConditions] = useState<Record<string, SearchCondition>>({})
   const [open, setOpen] = useState(false)
 
-  const communityIds = fixedCommunityId ? [fixedCommunityId] : picked
-  const filters = filterableFields(catalog, communityIds)
+  const communityId = fixedCommunityId ?? picked
+  const templates = CARD_DESIGNS.filter(d => communityId !== null && d.communityId === communityId)
+  const design = templates.find(d => d.id === template)
+  const templateItems = design ? designItems(design) : null
+  const filters = filterableFields(catalog, communityId, templateItems)
   // 画面に出ていない条件は結果に影響させない
   const active = filters.map(f => conditions[f.id]).filter(c => c && isActiveCondition(c))
-  const result = searchCards(cards, catalog, { keyword, communityIds, conditions: active }, c => cardItems(data, c.id))
+  const result = searchCards(
+    cards,
+    catalog,
+    { keyword, communityId, templateId: design?.id ?? null, conditions: active },
+    { itemsOf: c => cardItems(data, c.id), templateOf: c => getPresentation(data, c.id, 'card').designId ?? '' },
+    templateItems,
+  )
 
   return (
     <div className="vc-stack">
@@ -74,27 +105,20 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityIds = []
         onChange={e => setKeyword(e.target.value)} />
 
       {!fixedCommunityId && (
-        <div className="vc-stack" style={{ gap: 8 }}>
-          <div className="vc-chips" role="group" aria-label="界隈">
-            {catalog.communities.filter(c => c.lifecycle === 'active').map(c => {
-              const on = picked.includes(c.id)
-              return (
-                <button key={c.id} type="button" className="vc-chip" aria-pressed={on}
-                  onClick={() => setPicked(on ? picked.filter(x => x !== c.id) : [...picked, c.id])}>
-                  {c.emoji} {c.label}
-                </button>
-              )
-            })}
-          </div>
-        </div>
+        <Choice label="界隈" value={picked}
+          options={catalog.communities.filter(c => c.lifecycle === 'active').map(c => ({ id: c.id, label: `${c.emoji} ${c.label}` }))}
+          onChange={id => { setPicked(id); setTemplate(null) }} />
       )}
+      {templates.length > 0 && <Choice label="テンプレート" value={design?.id ?? null} options={templates} onChange={setTemplate} />}
 
-      <div>
-        <button type="button" className="vc-btn vc-btn-sm" aria-expanded={open} onClick={() => setOpen(!open)}>
-          条件でしぼる{active.length > 0 && `（${active.length}）`}
-        </button>
-      </div>
-      {open && (
+      {filters.length > 0 ? (
+        <div>
+          <button type="button" className="vc-btn vc-btn-sm" aria-expanded={open} onClick={() => setOpen(!open)}>
+            条件でしぼる{active.length > 0 && `（${active.length}）`}
+          </button>
+        </div>
+      ) : !communityId && <p className="vc-hint">界隈を選ぶと、条件でしぼれます。</p>}
+      {open && filters.length > 0 && (
         <div className="vc-panel vc-stack">
           {filters.map(field => (
             <Filter key={field.id} field={field} condition={conditions[field.id]}

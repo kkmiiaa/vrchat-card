@@ -135,7 +135,7 @@ export default function CommunityAdminPage() {
             ))}
             <b>絞り込み条件</b>
             <div className="vc-chips" style={{ gap: 4 }}>
-              {filterableFields(catalog, [community.id]).map(f => <span key={f.id} className="vc-tag">{f.label}</span>)}
+              {filterableFields(catalog, community.id).map(f => <span key={f.id} className="vc-tag">{f.label}</span>)}
             </div>
           </section>
         </>

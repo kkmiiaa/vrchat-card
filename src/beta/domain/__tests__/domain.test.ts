@@ -3,14 +3,15 @@ import type { Card, SearchQuery } from '../../contracts'
 import { COMMON_SECTIONS, SEED_CATALOG, SEED_CARDS } from '../../data/seed'
 import { similarFields } from '../catalog'
 import { buildForm } from '../form'
-import { fieldCoverage, filterableFields, searchCards, toPublicCard } from '../search'
+import { fieldCoverage, filterableFields, searchCards, toPublicCard, type CardLookup } from '../search'
 import { nextFieldValue, normalizeValue } from '../values'
 
 const field = (id: string) => SEED_CATALOG.fields.find(f => f.id === id)!
 const me = () => structuredClone(SEED_CARDS.find(p => p.id === 'p-me')!)
 const ids = (sections: ReturnType<typeof buildForm>) => sections.flatMap(s => s.entries.map(e => e.field.id))
-const query = (patch: Partial<SearchQuery> = {}): SearchQuery => ({ keyword: '', communityIds: [], conditions: [], ...patch })
-const found = (cards: Card[], patch: Partial<SearchQuery>) => searchCards(cards, SEED_CATALOG, query(patch), () => null).cards.map(p => p.id)
+const query = (patch: Partial<SearchQuery> = {}): SearchQuery => ({ keyword: '', communityId: null, templateId: null, conditions: [], ...patch })
+const lookup: CardLookup = { itemsOf: () => null, templateOf: () => 'standard' }
+const found = (cards: Card[], patch: Partial<SearchQuery>) => searchCards(cards, SEED_CATALOG, query(patch), lookup).cards.map(p => p.id)
 
 describe('buildForm', () => {
   it('選んだ界隈の項目だけが、基本・界隈・つながるの順で 1 回ずつ出る', () => {
@@ -65,7 +66,7 @@ describe('公開投影と検索', () => {
     const items = new Set(['f-name'])
     expect(Object.keys(toPublicCard(card, items)!.values)).toEqual(['f-name'])
     const condition = { fieldId: 'f-vrc-mic', op: 'range' as const, min: 50 }
-    expect(searchCards([card], SEED_CATALOG, { keyword: '', communityIds: [], conditions: [condition] }, () => items).total).toBe(0)
+    expect(searchCards([card], SEED_CATALOG, { keyword: '', communityId: 'c-vrchat', templateId: null, conditions: [condition] }, { ...lookup, itemsOf: () => items }).total).toBe(0)
   })
 
   it('テンプレートを指定すると、入力画面はその項目だけになる', () => {
@@ -82,7 +83,7 @@ describe('公開投影と検索', () => {
     const card = me()
     card.values['f-vrc-mic'].searchable = false
     const condition = { fieldId: 'f-vrc-mic', op: 'range' as const, min: 50 }
-    expect(found([card], { conditions: [condition] })).toEqual([])
+    expect(found([card], { communityId: 'c-vrchat', conditions: [condition] })).toEqual([])
     expect(toPublicCard(card, null)!.values['f-vrc-mic']).toBe(80)
     card.values['f-name'].visibility = 'private'
     expect(found([card], { keyword: 'ゆず' })).toEqual([])
@@ -90,17 +91,28 @@ describe('公開投影と検索', () => {
 
   it('AND 条件は同じプロフィール内で評価し、0% は未回答と区別する', () => {
     expect(found(SEED_CARDS, {
-      communityIds: ['c-vrchat'],
+      communityId: 'c-vrchat',
       conditions: [{ fieldId: 'f-language', op: 'anyOf', value: ['ja'] }, { fieldId: 'f-vrc-mic', op: 'range', min: 80 }],
     }).sort()).toEqual(['p-me', 'p-mio'])
-    expect(found(SEED_CARDS, { conditions: [{ fieldId: 'f-vrc-mic', op: 'range', max: 0 }] })).toEqual(['p-sumi'])
+    expect(found(SEED_CARDS, { communityId: 'c-vrchat', conditions: [{ fieldId: 'f-vrc-mic', op: 'range', max: 0 }] })).toEqual(['p-sumi'])
   })
 
-  it('複数の界隈を指定するとどれかのカードが出る', () => {
-    const found2 = found(SEED_CARDS, { communityIds: ['c-trpg', 'c-vtuber'] })
-    expect(found2).toContain('p-haru')
-    expect(found2).toContain('p-neon')
-    expect(found2).not.toContain('p-kai')
+  it('全体検索は文字列だけで、条件は効かない', () => {
+    const condition = { fieldId: 'f-vrc-mic', op: 'range' as const, min: 100 }
+    expect(found(SEED_CARDS, { conditions: [condition] })).toEqual(found(SEED_CARDS, {}))
+    expect(filterableFields(SEED_CATALOG, null)).toEqual([])
+  })
+
+  it('テンプレートを指定すると、そのテンプレートのカードだけを、持っている項目でしぼれる', () => {
+    const condition = { fieldId: 'f-vrc-trust', op: 'anyOf' as const, value: ['trusted'] }
+    const templateOf = (c: Card) => (c.id === 'p-mio' ? 'vrchat-v2' : 'vrchat-v1')
+    const items = new Set(['f-name', 'f-vrc-trust'])
+    const search = (templateId: string | null, templateItems: Set<string> | null) =>
+      searchCards(SEED_CARDS, SEED_CATALOG, query({ communityId: 'c-vrchat', templateId, conditions: [condition] }), { ...lookup, templateOf }, templateItems)
+    // 界隈の検索項目ではない条件は、界隈内では効かない
+    expect(search(null, null).total).toBeGreaterThan(1)
+    expect(search('vrchat-v2', items).cards.map(p => p.id)).toEqual(['p-mio'])
+    expect(filterableFields(SEED_CATALOG, 'c-vrchat', items).map(f => f.id)).toEqual(['f-vrc-trust'])
   })
 
   it('キーワードは選択肢の表示名でも一致する', () => {
@@ -108,8 +120,8 @@ describe('公開投影と検索', () => {
   })
 
   it('絞り込みに機微な項目を出さない', () => {
-    expect(filterableFields(SEED_CATALOG, []).map(f => f.id)).not.toContain('f-age')
-    expect(filterableFields(SEED_CATALOG, ['c-vrchat']).map(f => f.id)).toContain('f-vrc-mic')
+    expect(filterableFields(SEED_CATALOG, 'c-trpg').map(f => f.id)).not.toContain('f-age')
+    expect(filterableFields(SEED_CATALOG, 'c-vrchat').map(f => f.id)).toContain('f-vrc-mic')
   })
 
   it('カバレッジは下書きを検索可能に数えない', () => {

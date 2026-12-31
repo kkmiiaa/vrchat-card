@@ -7,12 +7,12 @@ import SearchPanel from '@/beta/ui/SearchPanel'
 export default function SearchPage() {
   const { catalog } = useBeta()
   const slug = useSearchParams().get('community')
-  const initial = catalog.communities.filter(c => c.slug === slug).map(c => c.id)
+  const initial = catalog.communities.find(c => c.slug === slug)?.id ?? null
   return (
     <div className="vc-stack">
       <h1 className="vc-h1">人をさがす</h1>
-      <p className="vc-lead">界隈をまたいで、言語や活動時間などの項目で探せます。</p>
-      <SearchPanel key={slug ?? ''} initialCommunityIds={initial} />
+      <p className="vc-lead">名前や言葉で探せます。界隈やテンプレートでしぼれます。</p>
+      <SearchPanel key={slug ?? ''} initialCommunityId={initial} />
     </div>
   )
 }

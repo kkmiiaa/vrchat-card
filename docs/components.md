@@ -423,6 +423,7 @@ type TemplateDefinition = {
 | カードデザイン | `src/beta/card/designs.ts` / `standard.ts` / `values.ts` | 枠と Field の対応表、自動レイアウト、値の変換 |
 | 公開ページの中身 | `src/beta/ui/CardPreview.tsx` | 幅に合ったカード |
 | カードの Web 表示 | `src/beta/ui/CardWebView.tsx` / `card/cardWebView.ts` | 章ごとの行。章は入力画面と同じ |
+| 検索 | `src/beta/ui/SearchPanel.tsx` / `TemplatePicker.tsx` | 界隈のタブ、項目の条件、テンプレートを選ぶ画面 |
 
 Input と Renderer は型適合性だけを宣言し、`fieldId` ごとの分岐を持たない。
 

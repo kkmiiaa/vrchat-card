@@ -2,11 +2,12 @@
 
 import { useState } from 'react'
 import { CARD_DESIGNS, designItems } from '../card/designs'
-import type { Field, SearchCondition } from '../contracts'
+import type { Card, Field, SearchCondition } from '../contracts'
 import { filterableFields, isActiveCondition, searchCards } from '../domain/search'
 import type { Items } from '../domain/search'
 import { cardItems, getPresentation, useBeta } from '../store/store'
 import { ResultCard } from './parts'
+import TemplatePicker from './TemplatePicker'
 
 /** 左右キーでも移れるタブ。null は「すべて」 */
 function Tabs({ label, className, options, value, onChange }: {
@@ -133,13 +134,9 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityId = nul
   const addedBy = (items: Items) => filterableFields(catalog, communityId, items).filter(f => !shared.some(x => x.id === f.id)).length
   // 画面に出ていない条件は結果に影響させない
   const active = filters.map(f => conditions[f.id]).filter(c => c && isActiveCondition(c))
-  const result = searchCards(
-    cards,
-    catalog,
-    { keyword, communityId, templateId: design?.id ?? null, conditions: active },
-    { itemsOf: c => cardItems(data, c.id), templateOf: c => getPresentation(data, c.id, 'card').designId ?? '' },
-    templateItems,
-  )
+  const lookup = { itemsOf: (c: Card) => cardItems(data, c.id), templateOf: (c: Card) => getPresentation(data, c.id, 'card').designId ?? '' }
+  const result = searchCards(cards, catalog, { keyword, communityId, templateId: design?.id ?? null, conditions: active }, lookup, templateItems)
+  const cardsOf = (templateId: string) => searchCards(cards, catalog, { keyword: '', communityId, templateId, conditions: [] }, lookup).total
 
   return (
     <div className="vc-stack">
@@ -159,19 +156,8 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityId = nul
             <>
               <FilterNames title={`${community.label} の項目`} fields={common} conditions={conditions} openId={openId} onOpen={setOpenId} />
               {templates.length > 0 && (
-                <div className="vc-addon" role="group" aria-label="テンプレート">
-                  <span className="vc-label">テンプレートでもしぼる <small>任意</small></span>
-                  <div className="vc-chips">
-                    {templates.map(t => {
-                      const on = design?.id === t.id
-                      return (
-                        <button key={t.id} type="button" className="vc-chip" aria-pressed={on} onClick={() => setTemplate(on ? null : t.id)}>
-                          {on ? '✓' : '＋'} {t.label}<small className="vc-chip-note">項目+{addedBy(designItems(t))}</small>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
+                <TemplatePicker value={design?.id ?? null} onChange={setTemplate}
+                  choices={templates.map(t => ({ ...t, added: addedBy(designItems(t)), cards: cardsOf(t.id) }))} />
               )}
               {design && own.length > 0 && (
                 <FilterNames title={`${design.label} で増える項目`} fields={own} conditions={conditions} openId={openId} onOpen={setOpenId} />

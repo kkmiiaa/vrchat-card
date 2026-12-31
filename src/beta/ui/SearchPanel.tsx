@@ -112,7 +112,7 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityIds = []
 
       <p className="vc-hint" role="status">{result.total}件</p>
       {result.total === 0 && <p className="vc-panel">当てはまる人がいません。条件を減らしてみてください。</p>}
-      <div className="vc-people">
+      <div className="vc-results">
         {result.cards.map(p => <ResultCard key={p.id} card={p} />)}
       </div>
     </div>

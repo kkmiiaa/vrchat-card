@@ -348,3 +348,16 @@ body:has(.vc-stage) { overflow-x: clip; }
 .vc-iconbtn { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--vc-line-strong); border-radius: 50%; background: #fff; color: var(--vc-accent); font-size: 17px; cursor: pointer; }
 .vc-iconbtn:hover { border-color: var(--vc-accent); }
 @media (prefers-reduced-motion: reduce) { .vc-profile-page .stagger-item, .vc-profile-page .fade-up, .vc-deco * { animation: none; opacity: 1; } .vc-tile-art a { transition: none; } }
+.vc-profile-links a span { display: inline-flex; }
+.vc-links { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; justify-items: start; }
+.vc-link-row { display: grid; grid-template-columns: 36px 1fr 38px; align-items: center; gap: 8px; width: 100%; }
+.vc-link-row .vc-input { min-width: 0; }
+.vc-link-row p { grid-column: 2 / -1; }
+.vc-link-badge { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: #fff; font-size: 11px; font-weight: 800; }
+.vc-card-summary { display: grid; gap: 6px; width: 100%; }
+.vc-card-summary h3 { font-size: 16px; font-weight: 800; }
+.vc-card-summary p { font-size: 13px; line-height: 1.7; color: var(--vc-sub); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.vc-card-summary .vc-contacts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.vc-card-summary .vw-contact { width: auto; max-width: 100%; min-height: 38px; font-size: 13px; }
+.vc-card-summary .vw-contact img { width: 18px; height: 18px; }
+.vc-card-summary .vw-contact em { margin-left: 4px; }

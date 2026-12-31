@@ -8,6 +8,7 @@ import { MOCK_ACCOUNT_ID } from '../data/seed'
 import { scopeOf } from '../domain/scope'
 import { publicCard, useBeta } from '../store/store'
 import CardTile from './CardTile'
+import LinkFields from './LinkFields'
 import { Dialog } from './parts'
 import ProfileHeader from './ProfileHeader'
 import ShareDialog from './ShareDialog'
@@ -32,8 +33,7 @@ export default function OwnerProfile() {
           <input id="me-name" className="vc-input" value={me.displayName} maxLength={30} onChange={e => actions.updateProfile({ displayName: e.target.value })} />
           <label className="vc-label" htmlFor="me-bio">自己紹介</label>
           <textarea id="me-bio" className="vc-input" rows={2} value={me.bio} maxLength={200} onChange={e => actions.updateProfile({ bio: e.target.value })} />
-          <label className="vc-label" htmlFor="me-links">リンク（1行に1つ）</label>
-          <textarea id="me-links" className="vc-input" rows={2} value={me.links.join('\n')} onChange={e => actions.updateProfile({ links: e.target.value.split('\n') })} />
+          <LinkFields links={me.links} onChange={links => actions.updateProfile({ links })} />
           <div><button type="button" className="vc-btn vc-btn-primary vc-btn-sm" onClick={() => setEditing(false)}>完了</button></div>
         </section>
       ) : (

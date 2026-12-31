@@ -6,10 +6,10 @@
  */
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
 import { useCardMotion } from '@/hooks/useCardMotion'
 import { CARD_BG_FALLBACK, getBackgroundStyle } from '@/utils/backgroundUtils'
 import type { PublicCard } from '../contracts'
+import { useCopiedToast } from './useCopiedToast'
 import CardArtwork, { cardBackground, CARD_SIZE } from '../card/CardArtwork'
 import { getPresentation, useBeta } from '../store/store'
 import CardWebView, { Contact } from './CardWebView'
@@ -22,21 +22,6 @@ const { width: W, height: H } = CARD_SIZE
 const LANDSCAPE_MAX = `min(1200px, max(520px, calc((100dvh - 364px) * ${W / H})))`
 
 const VIEWS: [PublicView, string][] = [['card', 'カード表示'], ['web', 'Web表示']]
-
-function useCopiedToast() {
-  const [toast, setToast] = useState<string | null>(null)
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>
-    const onCopied = (e: Event) => {
-      setToast((e as CustomEvent<string>).detail)
-      clearTimeout(timer)
-      timer = setTimeout(() => setToast(null), 1800)
-    }
-    window.addEventListener('vaacard:copied', onCopied)
-    return () => { window.removeEventListener('vaacard:copied', onCopied); clearTimeout(timer) }
-  }, [])
-  return toast
-}
 
 type Props = {
   card: PublicCard

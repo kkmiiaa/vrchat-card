@@ -1,9 +1,13 @@
 /** プロフィールの見出し。現行の `/u/[slug]` の作り（アイコン・名前・自己紹介・リンクを中央に）に合わせる。 */
 import { HiOutlineLink } from 'react-icons/hi'
 import type { Profile } from '../contracts'
+import { describeLink } from '../domain/links'
 
 export default function ProfileHeader({ profile, action }: { profile: Profile; action?: React.ReactNode }) {
-  const links = profile.links.filter(url => /^https?:\/\//i.test(url))
+  const links = profile.links.flatMap(url => {
+    const link = describeLink(url)
+    return link ? [{ url: url.trim(), ...link }] : []
+  })
   return (
     <header className="vc-profile fade-up" data-action={!!action}>
       {action && <div className="vc-profile-action">{action}</div>}
@@ -13,8 +17,10 @@ export default function ProfileHeader({ profile, action }: { profile: Profile; a
       {profile.bio && <p className="vc-profile-bio">{profile.bio}</p>}
       {links.length > 0 && (
         <div className="vc-profile-links">
-          {links.map(url => (
-            <a key={url} href={url} target="_blank" rel="noopener noreferrer nofollow"><HiOutlineLink aria-hidden />{url.replace(/^https?:\/\//i, '')}</a>
+          {links.map((link, i) => (
+            <a key={i} href={link.url} target="_blank" rel="noopener noreferrer nofollow" style={{ borderColor: link.color, color: link.color }}>
+              <span aria-hidden>{link.icon ?? <HiOutlineLink />}</span>{link.label}
+            </a>
           ))}
         </div>
       )}

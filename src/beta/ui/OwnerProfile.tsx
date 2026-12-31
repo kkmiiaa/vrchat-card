@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { HiDotsHorizontal, HiOutlinePencil, HiOutlinePlus, HiOutlineShare } from 'react-icons/hi'
 import { MOCK_ACCOUNT_ID } from '../data/seed'
 import { scopeOf } from '../domain/scope'
+import { shrinkToDataUrl } from '../inputs/resizeToDataUrl'
 import { publicCard, useBeta } from '../store/store'
 import CardTile from './CardTile'
 import LinkFields from './LinkFields'
@@ -21,6 +22,15 @@ export default function OwnerProfile() {
   const [deleting, setDeleting] = useState<string | null>(null)
   const target = mine.find(p => p.id === deleting)
   const [editing, setEditing] = useState(false)
+  const [imageError, setImageError] = useState<string | null>(null)
+  const setAvatar = async (file: File) => {
+    setImageError(null)
+    try {
+      actions.updateProfile({ avatarUrl: await shrinkToDataUrl(file, 320) })
+    } catch {
+      setImageError('画像を読み込めませんでした。別の画像を選んでください。')
+    }
+  }
   const [menu, setMenu] = useState<string | null>(null)
   const [sharing, setSharing] = useState<string | null>(null)
 
@@ -33,14 +43,19 @@ export default function OwnerProfile() {
           <input id="me-name" className="vc-input" value={me.displayName} maxLength={30} onChange={e => actions.updateProfile({ displayName: e.target.value })} />
           <label className="vc-label" htmlFor="me-bio">自己紹介</label>
           <textarea id="me-bio" className="vc-input" rows={2} value={me.bio} maxLength={200} onChange={e => actions.updateProfile({ bio: e.target.value })} />
+          {me.avatarUrl && (
+            <div><button type="button" className="vc-btn vc-btn-sm" onClick={() => actions.updateProfile({ avatarUrl: undefined })}>アイコン画像を外す</button></div>
+          )}
           <LinkFields links={me.links} onChange={links => actions.updateProfile({ links })} />
           <div><button type="button" className="vc-btn vc-btn-primary vc-btn-sm" onClick={() => setEditing(false)}>完了</button></div>
         </section>
       ) : (
-        <ProfileHeader profile={me} action={
+        <ProfileHeader profile={me} onAvatar={setAvatar} action={
           <button type="button" className="vc-btn vc-btn-sm" onClick={() => setEditing(true)}><HiOutlinePencil aria-hidden />プロフィールを編集</button>
         } />
       )}
+
+      {imageError && <p role="alert" className="vc-error">{imageError}</p>}
 
       <div className="vc-row vc-between">
         <h2 className="vc-h2">カード</h2>

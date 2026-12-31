@@ -133,6 +133,8 @@ export type Profile = {
   /** 公開 URL（/beta/u/…）の識別子 */
   slug: string
   displayName: string
+  /** 未設定なら表示名の1文字目を出す */
+  avatarUrl?: string
   bio: string
   links: string[]
 }

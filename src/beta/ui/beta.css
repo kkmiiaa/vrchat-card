@@ -63,8 +63,10 @@ html:has(.vc-root), html:has(.vc-root) body { overflow-x: clip; }
 .vc-between { justify-content: space-between; }
 .vc-panel { background: var(--vc-surface); border: 1px solid var(--vc-line); border-radius: var(--vc-r); padding: 18px; box-shadow: var(--vc-shadow); }
 .vc-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-/* 一覧のカードは、文字が読めるように大きく並べる */
-.vc-results { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr)); }
+/* 一覧のカード。見渡せることを優先し、PC は3列 */
+.vc-results { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .vc-results { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .vc-results { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .vc-result { gap: 8px; align-content: start; padding: 8px; }
 
 .vc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--vc-line-strong); background: #fff; color: var(--vc-accent); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; transition: transform .15s, box-shadow .15s, background-color .15s; }

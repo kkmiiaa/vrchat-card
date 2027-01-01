@@ -153,6 +153,11 @@ X のハッシュタグ・リツイート起点で VRChat ユーザーへのリ�
 | 次期設計: 独自 Field の再利用 | 公開された独自 Field は他作成者も同一 Field ID で採用可能。推奨前の定義の編集は元の作成者に限定する |
 | 次期設計: 界隈の推奨化 | 人気の Template Field の参照先と同じ Field を Community Field に追加・推奨できる。独自 Field は作成者承認を経て同じ ID の標準 Field とし、定義管理権限は運営へ移す。手動推奨のみ。解除後も標準 Field・回答は維持し、自動統合は行わない |
 | 次期設計: 3 段階検索 | 全体は文字列のみ、界隈は Community Field、テンプレートは Template Field による構造化検索を追加 |
+| 次期設計: Data Type と Field | 型固有の制約・単位・比較演算・名義／順序・単一／複数選択・対応する入力／表現パターンは Data Type。Field は意味・意味固有の選択肢 ID と順位。検索単位は Field |
+| 次期設計: 入力・Web・カード表示 | Input / Display Component を分離。Template Version の共通セクションと Template Field が入力・Web 表示、Display Block / Layout / Theme がカード版を定義 |
+| 次期設計: バージョン | Template / Template Version、Field / Field Version を別テーブル。公開版は原則不変、Card と Template Field の参照版を固定。current_version_id は提供版を指す。Community Field は現在の運営設定と履歴 |
+| 次期設計: Layout Engine | 開発者が提供。Template Version が方式とスキーマ版・JSONB 配置を管理。初期は既存方式、将来の自由配置にも Display Block と Field・値・検索を再利用 |
+| 次期設計: 保存方針 | 識別・関係・バージョン・検索用値はリレーショナルな制約を重視、可変な配置やコンポーネントの設定は JSONB。Card × Field の型付き値の物理方式は要検証 |
 
 ---
 
@@ -465,3 +470,15 @@ skip のうち explore の無料回数制限テストは、テストユーザー
 - ✅ 推奨前でも公開された独自 Field を他のテンプレート作成者が同じ ID で採用できる方針に合意。公開状態の初期値・停止時の既存参照は後続検討。
 - ✅ 運営画面の判断指標（採用テンプレート数・作成者数・カード数・回答率・界隈内カバレッジ等）と手動推奨、作成者承認、標準化・推奨解除後の維持、自動統合の禁止に合意。
 - ✅ 界隈の名前の前の絵文字を全画面から外し、`Community.emoji` を削除した（2027-01-01）
+
+
+### 2027-01-01 — Data Type・デザイン・バージョニングの設計改訂
+
+- ✅ [Field 中心 RFC](./field-centric-profile-architecture.md) と [バージョニング仕様](./template-versioning.md) に今回の合意事項を反映。型と意味、入力と表示、共有セクションとカード配置、版の固定と提供版ポインタ、Layout Engine の責務を明文化。
+- ✅ [コンポーネント仕様](./components.md)、[UI データ契約](./ui-data-contracts.md)、[UI 方針](./ui-renewal.md) に現行実装・試作と次期設計の差分を記録。
+- [ ] Data Type・比較演算・入力／表示コンポーネントの初期カタログと互換性・選択肢 ID、Field Version の移行規則を確定。
+- [ ] Template Version 公開・提供版切り戻し・カードの明示的な新版更新、Layout Engine スキーマ検証・旧描画互換性を設計。
+- [ ] Community Field の推奨／検索独立設定・検索参照版、旧版を含む検索条件の提示、公開・検索ポリシーを確定。
+- [ ] 選択肢・セクションの物理定義、Card × Field の型付き値の保存・索引・RLS・API を実測検証。旧カード移行と /beta 契約の改修は別 PR で行う。
+- [ ] 独立 Design の共有・販売は必要性が生じた時点で再検討。デザインパターンと個別設定の範囲は未確定。
+- ドキュメントのみの変更。実装、DB、本番、課金は変更しない。E2E は未実行。実装 PR マージ前には `npx playwright test` を提案する。

@@ -34,7 +34,7 @@ export default function LevelPicker({ title, choices, onPick }: {
       <div className="vc-chips">
       {sorted.slice(0, SHOWN).map(c => (
         <button key={c.id} type="button" className="vc-chip" onClick={() => onPick(c.id)}>
-          {c.label} <small>{c.cards}</small>
+          {c.label} <small>{c.cards}件</small>
         </button>
       ))}
       {sorted.length > SHOWN && (
@@ -51,7 +51,7 @@ export default function LevelPicker({ title, choices, onPick }: {
               <button key={c.id} type="button" className="vc-pick" onClick={() => { onPick(c.id); close() }}>
                 {c.sampleImage && <img src={c.sampleImage} alt="" />}
                 <b>{c.label}</b>
-                <span className="vc-hint">カード{c.cards}枚</span>
+                <span className="vc-hint">{c.cards}件</span>
               </button>
             ))}
           </div>

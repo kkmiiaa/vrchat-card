@@ -2,7 +2,7 @@
 
 > 対象読者: 開発者・テンプレート作成者
 > ステータス: 次期設計（2027-01-02 基準単位の責務を追記、未実装）
-> [Field 中心の設計 RFC](./field-centric-profile-architecture.md) の詳細。PR #17 の旧案を改訂し、以下を今後の設計の基準とする。物理 DDL・API・既存データ移行は別途レビューする。
+> [Field 中心の設計 RFC](./field-centric-profile-architecture.md) の詳細。PR #17 の旧案を改訂し、以下を今後の設計の基準とする。物理 DDL と操作のレビュー案は [物理 DB 設計](./physical-database-design.md) と [参照 DDL](./physical-schema.sql)。API 実装・既存データ移行は別途レビューする。
 
 ## 1. 背景と達成したいこと
 

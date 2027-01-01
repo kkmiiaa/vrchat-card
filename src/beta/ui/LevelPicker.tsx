@@ -29,7 +29,9 @@ export default function LevelPicker({ title, choices, onPick }: {
   const close = () => { setOpen(false); setWord('') }
 
   return (
-    <div className="vc-chips" role="group" aria-label={title}>
+    <div role="group" aria-label={title}>
+      <span className="vc-label">{title}</span>
+      <div className="vc-chips">
       {sorted.slice(0, SHOWN).map(c => (
         <button key={c.id} type="button" className="vc-chip" onClick={() => onPick(c.id)}>
           {c.label} <small>{c.cards}</small>
@@ -38,6 +40,7 @@ export default function LevelPicker({ title, choices, onPick }: {
       {sorted.length > SHOWN && (
         <button type="button" className="vc-chip" aria-haspopup="dialog" onClick={() => setOpen(true)}>もっと見る（{sorted.length}）</button>
       )}
+      </div>
 
       <Dialog open={open} onClose={close} title={title}>
         <input className="vc-input" type="search" aria-label="名前" placeholder="名前でさがす" value={word}

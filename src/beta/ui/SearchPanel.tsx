@@ -137,8 +137,8 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityId = nul
   const added = design ? filters.filter(f => !shared.some(x => x.id === f.id)) : []
   const missing = design ? shared.filter(f => !filters.some(x => x.id === f.id)) : []
   const groups = [
-    { title: `${community?.label} の項目`, fields: filters.filter(f => !added.includes(f)) },
-    { title: `${design?.label} の項目`, fields: added },
+    { title: `界隈検索：${community?.label}`, fields: filters.filter(f => !added.includes(f)) },
+    { title: `テンプレート検索：${design?.label}`, fields: added },
   ].filter(g => g.fields.length > 0)
   const facets = (
     <Facets key={`${communityId}/${design?.id}`} groups={groups} conditions={conditions} onChange={change}
@@ -162,11 +162,11 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityId = nul
       </nav>
 
       {!community && (
-        <LevelPicker title="界隈を選ぶ" onPick={id => go(id, null)}
+        <LevelPicker title="界隈検索" onPick={id => go(id, null)}
           choices={catalog.communities.filter(c => c.lifecycle === 'active').map(c => ({ id: c.id, label: `${c.emoji} ${c.label}`, cards: countIn(c.id, null) }))} />
       )}
       {community && !design && templates.length > 0 && (
-        <LevelPicker title="テンプレートを選ぶ" onPick={id => go(community.id, id)}
+        <LevelPicker title="テンプレート検索" onPick={id => go(community.id, id)}
           choices={templates.map(t => ({ id: t.id, label: t.label, sampleImage: t.sampleImage, cards: countIn(community.id, t.id) }))} />
       )}
 

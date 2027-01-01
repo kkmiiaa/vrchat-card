@@ -1,303 +1,151 @@
-# テンプレートバージョニング・デザインパターン 設計仕様
+# テンプレート・Field のバージョニングとデザイン定義
 
-> 対象読者: 開発者
-> ステータス: 設計フェーズ（未実装）
+> 対象読者: 開発者・テンプレート作成者
+> ステータス: 次期設計（2027-01-01 改訂、未実装）
+> [Field 中心の設計 RFC](./field-centric-profile-architecture.md) の詳細。PR #17 の旧案を改訂し、以下を今後の設計の基準とする。物理 DDL・API・既存データ移行は別途レビューする。
 
----
+## 1. 背景と達成したいこと
 
-## 1. 背景と課題
+現行の templates は識別・概要と card_layout、web_layout、block_pool、form_sections 等を一行で管理し、cards は template_id と card_data を持つ。テンプレートの更新により既存カードの入力・表示に影響する。
 
-### 現在の構造
+次期設計では、安定した意味とテンプレートの識別、公開時点の仕様、ユーザーの回答を分離する。テンプレートの公開・切り戻しで過去のカードや回答を意図せず変更しない。テンプレートの版をまたいで同じ意味の Field を検索できるようにする。
 
-`templates` テーブルが「テンプレートの名前・説明」と「レイアウト定義（card_layout, web_layout, block_pool など）」を 1 行で保持している。
+## 2. 識別と版の分離
 
-`cards` テーブルは `template_id` で `templates` を参照している。
+単一テーブルに group_id、version、latest を持たせる構成でも履歴を表現できるが、テンプレート単位の界隈所属、管理権限、名称・概要、利用数・検索といったユースケースがあるため、Template と Template Version を別テーブルにする。Field と Field Version も同様に分離する。
 
-```
-templates
-  id, label, description, is_published
-  card_layout, web_layout, block_pool, form_sections, ...  ← 定義もここ
-
-cards
-  id, template_id, card_data, ...
-```
-
-### 問題
-
-テンプレートを更新すると、そのテンプレートを使う**全カードに即影響する**。
-
-- 「動作確認してからリリース」という仕組みがない
-- ブロックの `dataKey` を変更・削除すると既存 `card_data` が壊れる（破壊的変更）
-- ロールバック手段がない
-- テンプレートを完璧に作り込むまでリリースできない → 市場確認が遅れる
-
----
-
-## 2. 設計方針
-
-### 2.1 テンプレートファミリーとバージョンを分離する
-
-`templates` をテンプレートの「ファミリー（名前・概要）」に絞り、レイアウト定義は新設の `template_versions` テーブルに移す。
-
-```
-templates（ファミリー）
-  id, label, description, sort_order, is_published, template_config
-  ← レイアウト定義カラムはここから除去
-
-template_versions（実装の履歴）
-  id (uuid)
-  template_id → templates.id
-  version (int, 1 から始まりインクリメント)
-  is_current (bool)      ← 新規カード作成時に使うバージョン。ファミリー内で1つのみ
-  is_deprecated (bool)   ← 既存カードは閲覧継続、新規カード作成不可
-  breaking (bool)        ← 旧 card_data と非互換な変更を含む
-  changelog (text)       ← 変更内容の説明（任意）
-  card_layout (jsonb)
-  web_layout (jsonb)
-  block_pool (jsonb)
-  form_sections (jsonb)
-  orientation_scales (jsonb)
-  overlay_config (jsonb)
-  card_width (int)
-  card_height (int)
-  web_width (int)
-  card_config (jsonb)    ← theme, fontFamily, defaultSurface, fixedBackground 等
-  sample_card_data (jsonb)
-  created_at
-
-cards
-  template_version_id → template_versions.id  ← template_id から変更
-  ← template_id は template_version を辿れば取得できる
+```mermaid
+erDiagram
+    COMMUNITY ||--o{ TEMPLATE : classifies
+    TEMPLATE ||--o{ TEMPLATE_VERSION : versions
+    TEMPLATE_VERSION ||--o{ TEMPLATE_FIELD : contains
+    FIELD ||--o{ FIELD_VERSION : versions
+    FIELD_VERSION ||--o{ TEMPLATE_FIELD : referenced_by
+    TEMPLATE_VERSION ||--o{ CARD : used_by
+    CARD ||--o{ CARD_FIELD_VALUE : owns
+    FIELD ||--o{ CARD_FIELD_VALUE : identifies
+    COMMUNITY ||--o{ COMMUNITY_FIELD : recommends
+    FIELD ||--o{ COMMUNITY_FIELD : referenced_by
 ```
 
-### 2.2 カードは作成時点のバージョンに固定される
+| 論理エンティティ | 管理する内容 |
+| --- | --- |
+| Template | ID、名称、説明、owner、community_id（必須・一つ）、状態、current_version_id |
+| Template Version | template_id、版番号、公開状態、共有セクション、カード配置・ブロック・Theme・デザインパターン、Layout Engine とスキーマ版、変更説明等 |
+| Template Field | template_version_id、field_id、field_version_id、セクション・順序、入力・Web 表示コンポーネントと設定 |
+| Field | 安定 ID、標準／独自、管理主体、再利用公開方針、ライフサイクル |
+| Field Version | field_id、版番号、Data Type 参照、意味・ラベル・説明・意味固有の選択肢と順位 |
+| Community Field | community_id、field_id、現在の推奨・検索提示設定、変更履歴 |
+| Card | account_id、固定された template_version_id、個別表示・公開設定 |
+| Card Field Value | card_id、field_id、Field Version、正規化値、公開・検索方針 |
 
-- 新規カード作成時: `is_current = true` のバージョンを使用
-- 既存カード: 作成時点の `template_version_id` を保持し続ける
-- テンプレートを更新しても既存カードは壊れない
+Template Version の版番号は template_id 内で一意。Field Version の版番号は field_id 内で一意。公開された Template Version / Field Version の定義は原則として不変とし、修正は新しい版を作る。公開／廃止などのライフサイクル状態は仕様本体と区別する。Template Field は Template Version の内部定義で独立した版を持たない。Layout、Theme、Display Block、デザインパターンも同様。Community Field は現在の運営設定であり、各カード用に固定する版ではない。
 
----
+Card は作成時の Template Version を参照する。Template、Community はそこから導出し、カード自身に別の分類を設定しない。Template Version と Template Field の Field Version を固定して再現性を確保する。Field ID は全版で意味の同一性を識別する。
 
-## 3. バージョン操作
+## 3. 公開・切り戻し・更新
 
-### 3.1 Publish（新バージョン公開）
+### 3.1 現在提供する版
 
-新しいレイアウト定義を `template_versions` に INSERT し、`is_current = true` に設定する。
-同時に旧バージョンの `is_current` を `false` にする。
+新規カード作成に提供する版は Template の current_version_id で指定する。最新版（最大の版番号）と現在提供する版は一致するとは限らない。版 3 から版 2 に切り戻しても版 3 は履歴に残る。current_version_id は同一 Template の公開済みかつ新規作成可能な版のみ参照できる。未公開の Template は未設定を許容する。参照整合性と同時更新防止を保証し、公開・ポインタ更新は原子的に行う。具体的な制約・API は物理設計で決める。
 
-```
-操作前:
-  version 1  is_current=true   is_deprecated=false
+| 操作 | 対象 | 既存カードへの影響 |
+| --- | --- | --- |
+| Draft | 新しい未公開版を作成・編集し検証 | なし |
+| Publish | 新版を公開し current_version_id を更新 | なし |
+| Deprecate | 新規作成停止。参照中の定義・既存回答を保持 | 既存カードは原則閲覧・編集を継続。提供版を廃止する場合は有効な版に切替、または新規作成停止 |
+| Rollback | 提供版を過去の有効な公開版へ切り替え | なし。すでに新版を使うカードは新版のまま |
+| Card Upgrade | 対象カードを別の版へ明示的に更新（提案） | 対象カードのみ。互換性の確認・値の引き継ぎ・公開範囲の確認が必要 |
 
-操作後:
-  version 1  is_current=false  is_deprecated=false  ← 既存カードはここを参照し続ける
-  version 2  is_current=true   is_deprecated=false  ← 新規カードはここを使う
-```
+旧版の Card / Template Field / Field Version 参照を壊す削除・ID 再利用を行わない。描画互換性を維持し、過去の版を使うカードも引き続き利用可能にする。ただし認可・機微情報・セキュリティ対策まで過去版に固定しない。重大な不具合・廃止に関する対応は個別レビューする。
 
-**破壊的変更の検出**: Publish 時に旧バージョンの `block_pool` の `dataKey` 一覧と新バージョンを比較し、削除・リネームされた `dataKey` があれば `breaking = true` を自動セットする（または管理者が手動でフラグを立てる）。
+### 3.2 Field Version の変更
 
-`breaking = true` のバージョンを Publish する場合は、既存カードの `card_data` をどう扱うかを事前に決める必要がある。
+| 変更 | 判断 |
+| --- | --- |
+| 意味を変えないラベル・説明の修正 | 互換な版更新 |
+| 名義尺度の選択肢追加 | 既存 ID と意味が不変なら互換な版更新 |
+| 選択肢の廃止 | 既存値・ID を保全し、互換性を審査 |
+| 順序尺度の順位変更 | 比較結果への影響を審査 |
+| Data Type の変更 | 原則別 Field、または明示的な移行を審査 |
+| 意味自体の変更 | 別 Field とする |
 
-### 3.2 Deprecate（廃止）
+選択肢の安定 ID と意味上の順位は Field の責務。型の固有制約・単位・正規化・比較演算は Data Type の責務。Data Type・Input / Display Component は開発者のレジストリで管理し、非互換な仕様変更では旧版の検証・表示互換性を維持する。具体的なコンポーネント仕様版の識別方法は後続レビューとする。
 
-特定バージョンを `is_deprecated = true` にする。
+新しい Field Version を公開しても、既存 Template Version の固定参照を暗黙に変更しない。新版をフォームに採用する場合は新 Template Version を作成する。検索条件は Field ID を使い、Field Version 間で意味・選択肢・型・比較が互換と確認できる回答のみを比較する。検索 UI が参照する Field Version と互換性判定・変換の詳細は別途設計する。
 
-- 既存カードはそのまま閲覧・表示できる
-- そのバージョンを使っていたカードの編集は引き続き可能
-- ただしそのバージョンで新規カードは作成できない
+### 3.3 破壊的変更とカード移行
 
-```
-ユースケース:
-  - 致命的な表示バグが見つかったバージョンの新規利用を停止したい
-  - 旧バージョンへの新規流入を止めつつ、移行を待ちたい
-```
+公開済みカードは固定版を使うため、非互換な新版の公開だけで、既存カード全件のマイグレーションを実施する必要はない。影響が生じるのはカードが新版へ更新するときである。
 
-### 3.3 Rollback（ロールバック）
+Field ID / Field Version、採用項目・選択肢・入力検証・公開範囲、Layout / Block / コンポーネント互換性を検証する。互換な Field の回答の引き継ぎ、新規項目の未回答、廃止された回答の保全・非公開化、明示的な移行や不可能な場合の拒否を区別する。データを推測で変換、暗黙に削除・公開しない。具体的な更新導線・確認・保存／巻き戻し・保全期間は後続レビューとし、自動更新を前提としない。
 
-旧バージョンに `is_current = true` を戻す（現在の current を `false` にする）。
+## 4. 入力フォーム・Web・カードの表示定義
 
-```
-操作前:
-  version 1  is_current=false
-  version 2  is_current=true   ← バグが見つかった
+Template Version は共通セクションを持つ。Template Field は所属セクション・順序、Input Component、Web Display Component とそれぞれの設定を指定する。入力フォームと読みやすいレスポンシブ Web 表示はこの構成を共有する。
 
-操作後:
-  version 1  is_current=true   ← 戻す
-  version 2  is_current=false
-```
+カード版は Layout と Display Block によって自由に構成する。Display Block は単独 Field、複数 Field の型付き参照、または装飾のみを扱える。単一の回答を複数箇所に表示しても値を増やさない。複合ブロックも検索は構成 Field の意味単位で行う。Renderer（次期の呼称 Display Component）は値の表現、Input Component は入力だけを担当する。
 
-ロールバックは「新規カード作成先を切り替えるだけ」。既存カードのデータは変わらない。
-version 2 を使っていたカードは version 2 のままレンダリングされる（壊れることはない）。
-version 2 に `is_deprecated = true` をセットすれば新規利用も停止できる。
+### 4.1 Theme とデザインパターン
 
-### 3.4 操作まとめ
+Theme は色・フォント・余白・枠などの視覚ルールを定義する。必要に応じ、同じ Template Version の Field・回答を維持したまま見た目を選択するデザインパターン（例: 標準 / ダーク）を Version 内に定義できる。初期段階で独立した Design テーブルやパターンの共有・販売を導入することは前提としない。
 
-| 操作 | 説明 | 既存カードへの影響 |
-|---|---|---|
-| **Publish** | 新バージョンを current にする | なし（旧バージョンを参照し続ける） |
-| **Deprecate** | バージョンを廃止する（閲覧は継続） | なし（表示・編集はできる） |
-| **Rollback** | 旧バージョンを current に戻す | なし |
-| **Breaking Publish** | 破壊的変更を含む Publish | card_data の移行が必要（別途対応） |
+選択パターンの識別子・ユーザーが変更できる背景等の設定は Card 側に保持する案とする。既定の Template Version → 許可されたデザインパターン → 許可された Card 個別設定の順で解決する候補。固定背景などの上書き可否・パターンごとの配置変更範囲・利用者 UI は別途確定する。見た目のみの変更は回答・検索・公開可否を変更しない。公開済み版のパターンを直接書き換えない。
 
----
+## 5. Layout Engine とレイアウトスキーマ
 
-## 4. デザインパターン
+Layout Engine は開発者が追加する方式別の検証・描画実装。Template Version には layout_engine（方式 ID）、layout_schema_version（定義スキーマ版）、layout_definition（方式固有の JSONB）を持たせる方針。Template Version の版番号とは別の概念。
 
-### 4.1 概念
+初期対応は現行のグリッド単位を使用する再帰的な row / col 配置のみとする。将来のグリッドや座標・重なり・回転による自由配置 Canvas は例であり、今すぐ実装するものではない。
 
-デザインパターンは「同じデータ構造（`dataKey`）を維持したまま、見た目だけを切り替えられる選択肢」。
+同じ Display Block ID を方式固有の配置で参照する。次の JSON は概念例であり API / スキーマ確定ではない。
 
-テンプレートのバージョンとは独立した概念。ユーザーがカード単位で選択する。
-
-```
-例:
-  テンプレート: VRChat Standard
-    バージョン: 2
-      デザインパターン:
-        - "default"  （標準・半透明）
-        - "dark"     （ダークモード）
-        - "pastel"   （パステルカラー）
-```
-
-### 4.2 デザインパターンが制御できるもの
-
-デザインパターンは `CardRenderContext` の値の上書きと、ブロック単位の `variant` 上書きを担う。
-
-| プロパティ | 現在の場所 | デザインパターンで上書き |
-|---|---|---|
-| `theme.accent` | `card_config.theme` | ✅ |
-| `theme.text` | `card_config.theme` | ✅ |
-| `theme.subText` | `card_config.theme` | ✅ |
-| `theme.bg` | `card_config.theme` | ✅ |
-| `fontFamily` | `card_config.fontFamily` | ✅ |
-| `defaultSurface` | `card_config.defaultSurface` | ✅ |
-| `fontScale` | `card_config.fontScale` | ✅ |
-| `fixedBackground` | `card_config.fixedBackground` | ✅ |
-| ブロックの `variant` | レイアウト内 ref ノード | ✅（`blockVariants` で blockId 単位に上書き） |
-| ブロックの `surface` | レイアウト内 ref ノード | ✅（`blockSurfaces` で blockId 単位に上書き） |
-| ブロックの `dataKey` | blockPool | ❌（バージョンの管轄） |
-| ブロックの追加・削除 | blockPool / layout | ❌（バージョンの管轄） |
-
-デザインパターンは **見た目の変更のみ** を担う。データ構造（`block_pool`、`dataKey`）とレイアウト構造はバージョンが管理する。
-
-#### variant をデザインパターンに含める理由
-
-`variant` はコンポーネントのコンテンツ表示方法（例: gauge を棒グラフで出すか円グラフで出すか）を制御する。テーマカラーや surface だけでは見た目の変化幅が小さく、デザインパターンとして意味のある差を出すには variant の切り替えが必要になる。
-
-```
-例: "ダークモード" パターン
-  theme.bg       → 暗い色に変更
-  defaultSurface → 'glass' に変更
-  blockVariants  → { gauge: 'circle', status: 'compact' }  ← variant も切り替える
-```
-
-### 4.3 DB スキーマ
-
-```sql
--- テンプレートバージョンに紐づくデザインパターン定義
-create table template_design_patterns (
-  id           uuid primary key default uuid_generate_v4(),
-  version_id   uuid not null references template_versions on delete cascade,
-  key          text not null,         -- 'default' | 'dark' | 'pastel' など
-  label        text not null,         -- ユーザー向け表示名（「スタンダード」「ダーク」等）
-  sort_order   int  not null default 0,
-  config       jsonb not null,        -- CardRenderContext の上書き設定（後述）
-  created_at   timestamp with time zone not null default now(),
-  unique (version_id, key)
-);
-
--- カードが選択したデザインパターン
--- cards テーブルに追加
-alter table cards
-  add column design_pattern_key text default null;
-  -- null = デフォルトパターン（テンプレート定義の card_config をそのまま使用）
-```
-
-### 4.4 config の構造
-
-```typescript
-// template_design_patterns.config の型
-type DesignPatternConfig = {
-  theme?: Partial<CardRenderContext['theme']>
-  /** blockPool の blockId をキーに variant を上書きする */
-  blockVariants?: Record<string, BlockVariant>
-  /** blockPool の blockId をキーに surface を上書きする */
-  blockSurfaces?: Record<string, SurfaceVariant>
-  fontFamily?: string
-  fontScale?: Partial<FontScale>
-  defaultSurface?: SurfaceVariant
-  fixedBackground?: BackgroundValue
+```json
+{
+  "layout_engine": "flow",
+  "layout_schema_version": 1,
+  "layout_definition": {
+    "type": "row",
+    "children": [
+      { "type": "ref", "blockId": "name" },
+      { "type": "ref", "blockId": "mic_meter" }
+    ]
+  }
 }
 ```
 
-### 4.5 レンダリング時の適用順序
-
-```
-1. テンプレートバージョンの card_config（基底）
-2. デザインパターンの config（上書き）
-3. カード個別の background（cards.background）（最優先）
-```
-
----
-
-## 5. 破壊的変更の扱い
-
-### 5.1 破壊的変更とは
-
-旧バージョンの `card_data` に保存済みの `dataKey` が新バージョンで削除・リネームされた場合。
-
-```
-旧バージョン block_pool: { micOnRate, selfIntro, vrchat, discord }
-新バージョン block_pool: { micOnRate, selfIntro, vrchat, twitter }  ← discord → twitter にリネーム
-
-既存カードの card_data: { discord: "myid" }
-→ 新バージョンでレンダリングすると discord ブロックが消えている（値が表示されない）
+```json
+{
+  "layout_engine": "canvas",
+  "layout_schema_version": 1,
+  "layout_definition": {
+    "width": 1200,
+    "height": 800,
+    "items": [
+      { "blockId": "name", "x": 100, "y": 40, "width": 420, "height": 64, "zIndex": 1 }
+    ]
+  }
+}
 ```
 
-### 5.2 対処方針
+Display Block は配置方式に依存しない。Field・正規化値・検索条件は Engine から独立する。公開時に方式・スキーマ版・参照・サイズ・表示能力・設定を検証し、未対応方式や参照切れを拒否する。既存版に必要な Engine / スキーマ互換性は維持する。任意 HTML・JavaScript は実行させない。画像出力と Web で公開範囲の認可を共通適用する。
 
-| ケース | 対処 |
-|---|---|
-| 後方互換のある追加のみ（新 dataKey 追加） | `breaking = false`。旧カードは新ブロックが空で表示 |
-| リネーム・削除を含む変更 | `breaking = true` をフラグ。`card_data` マイグレーション関数を書いてから Publish |
-| 大規模な再設計 | 別テンプレートとして新規作成する方が安全 |
+## 6. 物理設計と移行（未確定）
 
----
+識別・関係・版・検索条件はリレーショナルな制約を重視し、階層レイアウトやコンポーネント固有設定は JSONB とする方針。回答は Card × Field の型付き値を基本にし、カード全体の大きな JSON に検索を閉じ込めない。
 
-## 6. 実装ロードマップ
+- Template / Template Version と Field / Field Version の分離は採用済み。
+- Template Field は版と Field Version の参照、コンポーネントキー等を通常の属性として持つ。入力／Web 表示固有設定は JSONB を候補とする。
+- セクション・選択肢のテーブル化、カード回答の型別列・型別テーブル・JSONB と検索投影、索引、FK、RLS 等は実測・技術レビューで確定する。
+- 現行の dataKey / block_pool / card_data を移行するときは Field ID・型・選択肢の明示マッピングを作り、曖昧な意味を推測で統合しない。現行版のスナップショットを保全して Card を参照付ける。
+- DB・API・本番への適用は個別承認と検証が必要。既存匿名メーカー、URL、回答・公開範囲を維持する。
 
-### ステップ 1: DB スキーマ変更
+## 7. 検証項目
 
-1. `template_versions` テーブル新設
-2. 既存 `templates` テーブルのレイアウト定義カラムを `template_versions` に移行（version=1, is_current=true）
-3. `cards.template_version_id` カラム追加、`cards.template_id` は削除しない（移行期間中は両方持つ）
-4. 全 `cards` の `template_version_id` を対応する `template_versions.id` に埋める
-5. `cards.template_id` を削除
+- バージョンの同一性、公開と切り戻しの原子性、旧版の表示・入力、廃止後の参照保全。
+- 一つの Template に属する異なるバージョンのカード検索、互換な Field Version のみ比較できること。
+- Layout Engine 変更前後の Field・回答・検索・公開設定の不変性、未知の方式や参照切れの拒否。
+- 複合ブロック、同じ Field の重複表示、装飾のみのブロック、共通セクションによる入力・Web の一致。
+- カード新版更新時の互換性・明示的な引き継ぎ、認可・検索投影・キャッシュ失効、旧メーカーへの回帰がないこと。
 
-### ステップ 2: アプリケーション側対応
-
-1. テンプレート読み込み箇所を `template_version_id` 経由に変更
-2. Admin UI に「Publish」「Deprecate」「Rollback」操作を追加
-3. 破壊的変更の自動検出ロジック実装（block_pool の dataKey 差分比較）
-
-### ステップ 3: デザインパターン（後回し可）
-
-1. `template_design_patterns` テーブル新設
-2. `cards.design_pattern_key` カラム追加
-3. レンダラーでのパターン適用ロジック実装
-4. カード編集 UI にパターン選択 UI 追加
-
-### 優先度判断
-
-`cards` の `template_id → template_version_id` 切り替えはユーザー数が少ないうちに済ませるほうがコストが低い。**ベータテスト開始前（フェーズ4 着手前）に ステップ1・2 を完了させる**ことを推奨する。デザインパターン（ステップ3）はフェーズ4 以降でよい。
-
----
-
-## 7. 設計の境界線まとめ
-
-| 概念 | 何を決める | 誰が設定する |
-|---|---|---|
-| **テンプレートファミリー** | 名前・説明・公開状態 | 管理者 |
-| **テンプレートバージョン** | ブロック構成・レイアウト・デフォルトテーマ | 管理者（Admin UI） |
-| **デザインパターン** | テーマ・フォント・サーフェスの見た目上書き | 管理者（定義）/ ユーザー（選択） |
-| **カード** | 各ブロックの入力値・背景 | エンドユーザー |
+詳細なテストケース・ベンチマークは [RFC §10](./field-centric-profile-architecture.md) を基準とし、実装時に検証する。本書の変更のみでは実装済みとは扱わない。

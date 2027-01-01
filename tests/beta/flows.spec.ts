@@ -101,7 +101,7 @@ test('さがすは、すべて › 界隈 › テンプレートと掘り下げ�
   await expect(path).toContainText('VRChat V2')
   await openFacets()
   await expect(page.getByText('VRChat V2 にない項目: 活動時間').filter({ visible: true })).toBeVisible()
-  await page.getByRole('group', { name: 'VRChat V2 で増える項目' }).getByRole('button', { name: 'Trust Rank' }).click()
+  await page.getByRole('group', { name: 'VRChat V2 の項目' }).getByRole('button', { name: 'Trust Rank' }).click()
   await page.getByRole('button', { name: 'Trusted User' }).click()
   await closeFacets()
   await expect(page.getByRole('status')).toHaveText('1件')

@@ -138,7 +138,7 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityId = nul
   const missing = design ? shared.filter(f => !filters.some(x => x.id === f.id)) : []
   const groups = [
     { title: `${community?.label} の項目`, fields: filters.filter(f => !added.includes(f)) },
-    { title: `${design?.label} で増える項目`, fields: added },
+    { title: `${design?.label} の項目`, fields: added },
   ].filter(g => g.fields.length > 0)
   const facets = (
     <Facets key={`${communityId}/${design?.id}`} groups={groups} conditions={conditions} onChange={change}

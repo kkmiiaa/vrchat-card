@@ -81,6 +81,21 @@ export default function CardEditor({ template, cardId: initialCardId, initialVal
     bgInitialized.current = true
   }, [initialized, initialBackground, values])
 
+  // 背景は values と別の state で持つので、変更を values に書き戻して localStorage に残す。
+  // File は保存できないので、縮小した base64 にする。
+  useEffect(() => {
+    if (!bgInitialized.current) return
+    let cancelled = false
+    const file = background.imageFile
+    const stored = file instanceof File
+      ? resizeImageToBase64(file, 1800, 1012, 0.85).then(base64 => ({ type: 'image' as const, value: '', base64 }))
+      : Promise.resolve({ ...background, imageFile: null })
+    stored
+      .then(v => { if (!cancelled) updateValue('background', v) })
+      .catch(e => console.warn('背景画像の保存失敗:', e))
+    return () => { cancelled = true }
+  }, [background, updateValue])
+
   // --- Profile image (special: cropper) ---
   const [profileImageFile, setProfileImageFile] = useState<File | null>(null)
   const [profileImageBase64, setProfileImageBase64] = useState<string | null>(null)

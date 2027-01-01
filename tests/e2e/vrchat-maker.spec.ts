@@ -84,6 +84,24 @@ test.describe('/card/vrchat — フォーム入力', () => {
   });
 });
 
+test.describe('/card/vrchat — 背景の保存', () => {
+  test('選んだ背景が再読み込みの後も残る', async ({ page }) => {
+    const stored = () => page.evaluate(() => JSON.stringify(
+      JSON.parse(localStorage.getItem('vrchat-card-cache') ?? '{}').background,
+    ));
+    await page.goto('/card/vrchat');
+    await page.waitForLoadState('networkidle');
+    await page.locator('text=グラデーション背景').locator('xpath=following-sibling::*[1]').locator('button').nth(6).click();
+    await expect.poll(stored).toContain('gradient');
+    await expect.poll(stored).not.toContain('#fcd5ce');
+    const selected = await stored();
+
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    expect(await stored()).toBe(selected);
+  });
+});
+
 test.describe('/card/vrchat — リダイレクト', () => {
   test('/tools/vrchat-introduction-card は /card/vrchat にリダイレクトされる', async ({ page }) => {
     await page.goto('/tools/vrchat-introduction-card');

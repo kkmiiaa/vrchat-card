@@ -41,7 +41,7 @@ export function migrateFromOld(raw: Record<string, unknown>): BlockValues {
   // 旧: [{ label: 'touch', mark: '○', isCustom: false }, ...]
   // 新: { marks: { 0: '◯', 1: '△', ... }, custom: [{ label, mark }] }
   // デフォルト項目の順序は旧メーカーの translations.ja.okNgDefaults のキー順と一致
-  const OLD_MARK_MAP: Record<string, string> = { '○': '◯', '◎': '◎', '△': '△', '×': '✕', '-': '-' }
+  const OLD_MARK_MAP: Record<string, string> = { '○': '◯', '◎': '◎', '△': '△', '×': '✕', '✗': '✕', '-': '-' }
   const DEFAULT_INTERACTION_KEYS = ['touch', 'closeRange', 'romantic', 'weapons', 'abuseViolence', 'dirtyJokes']
   const markGrid1 = (() => {
     const rawInteractions = raw.interactions

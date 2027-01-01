@@ -13,7 +13,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
-import { useCardValues } from '../useCardValues'
+import { useCardValues, migrateFromOld } from '../useCardValues'
 
 const STORAGE_KEY = 'vrchat-card-cache'
 
@@ -200,6 +200,22 @@ describe('useCardValues / localStorage マイグレーション', () => {
       await waitFor(() => expect(result.current.initialized).toBe(true))
       expect(result.current.values.vrchat).toBe('from_initial')
       expect(result.current.values.name).toBe('初期値')
+    })
+  })
+})
+
+describe('旧メーカーの OK・NG の記号', () => {
+  it('✗ と × はテンプレートの ✕ になる', () => {
+    const result = migrateFromOld({
+      interactions: [
+        { label: 'weapons', mark: '✗', isCustom: false },
+        { label: 'abuseViolence', mark: '×', isCustom: false },
+        { label: '追加した項目', mark: '✗', isCustom: true },
+      ],
+    }) as Record<string, unknown>
+    expect(result['mark-grid1']).toEqual({
+      marks: { 3: '✕', 4: '✕' },
+      custom: [{ label: '追加した項目', mark: '✕' }],
     })
   })
 })

@@ -5,14 +5,16 @@
 
 ## 1. RFC との差分（要レビュー）
 
+この表は #26 で改訂される前の RFC に対して作った。改訂後の RFC（1 Profile / 複数 Card / 必須 Template）との照合は未実施（`docs/tasks.md`）。
+
 [RFC](./field-centric-profile-architecture.md) の論理モデルに対して、UI の実装に必要になった追加・具体化。
 
 | # | 差分 | 理由 | 影響範囲 |
 |---|---|---|---|
 | D1 | `Field.role`（title / avatar / summary） | 自動レイアウトが `fieldId` を直書きせず名前・画像・ひとことを選ぶため | Field 定義。role ごとに有効な Field は 1 つという制約が必要 |
-| D2 | `Field.sensitivity` | 機微項目の公開・検索を既定でオフにする（RFC §7.1） | Field 定義、値の初期化 |
+| D2 | `Field.sensitivity` | 機微項目の公開・検索を既定でオフにする（RFC §7.3） | Field 定義、値の初期化 |
 | D3 | `Field.scope`（common / community） | 界隈未選択でも出す項目の指定 | RFC の `scope` の値を具体化 |
-| D4 | `CardFieldValue.searchable` | RFC §7.1「表示と検索は別」を値に持たせる。RFC の表は `visibility` のみ | 値の保存、検索投影、認可 |
+| D4 | `CardFieldValue.searchable` | RFC §7.3「表示と検索は別」を値に持たせる。RFC の表は `visibility` のみ | 値の保存、検索投影、認可 |
 | D5 | `Answer.state`: answered / declined / unanswered | 0・false・回答しない・未回答の区別。`unanswered` は回答を消しても公開設定を保つため | 値の保存。「未回答＝行なし」にする場合は公開設定の保存先が別途必要 |
 | D6 | `Card.communityId`（1枚1界隈、作成後は変えない）と `Card.listed`。RFC の Profile Community（複数所属）は使わない | 知られたくない界隈を別のカードと URL に分けるため | 値と公開設定はカードの単位。RFC の「Profile」にあたる値の持ち主は `Card` |
 | D11 | `Profile`（slug / 表示名 / 自己紹介 / リンク）を追加 | その人のカード一覧（現行の `/u/[slug]`） | 公開するカードの選別。非掲載のカードから持ち主をたどれないこと |

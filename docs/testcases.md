@@ -1643,3 +1643,9 @@ labelInset 機能（`LabelDef.dir`）の横並び・縦並び・センタリン�
 | 例のデータは、テンプレートに無い項目を持たない | ユニット (`src/beta/card/__tests__/cardWebView.test.ts`) |
 | 入力画面でテンプレートを選ぶと聞かれる項目が変わり、同じ界隈で何枚でも作れる | E2E (`tests/beta/flows.spec.ts`) |
 
+## `/card/vrchat` の保存と引き継ぎ
+
+| # | テスト内容 | 期待値 |
+|---|---|---|
+| 1 | ログインせずに背景を選んで再読み込み（E2E `vrchat-maker.spec.ts`） | 選んだ背景が残る |
+| 2 | 旧版の OK・NG の「✗」「×」を読み込む（ユニット `useCardValues.migration.test.ts`） | テンプレートの「✕」になる |

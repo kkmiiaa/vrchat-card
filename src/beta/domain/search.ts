@@ -119,7 +119,7 @@ export function filterableFields(catalog: Catalog, communityId: string | null, t
 
 export type Coverage = { total: number; answered: number; searchable: number }
 
-/** 界隈ごとの入力率・検索可能率（RFC §7 の指標） */
+/** 界隈ごとの入力率・検索可能率（RFC §7.2 の指標） */
 export function fieldCoverage(cards: Card[], communityId: string, fieldId: string, itemsOf: ItemsOf): Coverage {
   const members = cards.filter(p => p.communityId === communityId)
   const answered = members.filter(p => p.values[fieldId]?.answer.state === 'answered')

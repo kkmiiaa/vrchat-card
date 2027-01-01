@@ -1,6 +1,6 @@
 # RFC: Field 中心のカード・検索・表示アーキテクチャ
 
-- 状態: Draft（基本方針を採用。2026-12-29 合意、2027-01-01 改訂（型・意味・入力・表示・バージョン・レイアウト方式）。物理設計・実装・リリースは個別レビュー対象）
+- 状態: Draft（基本方針を採用。2026-12-29 合意、2027-01-01 改訂（型・意味・入力・表示・バージョン・レイアウト方式）、2027-01-02 基準単位の責務を追記。物理設計・実装・リリースは個別レビュー対象）
 - 基準: develop の現行設計
 - 対象: vaacard のプロフィール・カード・テンプレート、界隈・項目の管理、3 段階の検索、段階移行
 - 関連: [UI 試作 PR #24](https://github.com/kkmiiaa/vrchat-card/pull/24)、[テンプレートバージョニング PR #17](https://github.com/kkmiiaa/vrchat-card/pull/17)
@@ -54,7 +54,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    DT["Data Type：値の性質"] --> FV["Field Version：意味・選択肢"]
+    DT["Data Type：値の性質"] --> FV["Field Version：意味・基準単位・選択肢"]
     DT --> I["Input Component：入力 UI"]
     DT --> R["Display Component：値の表現"]
     FV --> TF["Template Field：採用・入力・Web 表示"]
@@ -74,7 +74,7 @@ flowchart TD
 | Data Type | 値の構造、単一・複数選択、順序の有無、型固有の制約・単位、正規化、比較演算、対応する入力・表現パターン | 開発者 |
 | Input Component | 型に適合する入力・編集 UI。カード描画は担当しない | 開発者 |
 | Display Component（旧称 Renderer） | 型に適合する値の表示 UI。入力は担当しない | 開発者 |
-| Field / Field Version | 一意の意味、標準ラベル、説明、採用する Data Type、意味固有の選択肢と意味上の順序 | 標準・推奨化済み Field は運営、それ以外は元のテンプレート作成者 |
+| Field / Field Version | 一意の意味、標準ラベル、説明、採用する Data Type、意味固有の基準単位・選択肢・意味上の順序 | 標準・推奨化済み Field は運営、それ以外は元のテンプレート作成者 |
 | Community | 界隈の定義・分類 | 運営 |
 | Community Field | 界隈で推奨・検索する Field と検索条件の提示 | 運営 |
 | Template / Template Version | テンプレートの識別・管理主体・分類と、公開仕様の履歴 | テンプレート作成者 |
@@ -93,7 +93,7 @@ Input / Display Component は対応 Data Type・対象媒体・設定スキー�
 
 ### 3.2 Data Type と Field の境界
 
-Data Type はプリミティブ型ではなくサービス上の値の性質であり、定義を追加・変更できるのは開発者だけ。単一／複数選択、順序の有無、型固有の範囲・単位・比較演算は Data Type に属する。Field は入力・表示方法も保持せず、意味の定義に徹する。
+Data Type はプリミティブ型ではなくサービス上の値の性質であり、定義を追加・変更できるのは開発者だけ。単一／複数選択、順序の有無、型固有の範囲・単位・比較演算は Data Type に属する。Field は意味固有の基準単位を含む意味の定義に徹し、入力・表示方法は保持しない。
 
 型名と初期実装範囲は候補であり、後続の型カタログ設計で確定する。
 
@@ -110,6 +110,22 @@ Data Type はプリミティブ型ではなくサービス上の値の性質で�
 | url / image | URL / 画像参照 | 原則構造化検索なし |
 
 順序尺度の複数選択などは需要と比較演算を明確にして追加する。Field は具体的な選択肢（言語、プレイ環境等）を安定 ID とラベルで定義し、順序尺度なら意味上の順位も定義する。順位は間隔尺度ではなく、順位差の算術演算を前提としない。名義尺度の見た目の順番は意味上の順位ではない。真偽値など型に固有の値集合は Data Type の責務とする。
+
+#### 基準単位の責務（2027-01-02 合意）
+
+単位は一律に Data Type に属するのではなく、型固有の単位と意味固有の基準単位を区別する。
+
+| Field の例 | Data Type | 基準単位 | 定義する場所 |
+| --- | --- | --- | --- |
+| 身長 | number | cm | Field Version |
+| 体重 | number | kg | Field Version |
+| プレイ歴 | number | 年 | Field Version |
+| フレンド数 | number | 人 | Field Version |
+| マイク ON 率 | percentage | % | Data Type |
+
+単位付きの数値 Field のために、cm・kg・年などの個別 Data Type を追加する必要はない。型固有の単位を持たず、意味固有の単位を許容する Data Type（例: number）では Field Version に任意の基準単位を定義できる。単位が不要なら定義しない。単位は正規化された数値の意味の一部であり、値とともに Field Version に従って解釈する。型固有の単位がある場合（例: percentage の %）は Field で重複定義・上書きしない。
+
+Field の管理者（運営または独自 Field の作成者）がこの基準単位を定義・管理する。採用側の Template Field・Input / Display Component・Display Block は参照する Field Version または Data Type の基準単位を入力・表示に利用し、独自設定で値の単位を変更しない。単位変換が必要になった場合は開発者が対応する型や変換規則を追加する。初期段階では単位の自由な入力変換・換算を前提にしない。
 
 ◎○△✕、星、バーは表現パターンであり、Field の選択肢の意味や保存 ID と分離する。固定段階数の表現は選択肢数の適合性を検証する。標準ラベルと表示上のラベル・アイコン・装飾を区別し、表示が Field の意味を変えないようにする。
 
@@ -165,7 +181,7 @@ Template Field は Template Version 内の項目定義であり Field Version �
 - Template Field は Template Version と Field Version の関係を表現する。Template Version が共有セクションを定義し、Template Field は所属セクション・順序・入力と Web 表示のコンポーネント・設定を指定する。フォームと Web 版はこの構成を利用する。カード版は Layout / Display Block が担当する。
 - 作成者にとっては、Template Field の追加操作で既存の標準 Field を選ぶか、自分で新しい項目を定義するかを選択できる。新規項目の場合は、内部で意味・型を持つ独自 Field を登録し、その Field を参照する Template Field を設定する。両者を別々に操作する必要はない。
 - 独自 Field にも安定した Field ID を割り当てる。再利用可能として公開した独自 Field は、他の作成者も同じ Field ID を参照する Template Field として採用できる。参照した作成者には Field 自体の編集権限を与えず、自分の Template Field の入力・表示設定のみ編集できる。テンプレート内検索は、標準・独自の区別ではなく、そのテンプレートに採用されている検索可能な Field を対象にする。
-- Card Field Value は Card が所有する。対応する Template Field が指定する Field Version の選択肢と Data Type の規則で検証する。同一カードに Field ごとに一つの論理値を持つ。複数選択などは値の型で扱う。
+- Card Field Value は Card が所有する。対応する Template Field が指定する Field Version の選択肢・基準単位と Data Type の規則で検証する。同一カードに Field ごとに一つの論理値を持つ。複数選択などは値の型で扱う。
 - Card の Template に含まれない Field の回答を新規登録しない。Template Field とカードの所属テンプレート（実際には採用バージョン）が一致することを保証する。
 - Card Field Value は同じユーザーの別カードと独立する。同じ Field でも回答が異なり得る。ユーザーによる明示的なコピー、初期値の引き継ぎ、自動同期の有無は後続設計で決める。
 - 装飾や背景、区切りなどは Field を必要としない表示設定として扱う。同じ Field を複数箇所に表示しても回答は増やさない。
@@ -205,7 +221,7 @@ flowchart LR
 | Profile | account_id（一意・必須）、slug、共通情報、公開状態 |
 | Card | id、account_id（必須）、template_version_id（必須）、共有用識別子、公開状態、個別表示設定 |
 | Field | field_id、stable_key（一意）、標準／独自の区分、管理主体、再利用公開方針、lifecycle。ID は再利用しない |
-| Field Version | field_id、version（組で一意）、Data Type の参照、label、description、意味固有の options（安定 ID・順位）。公開済み定義は原則不変 |
+| Field Version | field_id、version（組で一意）、Data Type の参照、label、description、意味固有の基準単位（型が許容する場合）、options（安定 ID・順位）。公開済み定義は原則不変 |
 | Template | template_id、community_id（必須・一つ）、owner、name、description、status、current_version_id（提供版、未公開なら未設定可） |
 | Template Version | template_id、version（組で一意）、状態、共有セクション、カード表示ブロック、Layout Engine とスキーマ版、配置定義、Theme、提供するデザインパターン（必要な場合）。公開済み定義は原則不変 |
 | Template Field | template_version_id、field_id（組で一意）、field_version_id、セクション・順序、入力と Web 表示のコンポーネント・設定 |
@@ -239,9 +255,9 @@ Data Type、Input / Display Component、Layout Engine は開発者のレジス�
 
 ## 5. Field の標準化と界隈への推奨
 
-Field の意味と ID はテンプレートや界隈との関連から独立させる。標準 Field の登録・変更・廃止、界隈と Community Field の管理は運営が行う。テンプレート作成者は Template Field の追加時に独自 Field を定義できる。独自 Field は推奨前は作成者が管理し、運営が Community Field に推奨化する際に意味・Data Type の参照・選択肢の管理権限を運営へ移す。推奨前でも公開された独自 Field は、別のテンプレート作成者が自由に採用できる。非公開の独自 Field は作成者の管理範囲内でのみ新規採用できる。Field の公開は定義の再利用を許可するものであり、ユーザーの回答を公開するものではない。推奨前の定義管理権限は元の作成者に限定し、参照先の Template Field を管理する権限とは区別する。他のテンプレートが参照している Field の非互換な変更や廃止は、既存参照・回答の保全とバージョン管理に従う。意味が異なる項目は同じ型でも別 Field とし、ラベルの変更だけでは Field の ID を変えない。選択肢の表示名と安定 ID を分ける。
+Field の意味と ID はテンプレートや界隈との関連から独立させる。標準 Field の登録・変更・廃止、界隈と Community Field の管理は運営が行う。テンプレート作成者は Template Field の追加時に独自 Field を定義できる。独自 Field は推奨前は作成者が管理し、運営が Community Field に推奨化する際に意味・Data Type の参照・基準単位・選択肢の管理権限を運営へ移す。推奨前でも公開された独自 Field は、別のテンプレート作成者が自由に採用できる。非公開の独自 Field は作成者の管理範囲内でのみ新規採用できる。Field の公開は定義の再利用を許可するものであり、ユーザーの回答を公開するものではない。推奨前の定義管理権限は元の作成者に限定し、参照先の Template Field を管理する権限とは区別する。他のテンプレートが参照している Field の非互換な変更や廃止は、既存参照・回答の保全とバージョン管理に従う。意味が異なる項目は同じ型でも別 Field とし、ラベルの変更だけでは Field の ID を変えない。選択肢の表示名と安定 ID を分ける。
 
-意味が変わる場合は別 Field とする。選択肢追加・名称修正は意味・型が不変なら互換な Field Version とできる。選択肢廃止・順序変更や Data Type 変更は既存値と比較演算への影響を審査し、非互換な場合は別 Field または明示的な移行を設計する。型固有の単位や制約は Data Type 側で管理する。互換性が確認できない値は同じ検索条件で比較しない。廃止済み Field・選択肢の ID は再利用しない。
+意味が変わる場合は別 Field とする。選択肢追加・名称修正は意味・型が不変なら互換な Field Version とできる。選択肢廃止・順序変更や Data Type 変更は既存値と比較演算への影響を審査し、非互換な場合は別 Field または明示的な移行を設計する。型固有の単位や制約は Data Type 側、意味固有の基準単位は Field Version 側で管理する。基準単位の変更（例: cm から m）はラベル修正とは異なり、同じ保存値の意味が変わる。単位の同一性・互換性を確認し、換算を明示的に設計できない値を同じ検索条件で比較しない。意味そのものが変わるなら別 Field とする。既存の公開版と回答を暗黙に変更しない。互換性が確認できない値は同じ検索条件で比較しない。廃止済み Field・選択肢の ID は再利用しない。
 
 ### 5.1 推奨化の流れ
 
@@ -260,7 +276,7 @@ flowchart TD
 
 例: VRChat 界隈で「マイク ON 率」が当初は一部のテンプレートだけに存在し、その後利用が広がった場合、運営は VRChat の Community Field に当該 Field を追加できる。
 
-ここでいう移行（推奨化）は、既存の Template Field や回答を移動させる処理ではない。同じ Field ID を参照する Community Field を追加または有効化し、独自 Field の場合は元の作成者の承認を得て Field 定義の管理権限を運営へ移し、標準 Field として他の作成者にも提供する。承認が得られない独自 Field は推奨化しない。標準化された Field を全体検索の構造化フィルターに自動追加することはない。テンプレート作成者は推奨後も Template / Template Field（入力方法、Web 表示）およびカード配置の編集を続けられるが、推奨された Field の意味・Data Type の参照・選択肢を変更できない。運営も既存値と非互換な変更はバージョン・移行のルールに従って管理する。
+ここでいう移行（推奨化）は、既存の Template Field や回答を移動させる処理ではない。同じ Field ID を参照する Community Field を追加または有効化し、独自 Field の場合は元の作成者の承認を得て Field 定義の管理権限を運営へ移し、標準 Field として他の作成者にも提供する。承認が得られない独自 Field は推奨化しない。標準化された Field を全体検索の構造化フィルターに自動追加することはない。テンプレート作成者は推奨後も Template / Template Field（入力方法、Web 表示）およびカード配置の編集を続けられるが、推奨された Field の意味・Data Type の参照・基準単位・選択肢を変更できない。運営も既存値と非互換な変更はバージョン・移行のルールに従って管理する。
 
 既存カードの値・表示・公開権限は変更しない。従来合意の推奨・検索をまとめて解除する操作では、標準 Field、運営の定義管理権限、既存回答を維持する。他の界隈の推奨設定には影響させない。意味や型が似た Field を自動統合しない。既存の標準 Field と重複している場合は運営が意味・型・単位・選択肢・制約の互換性を審査し、統合や値の移行が必要なら別途明示的な対応を設計する。
 
@@ -269,7 +285,7 @@ flowchart TD
 ## 6. 作成・入力・表示
 
 1. テンプレートを選ぶ（界隈からテンプレートを探す導線も可能）。
-2. 現在提供する Template Version のセクション・Template Field に従い入力する。Field Version の意味・選択肢、Data Type の検証規則、適合する Input Component に従う。
+2. 現在提供する Template Version のセクション・Template Field に従い入力する。Field Version の意味・基準単位・選択肢、Data Type の検証規則、適合する Input Component に従う。
 3. Card と Card Field Value を保存し、採用 Template Version を固定する。Web とカードの表示定義でプレビューする。
 4. ユーザーが公開を選択すると、画像出力を行わなくてもカードの URL を共有できる。
 5. 同じ Card Field Value から Web 表示や画像を生成する。プロフィールには公開を許可したカードを掲載する。
@@ -327,7 +343,7 @@ flowchart TD
 - VRChat 内検索: 「使用言語に日本語を含む」「マイク ON 率が 80 以上」の条件で Simple と Glass が一致する。Mini はマイク ON 率を持たないため数値条件に一致しない。
 - Glass テンプレート検索: 上記に加え Glass が採用する「活動時間」を条件にできる。活動時間が Community Field に未登録でもよい。
 
-比較演算は Data Type が定義する（数値範囲、名義尺度の選択肢一致、順序尺度の順位比較、複数選択包含など）。Field Version の選択肢 ID と意味上の順位を用いて演算する。検索条件は Field ID を指定し、互換な Field Version と正規化値を比較する。同じ Data Type でも意味の異なる Field は混在しない。Community Field は検索条件の提供範囲であり、ユーザーの公開・検索許可を超えない。複数条件の AND は同一カード内の各回答に対して評価する。別カードにある回答を合成しない。
+比較演算は Data Type が定義する（数値範囲、名義尺度の選択肢一致、順序尺度の順位比較、複数選択包含など）。Field Version の選択肢 ID と意味上の順位を用いて演算する。検索条件は Field ID を指定し、互換な Field Version と正規化値を比較する。数値の検索条件はその Field の基準単位（または型固有単位）で解釈する。異なる基準単位の保存値を明示的な互換・換算規則なしに直接比較しない。同じ Data Type でも意味の異なる Field は混在しない。Community Field は検索条件の提供範囲であり、ユーザーの公開・検索許可を超えない。複数条件の AND は同一カード内の各回答に対して評価する。別カードにある回答を合成しない。
 
 フィルター指定時、Field の未採用・未回答・非公開・非互換な値は条件を評価できないため一致しない。未指定時はそれらを理由に母集団から除外しない。0、false、空配列、明示的な「回答しない」と未回答は型・ポリシーに応じ区別する。
 
@@ -409,7 +425,7 @@ flowchart TD
 | テンプレート検索 | 指定テンプレートのカードのみ。Template Field の範囲で検索できる |
 | 複数条件 | 同一カードの値で AND を判定し、他のカードの回答・未回答・非公開を混入させない |
 | バージョン | 公開版の定義を固定し、新版公開・提供版切り戻しで既存カードの値・表示・公開範囲を変更しない。テンプレート検索は版を横断し、互換 Field を比較できる |
-| Data Type / Field | percentage の範囲・単位、名義・順序、単一・複数の規則が Data Type にあり、選択肢 ID と意味上の順位が Field にある。表示変更で値・比較が変わらない |
+| Data Type / Field | percentage の範囲・単位、名義・順序、単一・複数の規則が Data Type にあり、選択肢 ID・意味上の順位・意味固有の基準単位が Field Version にある。number で cm・kg の Field が作れ、型固有の単位は上書き不可、単位の異なる値を無断で比較しない。表示変更で値・比較が変わらない |
 | 入力・Web・カード表示 | 共有セクション・Template Field の入力と Web 出力、独立したカード配置、複合・重複表示、装飾ブロックが値を追加・変更しない |
 | Layout Engine | 方式・スキーマ版の互換性を検証し、旧版の描画を維持。新 Engine を追加しても既存回答・検索を変更しない |
 | 権限 | 非所有者の変更拒否、定義の管理権限、公開停止後の検索・キャッシュ失効 |
@@ -423,7 +439,7 @@ flowchart TD
 ### 基本方針（今回の議論を反映）
 
 - [x] 1 アカウントに 1 プロフィール、複数カード。各カードは一つのテンプレートに必ず紐づく。
-- [x] Data Type が値の構造・型固有の制約／単位・比較演算・対応する入力／表現パターンを管理し、Field は意味・意味固有の選択肢／順位に徹する。単一／複数選択と順序／名義尺度は Data Type の性質とする。
+- [x] Data Type が値の構造・型固有の制約／単位・比較演算・対応する入力／表現パターンを管理し、Field は意味・意味固有の基準単位・選択肢／順位に徹する。単一／複数選択と順序／名義尺度は Data Type の性質とする。
 - [x] 入力と表示コンポーネントを独立させ、Template Version 内のセクション・Template Field が入力フォームと Web 版を構成する。カード版は Display Block・Layout・Theme を使用する。
 - [x] Template と Template Version、Field と Field Version は別テーブル。公開版は原則不変で、Card は採用版を固定する。Template の current_version_id が提供版を指定する。Template Field は独立バージョンを持たない。
 - [x] Layout Engine は開発者が提供し、Template Version は方式・スキーマ版・配置情報を保持する。初期は既存方式のみとし、将来の自由配置を可能にする。Display Block は方式に依存しない。

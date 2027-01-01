@@ -1,7 +1,7 @@
 # テンプレート・Field のバージョニングとデザイン定義
 
 > 対象読者: 開発者・テンプレート作成者
-> ステータス: 次期設計（2027-01-01 改訂、未実装）
+> ステータス: 次期設計（2027-01-02 基準単位の責務を追記、未実装）
 > [Field 中心の設計 RFC](./field-centric-profile-architecture.md) の詳細。PR #17 の旧案を改訂し、以下を今後の設計の基準とする。物理 DDL・API・既存データ移行は別途レビューする。
 
 ## 1. 背景と達成したいこと
@@ -34,7 +34,7 @@ erDiagram
 | Template Version | template_id、版番号、公開状態、共有セクション、カード配置・ブロック・Theme・デザインパターン、Layout Engine とスキーマ版、変更説明等 |
 | Template Field | template_version_id、field_id、field_version_id、セクション・順序、入力・Web 表示コンポーネントと設定 |
 | Field | 安定 ID、標準／独自、管理主体、再利用公開方針、ライフサイクル |
-| Field Version | field_id、版番号、Data Type 参照、意味・ラベル・説明・意味固有の選択肢と順位 |
+| Field Version | field_id、版番号、Data Type 参照、意味・ラベル・説明・意味固有の基準単位・選択肢と順位 |
 | Community Field | community_id、field_id、現在の推奨・検索提示設定、変更履歴 |
 | Card | account_id、固定された template_version_id、個別表示・公開設定 |
 | Card Field Value | card_id、field_id、Field Version、正規化値、公開・検索方針 |
@@ -67,18 +67,19 @@ Card は作成時の Template Version を参照する。Template、Community は
 | 名義尺度の選択肢追加 | 既存 ID と意味が不変なら互換な版更新 |
 | 選択肢の廃止 | 既存値・ID を保全し、互換性を審査 |
 | 順序尺度の順位変更 | 比較結果への影響を審査 |
+| 基準単位の変更（例: cm → m） | Field Version の変更。意味・数値換算・検索互換性を審査し、換算規則がない値は横断比較しない |
 | Data Type の変更 | 原則別 Field、または明示的な移行を審査 |
 | 意味自体の変更 | 別 Field とする |
 
-選択肢の安定 ID と意味上の順位は Field の責務。型の固有制約・単位・正規化・比較演算は Data Type の責務。Data Type・Input / Display Component は開発者のレジストリで管理し、非互換な仕様変更では旧版の検証・表示互換性を維持する。具体的なコンポーネント仕様版の識別方法は後続レビューとする。
+選択肢の安定 ID・意味上の順位と、意味固有の基準単位（number の身長 cm、体重 kg 等）は Field Version の責務。型の固有制約・単位（percentage の %）・正規化・比較演算は Data Type の責務。型固有単位の上書きは認めず、Template Field・Display Block は参照する基準単位を独自に変更しない。単位自体の変換は初期実装の前提としない。Data Type・Input / Display Component は開発者のレジストリで管理し、非互換な仕様変更では旧版の検証・表示互換性を維持する。具体的なコンポーネント仕様版の識別方法は後続レビューとする。
 
-新しい Field Version を公開しても、既存 Template Version の固定参照を暗黙に変更しない。新版をフォームに採用する場合は新 Template Version を作成する。検索条件は Field ID を使い、Field Version 間で意味・選択肢・型・比較が互換と確認できる回答のみを比較する。検索 UI が参照する Field Version と互換性判定・変換の詳細は別途設計する。
+新しい Field Version を公開しても、既存 Template Version の固定参照を暗黙に変更しない。新版をフォームに採用する場合は新 Template Version を作成する。検索条件は Field ID を使い、Field Version 間で意味・基準単位・選択肢・型・比較が互換と確認できる回答のみを比較する。基準単位を変更しても固定版の既存回答は改変せず、明示的な換算・互換性規則なしに生の数値を比較しない。検索 UI が参照する Field Version と互換性判定・変換の詳細は別途設計する。
 
 ### 3.3 破壊的変更とカード移行
 
 公開済みカードは固定版を使うため、非互換な新版の公開だけで、既存カード全件のマイグレーションを実施する必要はない。影響が生じるのはカードが新版へ更新するときである。
 
-Field ID / Field Version、採用項目・選択肢・入力検証・公開範囲、Layout / Block / コンポーネント互換性を検証する。互換な Field の回答の引き継ぎ、新規項目の未回答、廃止された回答の保全・非公開化、明示的な移行や不可能な場合の拒否を区別する。データを推測で変換、暗黙に削除・公開しない。具体的な更新導線・確認・保存／巻き戻し・保全期間は後続レビューとし、自動更新を前提としない。
+Field ID / Field Version、採用項目・基準単位・選択肢・入力検証・公開範囲、Layout / Block / コンポーネント互換性を検証する。互換な Field の回答の引き継ぎ、新規項目の未回答、廃止された回答の保全・非公開化、明示的な移行や不可能な場合の拒否を区別する。データを推測で変換、暗黙に削除・公開しない。具体的な更新導線・確認・保存／巻き戻し・保全期間は後続レビューとし、自動更新を前提としない。
 
 ## 4. 入力フォーム・Web・カードの表示定義
 

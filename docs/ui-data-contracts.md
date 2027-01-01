@@ -7,7 +7,7 @@
 
 | 現行試作 | 次期設計 |
 | --- | --- |
-| number に Field.constraints / unit を付加、singleChoice / multiChoice | percentage は型固有の範囲・単位。名義／順序、単一／複数選択を Data Type で定義。Field は意味・Field Version・具体的な選択肢 ID／順位に徹する |
+| number に Field.constraints / unit を付加、singleChoice / multiChoice | percentage は型固有の範囲・単位。名義／順序、単一／複数選択を Data Type で定義。Field Version は意味・意味固有の基準単位（number の cm・kg 等）・具体的な選択肢 ID／順位に徹する。型固有の単位（percentage の % 等）は Field で重複定義・上書きしない |
 | Field.defaultInput / defaultRenderer / role / icon / scope | 入力・Web 表示は Template Field、カードの表示・ラベル・役割・装飾は Display Block / Layout / Theme。型ごとの対応する表現は開発者レジストリ。Field の採用・推奨の範囲は関連で表現する |
 | Field.linkTemplate / sensitivity | リンク表示・操作設定は表現との責務を整理し、安全な URL スキーム・公開／検索の安全性ポリシーを維持する。具体的な配置は要レビュー |
 | Field.searchPolicy が演算の種類を決める | 演算は Data Type が定義。公開・検索可否は Field・回答・提供範囲のポリシーと区別 |
@@ -18,7 +18,7 @@
 | SearchCondition が text / equals / anyOf / range に限定 | Data Type に応じた演算、互換 Field Version、Field ID を使用。テンプレート検索は同じ Template の版を横断。未許可条件のサーバー検証と具体的な API は要レビュー |
 | おまかせで界隈を横断、カードの界隈未指定を許容 | 各 Template は一つの Community に必須所属。汎用テンプレートや界隈を選ばない作成導線は RFC との整合レビューが必要 |
 
-共通セクション・入力／Web表示と独立したカード配置は次期設計に反映した。試作の実装・型・保存データはまだ変更していない。公開・機微情報の認可、旧版からの移行、物理スキーマ、フィルターの詳細は後続レビューとする。
+共通セクション・入力／Web表示と独立したカード配置は次期設計に反映した。2027-01-02 の合意では、単位付きの number を Field の基準単位で定義できるようにし、単位ごとの Data Type 追加を必須としない。単位は採用する Field Version に固定し、テンプレート固有設定で変更しない。試作の実装・型・保存データはまだ変更していない。公開・機微情報の認可、旧版からの移行、物理スキーマ、フィルターの詳細は後続レビューとする。
 
 ## 1. 旧 RFC と試作の差分（履歴・要レビュー）
 

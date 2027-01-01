@@ -8,12 +8,14 @@
 | 現行の概念・属性 | 次期の責務 |
 | --- | --- |
 | ComponentDef の FormItem / CardItem | 独立した Input Component（入力 UI）/ Display Component（値の表示 UI、旧称 Renderer）。Data Type との適合性を宣言 |
-| ComponentDef の defaultValue / isEmpty / global / searchable | 型検証・比較演算は Data Type、意味と選択肢は Field、未回答・公開／検索可否は回答状態・ポリシー、検索範囲は Community / Template |
+| ComponentDef の defaultValue / isEmpty / global / searchable | 型検証・比較演算・型固有の単位は Data Type、意味・意味固有の基準単位と選択肢は Field Version、未回答・公開／検索可否は回答状態・ポリシー、検索範囲は Community / Template |
 | Block Pool の dataKey、型・選択肢等の blockConfig | 安定 Field ID / Field Version による意味の定義、Template Field による採用・入力／Web 設定、Display Block によるカード表示設定に分離 |
 | variant / surface、ラベル・装飾 | 意味や値を書き換えない Display Component / Display Block / Theme の設定 |
 | form_sections / Web の項目構成 | Template Version がセクションを定義し Template Field が所属・順序、入力と Web 用コンポーネントを指定。共通の項目構成を利用 |
 | Card Layout | Template Version 内の Display Block を参照する方式固有の配置定義。Layout Engine とスキーマ版を指定 |
 | TemplateDefinition | Template の公開版（Template Version）。カードは採用した版を固定参照 |
+
+入力・表示コンポーネントは Data Type 固有の単位または採用 Field Version の基準単位を利用する（例: percentage の %、number の身長 cm）。テンプレート独自の入力・表示設定で単位を変えず、初期は換算を前提としない。
 
 Display Block は単独 Field、複数 Field の組み合わせ、装飾のみを扱える。回答ごとに一つの Field ID を維持し、複数箇所への表示で回答を増やさない。
 

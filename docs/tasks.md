@@ -153,7 +153,7 @@ X のハッシュタグ・リツイート起点で VRChat ユーザーへのリ�
 | 次期設計: 独自 Field の再利用 | 公開された独自 Field は他作成者も同一 Field ID で採用可能。推奨前の定義の編集は元の作成者に限定する |
 | 次期設計: 界隈の推奨化 | 人気の Template Field の参照先と同じ Field を Community Field に追加・推奨できる。独自 Field は作成者承認を経て同じ ID の標準 Field とし、定義管理権限は運営へ移す。手動推奨のみ。解除後も標準 Field・回答は維持し、自動統合は行わない |
 | 次期設計: 3 段階検索 | 全体は文字列のみ、界隈は Community Field、テンプレートは Template Field による構造化検索を追加 |
-| 次期設計: Data Type と Field | 型固有の制約・単位・比較演算・名義／順序・単一／複数選択・対応する入力／表現パターンは Data Type。Field は意味・意味固有の選択肢 ID と順位。検索単位は Field |
+| 次期設計: Data Type と Field | 型固有の制約・単位・比較演算・名義／順序・単一／複数選択・対応する入力／表現パターンは Data Type。Field は意味・意味固有の基準単位（number の cm・kg 等）・選択肢 ID と順位。検索単位は Field |
 | 次期設計: 入力・Web・カード表示 | Input / Display Component を分離。Template Version の共通セクションと Template Field が入力・Web 表示、Display Block / Layout / Theme がカード版を定義 |
 | 次期設計: バージョン | Template / Template Version、Field / Field Version を別テーブル。公開版は原則不変、Card と Template Field の参照版を固定。current_version_id は提供版を指す。Community Field は現在の運営設定と履歴 |
 | 次期設計: Layout Engine | 開発者が提供。Template Version が方式とスキーマ版・JSONB 配置を管理。初期は既存方式、将来の自由配置にも Display Block と Field・値・検索を再利用 |
@@ -482,3 +482,11 @@ skip のうち explore の無料回数制限テストは、テストユーザー
 - [ ] 選択肢・セクションの物理定義、Card × Field の型付き値の保存・索引・RLS・API を実測検証。旧カード移行と /beta 契約の改修は別 PR で行う。
 - [ ] 独立 Design の共有・販売は必要性が生じた時点で再検討。デザインパターンと個別設定の範囲は未確定。
 - ドキュメントのみの変更。実装、DB、本番、課金は変更しない。E2E は未実行。実装 PR マージ前には `npx playwright test` を提案する。
+
+### 2027-01-02 — Data Type と Field の基準単位の責務
+
+- ✅ 型固有の単位（percentage の % 等）は Data Type、意味固有の基準単位（number の cm・kg・年等）は Field Version に持たせることに合意。意味固有の単位を定義するために開発者が個別 Data Type を追加する必要はない。
+- ✅ Field Version の基準単位変更は保存値の意味・検索互換性に影響するため、既存公開版と回答を暗黙変更せず、明示的な互換・換算規則なしに比較しない。テンプレート固有設定で単位を変更しない。
+- ✅ RFC・バージョニング仕様・コンポーネント仕様・UI データ契約の次期設計部分に反映。実装・DB・本番は未変更。
+- [ ] 型が許容する単位の具体的な保存・検証仕様、換算が必要になった場合の互換性規則は詳細設計で確定する。
+- [ ] 表現コンポーネントの追加適合条件・旧版を含む検索項目の提示方法は後続レビュー（この単位修正では確定しない）。

@@ -71,39 +71,48 @@ test('作成 → 推奨項目の入力 → 公開 → 共有ページ → 検索
   await expectNoHorizontalScroll(page)
 
   await page.goto('/beta/communities/vrchat')
+  const narrow = (page.viewportSize()?.width ?? 0) < 900
+  if (narrow) await page.getByRole('button', { name: /^絞り込み/ }).click()
   await page.getByRole('button', { name: 'マイクON率' }).click()
   await page.getByRole('slider').fill('85')
+  if (narrow) await page.getByRole('button', { name: /件を見る/ }).click()
   await expect(page.getByRole('link', { name: /テスト太郎/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /ゆず/ })).toHaveCount(0)
 })
 
-test('さがすは、界隈を選ぶと条件が出て、テンプレートを選ぶと項目が増える', async ({ page }) => {
+test('さがすは、すべて › 界隈 › テンプレートと掘り下げると、絞り込める項目が変わる', async ({ page }) => {
   await page.goto('/beta/search')
+  const narrow = (page.viewportSize()?.width ?? 0) < 900
+  const path = page.getByRole('navigation', { name: 'さがす範囲' })
+  // 狭い画面では、条件は「絞り込み」を押して開く画面にある
+  const openFacets = async () => { if (narrow) await page.getByRole('button', { name: /^絞り込み/ }).click() }
+  const closeFacets = async () => { if (narrow) await page.getByRole('button', { name: /件を見る/ }).click() }
   const trust = page.getByRole('button', { name: 'Trust Rank' })
+  await expect(page.getByRole('button', { name: /^絞り込み/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '使う言語' })).toHaveCount(0)
 
-  await page.getByRole('tablist', { name: '界隈' }).getByRole('tab', { name: /VRChat/ }).click()
+  await page.getByRole('group', { name: '界隈を選ぶ' }).getByRole('button', { name: /VRChat/ }).click()
+  await openFacets()
   await expect(page.getByRole('button', { name: '活動時間' })).toBeVisible()
   await expect(trust).toHaveCount(0)
+  await closeFacets()
 
-  await page.getByRole('button', { name: '＋ テンプレートを指定' }).click()
-  await page.getByRole('dialog').getByRole('searchbox').fill('v2')
-  await expect(page.getByRole('dialog').getByRole('button', { name: /VRChat V1/ })).toHaveCount(0)
-  await page.getByRole('dialog').getByRole('button', { name: /VRChat V2/ }).click()
-  await expect(page.getByRole('group', { name: 'VRChat V2 で増える項目' }).getByRole('button', { name: 'Trust Rank' })).toBeVisible()
-  await expect(page.getByText('VRChat V2 にない項目: 活動時間')).toBeVisible()
-  await trust.click()
+  await page.getByRole('group', { name: 'テンプレートを選ぶ' }).getByRole('button', { name: /VRChat V2/ }).click()
+  await expect(path).toContainText('VRChat V2')
+  await openFacets()
+  await expect(page.getByText('VRChat V2 にない項目: 活動時間').filter({ visible: true })).toBeVisible()
+  await page.getByRole('group', { name: 'VRChat V2 で増える項目' }).getByRole('button', { name: 'Trust Rank' }).click()
   await page.getByRole('button', { name: 'Trusted User' }).click()
+  await closeFacets()
   await expect(page.getByRole('status')).toHaveText('1件')
   await expectNoHorizontalScroll(page)
+  await expect(page.getByRole('button', { name: 'Trust Rank の条件を外す' })).toBeVisible()
 
-  // 選んだテンプレートは外せる
-  await page.getByRole('button', { name: 'VRChat V2 を外す' }).click()
-  await expect(trust).toHaveCount(0)
-
-  await page.getByRole('tablist', { name: '界隈' }).getByRole('tab', { name: 'すべて' }).click()
-  await expect(trust).toHaveCount(0)
-  await expect(page.getByRole('group', { name: 'テンプレート' })).toHaveCount(0)
+  // 上の段に戻ると、その段にない条件は効かなくなる
+  await path.getByRole('button', { name: 'VRChat' }).click()
+  await expect(page.getByRole('button', { name: 'Trust Rank の条件を外す' })).toHaveCount(0)
+  await path.getByRole('button', { name: 'すべて' }).click()
+  await expect(page.getByRole('button', { name: /^絞り込み/ })).toHaveCount(0)
 })
 
 test('プロフィールページには載せたカードだけが並び、載せないカードからはたどれない', async ({ page }) => {

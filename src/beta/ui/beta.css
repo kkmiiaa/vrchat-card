@@ -90,19 +90,22 @@ textarea.vc-input { resize: vertical; }
 .vc-chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--vc-line-strong); background: #fff; color: #4b5563; font: inherit; font-size: 14px; cursor: pointer; }
 .vc-chip[aria-pressed="true"] { background: var(--vc-grad); border-color: transparent; color: #fff; font-weight: 800; }
 /* 検索のタブ。選んだタブは下の面とつながる */
-.vc-tabs { display: flex; gap: 4px; overflow-x: auto; }
-.vc-tabs button { flex: 1 0 auto; min-height: 46px; padding: 0 8px; border: 1px solid transparent; border-bottom: 0; border-radius: 14px 14px 0 0; background: var(--vc-accent-soft); color: var(--vc-sub); font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
-.vc-tabs button[aria-selected="true"] { position: relative; margin-bottom: -1px; background: var(--vc-surface); border-color: var(--vc-line-strong); color: var(--vc-accent); font-weight: 800; box-shadow: inset 0 3px 0 var(--vc-accent); }
-.vc-tabpanel { padding: 14px; background: var(--vc-surface); border: 1px solid var(--vc-line-strong); border-radius: var(--vc-r); }
-.vc-tabpanel[data-joined="true"] { border-radius: 0 0 var(--vc-r) var(--vc-r); }
-.vc-addon { border-top: 1px dashed var(--vc-line-strong); padding-top: 12px; }
-.vc-addon .vc-label small { margin-left: 4px; font-size: 11px; font-weight: 400; color: var(--vc-sub); }
-.vc-pill { min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--vc-line-strong); background: #fff; color: #4b5563; font: inherit; font-size: 13px; cursor: pointer; }
-.vc-pill::after { content: ' ▾'; color: var(--vc-sub); }
-.vc-pill[aria-expanded="true"] { border-color: var(--vc-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--vc-accent) 25%, #fff); }
-.vc-pill[aria-expanded="true"]::after { content: ' ▴'; }
-.vc-pill[data-on="true"] { background: var(--vc-accent); border-color: var(--vc-accent); color: #fff; font-weight: 800; }
-.vc-pill[data-on="true"]::after { color: #fff; }
+.vc-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 15px; }
+.vc-path > span { display: inline-flex; align-items: center; gap: 6px; }
+.vc-path button { min-height: 36px; padding: 0; border: 0; background: none; color: var(--vc-accent); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.vc-facet { border-top: 1px solid var(--vc-line); }
+.vc-facet-name { display: flex; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.vc-facet-name::after { content: '＋'; color: var(--vc-sub); }
+.vc-facet-name[aria-expanded="true"]::after { content: '－'; }
+.vc-facet-name small { margin-left: auto; color: var(--vc-accent); font-weight: 800; }
+.vc-facet > :not(.vc-facet-name) { padding-bottom: 12px; }
+.vc-find { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.vc-find-side { display: none; }
+@media (min-width: 900px) {
+  .vc-find[data-facets="true"] { grid-template-columns: 240px minmax(0, 1fr); }
+  .vc-find-side { display: block; }
+  .vc-find-open { display: none; }
+}
 
 .vc-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--vc-accent-soft); color: #0284c7; white-space: nowrap; }
 .vc-tag-accent { background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; }
@@ -124,6 +127,7 @@ textarea.vc-input { resize: vertical; }
 
 .vc-dialog { border: 0; border-radius: var(--vc-r); padding: 20px; width: min(420px, calc(100vw - 32px)); margin: auto; color: var(--vc-ink); }
 .vc-dialog::backdrop { background: rgba(10,12,20,.5); }
+.vc-pick-scroll { max-height: 56dvh; overflow-y: auto; overscroll-behavior: contain; }
 
 /* トップ: 見本カードを敷き詰め、中央に入口を置く */
 .vc-main:has(.vc-wall) { max-width: none; padding: 0 0 96px; }

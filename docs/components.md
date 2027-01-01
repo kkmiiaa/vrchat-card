@@ -1,6 +1,23 @@
 # vaacard — コンポーネント・ブロック・テンプレート 概念仕様書
 
 > 対象読者: 開発者・テンプレート作成者
+> この文書の §1 以降は develop の現行実装の仕様。次期の採用方針は下の補足と [Field 中心 RFC](./field-centric-profile-architecture.md) §3・§6、[バージョニング仕様](./template-versioning.md) が正本。実装移行はまだ行っていない。
+
+## 次期設計への対応（2027-01-01）
+
+| 現行の概念・属性 | 次期の責務 |
+| --- | --- |
+| ComponentDef の FormItem / CardItem | 独立した Input Component（入力 UI）/ Display Component（値の表示 UI、旧称 Renderer）。Data Type との適合性を宣言 |
+| ComponentDef の defaultValue / isEmpty / global / searchable | 型検証・比較演算は Data Type、意味と選択肢は Field、未回答・公開／検索可否は回答状態・ポリシー、検索範囲は Community / Template |
+| Block Pool の dataKey、型・選択肢等の blockConfig | 安定 Field ID / Field Version による意味の定義、Template Field による採用・入力／Web 設定、Display Block によるカード表示設定に分離 |
+| variant / surface、ラベル・装飾 | 意味や値を書き換えない Display Component / Display Block / Theme の設定 |
+| form_sections / Web の項目構成 | Template Version がセクションを定義し Template Field が所属・順序、入力と Web 用コンポーネントを指定。共通の項目構成を利用 |
+| Card Layout | Template Version 内の Display Block を参照する方式固有の配置定義。Layout Engine とスキーマ版を指定 |
+| TemplateDefinition | Template の公開版（Template Version）。カードは採用した版を固定参照 |
+
+Display Block は単独 Field、複数 Field の組み合わせ、装飾のみを扱える。回答ごとに一つの Field ID を維持し、複数箇所への表示で回答を増やさない。
+
+現行の再帰的な row / col 配置（グリッド単位のサイズ指定）と Block Pool の参照方式は再利用候補。Layout Engine の初期対応は既存方式のみとし、将来の自由配置 Canvas 等でも Field・回答・検索基盤・Display Block を作り直さない。方式固有の JSONB を検証し、旧版の描画互換性を維持する。
 
 ---
 

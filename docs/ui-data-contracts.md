@@ -1,11 +1,28 @@
 # 新 UI のデータ契約とバックエンド要求
 
-型の正本は [`src/beta/contracts/index.ts`](../src/beta/contracts/index.ts)。
+現行の /beta 試作の型の正本は [`src/beta/contracts/index.ts`](../src/beta/contracts/index.ts)。次期バックエンドの正本は [Field 中心 RFC](./field-centric-profile-architecture.md) と [バージョニング仕様](./template-versioning.md)。本書は試作の契約を残し、そのまま次期実装に採用しない。
 ここに書くのは **論理契約** で、物理スキーマ・API の形式は決めていない。DB / API / 検索 / セキュリティは独立レビューの対象。
 
-## 1. RFC との差分（要レビュー）
+## 0. 次期 RFC への移行差分（2027-01-01、未実装）
 
-この表は #26 で改訂される前の RFC に対して作った。改訂後の RFC（1 Profile / 複数 Card / 必須 Template）との照合は未実施（`docs/tasks.md`）。
+| 現行試作 | 次期設計 |
+| --- | --- |
+| number に Field.constraints / unit を付加、singleChoice / multiChoice | percentage は型固有の範囲・単位。名義／順序、単一／複数選択を Data Type で定義。Field は意味・Field Version・具体的な選択肢 ID／順位に徹する |
+| Field.defaultInput / defaultRenderer / role / icon / scope | 入力・Web 表示は Template Field、カードの表示・ラベル・役割・装飾は Display Block / Layout / Theme。型ごとの対応する表現は開発者レジストリ。Field の採用・推奨の範囲は関連で表現する |
+| Field.linkTemplate / sensitivity | リンク表示・操作設定は表現との責務を整理し、安全な URL スキーム・公開／検索の安全性ポリシーを維持する。具体的な配置は要レビュー |
+| Field.searchPolicy が演算の種類を決める | 演算は Data Type が定義。公開・検索可否は Field・回答・提供範囲のポリシーと区別 |
+| Card.communityId と Presentation.designId が独立 | Card は公開 Template Version を必須参照し、Template と Community を導出。独立 Presentation は採用しない。個別表示設定は Card に保持 |
+| CardDesign.slots / webOnly、designItems が項目範囲を指定 | Template Field が Field Version と項目範囲を定義。フォームと Web は共有セクション、カード版は Field を参照する Display Block と Layout Engine |
+| Field / Template の定義が固定版なし | Field / Field Version、Template / Template Version を分離。公開版は原則不変、Card は版固定、Template の current_version_id で新規作成先を指定 |
+| CommunityField.filterOrder | 界隈内検索の提供範囲として Field ID を参照。現在の設定と監査履歴。推奨・検索の独立設定と検索表示用 Field Version の指定は要レビュー |
+| SearchCondition が text / equals / anyOf / range に限定 | Data Type に応じた演算、互換 Field Version、Field ID を使用。テンプレート検索は同じ Template の版を横断。未許可条件のサーバー検証と具体的な API は要レビュー |
+| おまかせで界隈を横断、カードの界隈未指定を許容 | 各 Template は一つの Community に必須所属。汎用テンプレートや界隈を選ばない作成導線は RFC との整合レビューが必要 |
+
+共通セクション・入力／Web表示と独立したカード配置は次期設計に反映した。試作の実装・型・保存データはまだ変更していない。公開・機微情報の認可、旧版からの移行、物理スキーマ、フィルターの詳細は後続レビューとする。
+
+## 1. 旧 RFC と試作の差分（履歴・要レビュー）
+
+この表は #26 で改訂される前の RFC に対して作った。改訂後の RFC との主要な設計差分は §0 に記録した。実装移行・詳細レビューは未実施（`docs/tasks.md`）。
 
 [RFC](./field-centric-profile-architecture.md) の論理モデルに対して、UI の実装に必要になった追加・具体化。
 

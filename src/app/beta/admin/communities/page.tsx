@@ -40,7 +40,7 @@ export default function CommunityAdminPage() {
           e.preventDefault()
           if (!label.trim() || !slug || slugError) return
           const id = `c-${slug}`
-          actions.upsertCommunity({ id, slug, label: label.trim(), tagline: `${label.trim()}のカードを共有しよう`, emoji: '✨', color: '#00aadb', lifecycle: 'active' })
+          actions.upsertCommunity({ id, slug, label: label.trim(), tagline: `${label.trim()}のカードを共有しよう`, color: '#00aadb', lifecycle: 'active' })
           setSelected(id)
           setLabel('')
           setSlug('')
@@ -57,7 +57,7 @@ export default function CommunityAdminPage() {
 
       <div className="vc-chips" role="group" aria-label="編集する界隈">
         {catalog.communities.map(c => (
-          <button key={c.id} type="button" className="vc-chip" aria-pressed={c.id === selected} onClick={() => setSelected(c.id)}>{c.emoji} {c.label}</button>
+          <button key={c.id} type="button" className="vc-chip" aria-pressed={c.id === selected} onClick={() => setSelected(c.id)}>{c.label}</button>
         ))}
       </div>
 

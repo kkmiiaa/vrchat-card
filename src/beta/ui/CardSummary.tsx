@@ -16,7 +16,7 @@ export default function CardSummary({ card }: { card: PublicCard }) {
       <div className="vc-tile-name">
         <h3>{String((identity.title && card.values[identity.title.id]) ?? card.handle)}</h3>
         {catalog.communities.filter(c => c.id === card.communityId).map(c => (
-          <span key={c.id} className="vc-tag">{c.emoji} {c.label}</span>
+          <span key={c.id} className="vc-tag">{c.label}</span>
         ))}
       </div>
       {contacts.length > 0 && (

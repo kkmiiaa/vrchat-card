@@ -78,9 +78,9 @@ export const SEED_FIELDS: Field[] = [
 // ─── Community ───────────────────────────────────────────────────────────────
 
 export const SEED_COMMUNITIES: Community[] = [
-  { id: 'c-vrchat', slug: 'vrchat', label: 'VRChat', tagline: 'ワールドで会う前に、ちょっと知っておく', emoji: '🥽', color: '#00aadb', lifecycle: 'active' },
-  { id: 'c-trpg', slug: 'trpg', label: 'TRPG', tagline: '同卓する人を、システムと遊び方から探す', emoji: '🎲', color: '#06b6d4', sampleImage: '/beta-wall/community-trpg.jpg', lifecycle: 'active' },
-  { id: 'c-vtuber', slug: 'vtuber', label: 'VTuber', tagline: '配信者とリスナー、コラボ相手をつなぐ', emoji: '🎙️', color: '#14b8a6', sampleImage: '/beta-wall/community-vtuber.jpg', lifecycle: 'active' },
+  { id: 'c-vrchat', slug: 'vrchat', label: 'VRChat', tagline: 'ワールドで会う前に、ちょっと知っておく', color: '#00aadb', lifecycle: 'active' },
+  { id: 'c-trpg', slug: 'trpg', label: 'TRPG', tagline: '同卓する人を、システムと遊び方から探す', color: '#06b6d4', sampleImage: '/beta-wall/community-trpg.jpg', lifecycle: 'active' },
+  { id: 'c-vtuber', slug: 'vtuber', label: 'VTuber', tagline: '配信者とリスナー、コラボ相手をつなぐ', color: '#14b8a6', sampleImage: '/beta-wall/community-vtuber.jpg', lifecycle: 'active' },
 ]
 
 /** 共通項目の並びとセクション。common の Field は界隈に紐づかずに出る */

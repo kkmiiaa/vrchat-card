@@ -22,7 +22,6 @@ export default function CommunityPage({ params }: { params: Promise<{ slug: stri
   return (
     <div className="vc-stack">
       <header className="vc-panel vc-com vc-stack" style={{ '--com': community.color, gap: 8 } as React.CSSProperties}>
-        <span className="vc-com-emoji" aria-hidden>{community.emoji}</span>
         <h1 className="vc-h1">{community.label}</h1>
         <p className="vc-lead">{community.tagline}</p>
         <div className="vc-row">

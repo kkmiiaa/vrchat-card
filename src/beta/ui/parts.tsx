@@ -9,7 +9,6 @@ import CardArtwork from '../card/CardArtwork'
 export function CommunityTile({ community, count }: { community: Community; count: number }) {
   return (
     <Link href={`/beta/communities/${community.slug}`} className="vc-panel vc-com" style={{ '--com': community.color } as React.CSSProperties}>
-      <span className="vc-com-emoji" aria-hidden>{community.emoji}</span>
       <h3 className="vc-h2">{community.label}</h3>
       <p className="vc-lead">{community.tagline}</p>
       <span className="vc-tag">公開カード {count}件</span>
@@ -35,7 +34,7 @@ export function ResultCard({ card }: { card: PublicCard }) {
         <span className="vc-lead" style={{ display: 'block' }}>{byRole('summary')}</span>
         <span className="vc-chips" style={{ gap: 4 }}>
           {catalog.communities.filter(c => c.id === card.communityId).map(c => (
-            <span key={c.id} className="vc-tag">{c.emoji} {c.label}</span>
+            <span key={c.id} className="vc-tag">{c.label}</span>
           ))}
         </span>
       </span>

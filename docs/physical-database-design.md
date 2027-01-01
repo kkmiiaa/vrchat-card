@@ -1,0 +1,370 @@
+# vaacard 次期物理データベース設計
+
+- 日付: 2027-01-02
+- 状態: **設計レビュー案。実装・承認・本番移行を意味しない。**
+- 対象: Account / Profile、カード、Field、界隈、テンプレート、入力・Web・カードデザイン、版管理、構造化検索、認可、資産および標準化。
+- 正本: この文書と [全列・型・制約・索引・RLS の参照 DDL](./physical-schema.sql)。RFC の既合意を具体化し、未決事項についても初期実装で採る案をこの文書で提示する。承認前に変更可能。
+- 前提: [RFC](./field-centric-profile-architecture.md)、[バージョン管理](./template-versioning.md)、[現行サービス仕様](./spec.md)、単位の責務を修正する PR #29。
+- 対象外: 既存の認証・課金・通知等の再設計、旧メーカーの UX 改変、Design の販売・共有、自由配置 Engine の実装。既存機能を削除する設計ではない。
+
+## 1. テーブルの分け方
+
+管理対象の数ではなく、異なる変更理由・権限・参照整合性・検索要件から分ける。公開済み仕様と利用者の回答は別のライフサイクルを持つ。Layout、Theme、デザインパターン、Section、Display Block は Template Version の内部定義であり、それぞれに独立した公開・版管理・管理画面を導入するわけではない。
+
+既存の `public.users` を Account として継続利用する。認証の正本は `auth.users`。物理 DDL は既存と衝突しないレビュー用スキーマ `vaacard_next` に、以下の 29 テーブルを定義する。実際の migration の namespace・段階移行の名前はリリース計画で決める。SQL は空の検証環境向けであり、実データを書き換える migration として扱ってはならない。
+
+### 1.1 関係図（識別・版・回答、検索）
+
+```mermaid
+erDiagram
+  ACCOUNT ||--|| PROFILES : has
+  ACCOUNT ||--o{ ACCOUNT_ROLES : grants
+  ACCOUNT ||--o{ CARDS : owns
+  ACCOUNT ||--o{ TEMPLATES : owns
+  ACCOUNT o|--o{ FIELDS : custom_owner
+  COMMUNITIES ||--o{ TEMPLATES : contains
+  COMMUNITIES ||--o{ COMMUNITY_FIELDS : defines
+  FIELDS ||--o{ COMMUNITY_FIELDS : references
+  FIELDS ||--o{ FIELD_VERSIONS : versions
+  DATA_TYPES ||--o{ FIELD_VERSIONS : type
+  FIELDS ||--o{ FIELD_OPTIONS : owns
+  FIELD_VERSIONS ||--o{ FIELD_VERSION_OPTIONS : options
+  FIELD_OPTIONS ||--o{ FIELD_VERSION_OPTIONS : identity
+  TEMPLATES ||--o{ TEMPLATE_VERSIONS : versions
+  TEMPLATE_VERSIONS ||--o{ TEMPLATE_FIELDS : adopts
+  FIELD_VERSIONS ||--o{ TEMPLATE_FIELDS : pinned
+  TEMPLATE_VERSIONS ||--o{ CARDS : pinned
+  CARDS ||--o{ CARD_FIELD_VALUES : owns
+  TEMPLATE_FIELDS ||--o{ CARD_FIELD_VALUES : constrains
+  FIELD_VERSION_OPTIONS o|--o{ CARD_FIELD_VALUES : single_choice
+  CARD_FIELD_VALUES ||--o{ CARD_VALUE_CHOICES : multiple_choices
+  FIELD_VERSION_OPTIONS ||--o{ CARD_VALUE_CHOICES : permitted
+  CARD_FIELD_VALUES ||--o{ CARD_VALUE_ASSETS : gallery
+  FIELDS ||--o{ FIELD_PROMOTIONS : approved_transfer
+  COMMUNITIES ||--o{ FIELD_PROMOTIONS : target
+```
+
+### 1.2 関係図（デザイン・入力・表示）
+
+```mermaid
+erDiagram
+  TEMPLATES ||--o{ TEMPLATE_VERSIONS : owns
+  LAYOUT_ENGINES ||--o{ TEMPLATE_VERSIONS : layout_schema
+  TEMPLATE_VERSIONS ||--o{ TEMPLATE_SECTIONS : sections
+  TEMPLATE_SECTIONS ||--o{ TEMPLATE_FIELDS : groups
+  FIELD_VERSIONS ||--o{ TEMPLATE_FIELDS : meaning
+  INPUT_COMPONENTS ||--o{ TEMPLATE_FIELDS : input
+  DISPLAY_COMPONENTS ||--o{ TEMPLATE_FIELDS : web
+  TEMPLATE_VERSIONS ||--o{ DISPLAY_BLOCKS : card_display
+  DISPLAY_COMPONENTS ||--o{ DISPLAY_BLOCKS : renders
+  DISPLAY_BLOCKS ||--o{ DISPLAY_BLOCK_FIELDS : slots
+  TEMPLATE_FIELDS ||--o{ DISPLAY_BLOCK_FIELDS : values
+  TEMPLATE_VERSIONS ||--o{ TEMPLATE_DESIGN_PATTERNS : presets
+  TEMPLATE_VERSIONS ||--o{ CARDS : fixed_version
+  TEMPLATE_DESIGN_PATTERNS o|--o{ CARDS : chosen
+  TEMPLATE_VERSIONS ||--o{ TEMPLATE_ASSETS : references
+  ASSETS ||--o{ TEMPLATE_ASSETS : files
+  ASSETS o|--o{ CARDS : own_background
+  CARDS ||--o{ CARD_UPGRADES : private_history
+  CARD_UPGRADES ||--o{ CARD_UPGRADE_ASSETS : preserved_files
+  ASSETS ||--o{ CARD_UPGRADE_ASSETS : references
+```
+
+`template_versions.theme`、`layout_definition`、`customization_schema` は Version に属する JSONB。Card の `selected_pattern_key` と `appearance_overrides` が利用者の設定。図では属性を省略している。全 FK・多重度の厳密な定義は DDL を参照。
+
+## 2. 全テーブル一覧（責務と管理主体）
+
+略号: U=利用者、O=運営、C=テンプレート作成者、D=開発者、S=システムによる副作用・履歴（利用者が直接編集しない）。同一 Account が U/C/O の複数ロールを持つことは可能。開発者は通常アカウントの DB ロールではなく、コードと migration の管理者。
+
+| テーブル | 管理 | PK | 内容 / 変更単位 |
+| --- | --- | --- | --- |
+| `public.users`（既存 Account） | U/S | id | auth.users との 1:1、課金など既存情報。変更対象外 |
+| `account_roles` | O/S | account_id, role | 運営・作成者の権限。一般利用者ロールは暗黙 |
+| `profiles` | U | account_id | 表示名、プロフィール URL、紹介、外部リンク・アバター、公開設定 |
+| `assets` | U/C/O/S | id | 所有者、私的 Storage パス、形式・サイズ・状態。値と画像そのものを分離 |
+| `communities` | O | id | 界隈の安定 ID、slug、名称、公開・表示順、安全停止 |
+| `fields` | O/C | id | 安定した意味 ID、標準・独自、所有者、再利用、現行版、安全停止 |
+| `field_versions` | O/C | id | Field の意味・ラベル、Data Type 版、基準単位・互換グループ、公開・検索ポリシー |
+| `field_options` | O/C | field_id, id | 選択肢の安定 ID。名称変更で付け替えない |
+| `field_version_options` | O/C | field_version_id, option_id | 選択肢の版別ラベル・表示順・意味上の順位 |
+| `community_fields` | O | community_id, field_id | 推奨・検索提示・比較する Field Version。テンプレートの許可リストではない |
+| `field_promotions` | O/C/S | id | 独自 Field の標準化依頼、承認、完了 |
+| `data_types` | D | key, version | 型の版、正規化ストレージ型、固有制約・単位、演算 manifest |
+| `input_components` | D | key, version | 入力実装の版、型・選択肢数・設定の契約 |
+| `display_components` | D | key, version | 表現実装の版、型・媒体・slot・設定の契約 |
+| `layout_engines` | D | key, schema_version | 配置方式の名称・スキーマ版 |
+| `templates` | C | id | 所有者、界隈、slug、カタログ名・説明、提供版、安全停止 |
+| `template_versions` | C | id | 不変の入力・Web・カード版の定義、テーマ、layout、編集許可 |
+| `template_sections` | C | template_version_id, section_key | 入力フォームと Web の共有セクション |
+| `template_fields` | C | template_version_id, field_id | 採用する Field Version、セクション、入力/Webコンポーネント・設定 |
+| `display_blocks` | C | template_version_id, block_key | カード上の表示ブロックの表現・装飾 |
+| `display_block_fields` | C | template_version_id, block_key, slot_key | ブロックが参照する 0..N 個の Template Field |
+| `template_design_patterns` | C | template_version_id, pattern_key | 同じ Version 内の選択可能な見た目のプリセット |
+| `template_assets` | C/S | template_version_id, asset_id | 版の JSON で参照する画像資産の FK |
+| `cards` | U | id | 所有者と固定版、公開、個別デザイン、更新世代 |
+| `card_field_values` | U | card_id, field_id | カード単位の型付き正規化値、回答状態、個別公開・検索許可 |
+| `card_value_choices` | U/S | card_id, field_id, option_id | 複数選択の要素（ID の集合） |
+| `card_value_assets` | U/S | card_id, field_id, sort_order | 複数画像の順序付き参照 |
+| `card_upgrades` | U/S | id | 版更新に伴う旧定義・回答・公開設定・デザインの私的保全 |
+| `card_upgrade_assets` | S | upgrade_id, asset_id | 旧値が参照する画像の保全 |
+| `management_audit` | S | id | 管理・権限変更の追記専用監査。回答値は記録しない |
+
+4 つの開発者 manifest は、コードで定義した版との FK とデプロイ時整合性を得るために置く。管理画面から作成できるデータではない。JSONB にコンポーネントの実行コードを保存しない。親子テーブルの子行は親の版・オーナーの権限に従う。テーマのみの独立テーブル、layout の独立版、グローバル検索 Field、独立した Presentation、Community と Template の中間テーブルは置かない。
+
+## 3. 物理定義の規約
+
+- 全列の型、必須/NULL、デフォルト、PK、FK、UNIQUE、CHECK、索引、RLS、主要トリガーは [physical-schema.sql](./physical-schema.sql) に明記。原則 UUID、既存 URL の Card ID は text のまま。timestamptz は UTC の時点、日付のみの回答は date。数値は numeric（正確な範囲比較、有限値）。文字列・コードの最大長、配列上限、画像サイズは developer manifest/API で制限し、受け入れ側も検証する。
+- 版ごとに UUID を持ち、親 ID と版番号も UNIQUE。版番号は親の行ロック下で MAX+1 を採番（連番の欠番は許容）。「現在提供する版」は `current_version_id`。最大番号とは異なる。各 pointer の複合 FK で同一親の版のみ許可し、deferred constraint trigger で published を確認する。
+- Answer の `account_id`、`template_version_id`、`field_version_id`、`storage_kind` は複合 FK による制約付き冗長列。独立して編集できず、所有者・採用項目・参照版・値の型を DB で照合する。Field Version の保存型も manifest と FK で照合する。Card に community_id や template_id の独立設定は置かない。
+- Profile の account_id は PK で 1:1 の最大一行。アカウント作成・既存ユーザー補完を同一処理で行い、Profile が無い状態を利用者に出さない。完全な最小一行は既存 Account の登録経路との統合テストで担保する。
+- 親のライフサイクルは draft/published/retired（版）、draft/active/archived（Template/Community）、active/retired（Field）。公開済み版の内容、子行、参照、選択肢を上書き・削除しない。Template の名称・説明はカタログのメタデータとして変更可能だが、カード表示定義の代用にはしない。既存参照は保全。draft の子行削除は参照順に明示してから親を削除する（不変性トリガーのため親 cascade に任せない）。旧版を参照する資産は GC しない。
+- DB 上の CHECK/FK はローカルな形・参照の一致を担保する。複数行を必要とする意味・デザイン・公開検証は §8 の専用サーバートランザクションで必須とし、一般クライアントの直接書き込みを禁止する。全てのドメインルールを SQL CHECK だけで保証したとは扱わない。
+- SQL の JSONB は object/array 形状を CHECK。内部スキーマはデプロイ済みの manifest、下記契約と参照整合性検証による。未知キーは拒否。更新時刻は更新処理で now() に変更し、Card の revision も更新する。テーブル追加時の権限は migration で明示的に設定する。
+
+## 4. Data Type・Field・回答
+
+### 4.1 初期型 manifest 案
+
+| Data Type key（version=1） | storage_kind | 固有制約 | 検索演算 |
+| --- | --- | --- | --- |
+| text / long_text | text | NFC、文字数上限を型ごとに定義 | equals, contains |
+| number | number | 有限値、Field 基準単位を許容 | eq, lt, lte, gt, gte, between |
+| percentage | number | 0..100、固定単位 % | 同上 |
+| boolean | boolean | true/false | equals |
+| nominal_single | choice | 選択肢 ID 一つ、順位なし | equals, any_of |
+| nominal_multi | choices | 選択肢 ID 集合、順位なし、空集合可 | any_of, all_of, set_equals |
+| ordinal_single | choice | 選択肢 ID 一つ、意味上の順位あり | equals, any_of, rank_gte, rank_lte, rank_between |
+| date | date | 日付、時刻・タイムゾーンなし | eq, before, after, between |
+| url / handle | text | URL は http(s)、handle は未検証の識別文字列 | 原則なし |
+| image | asset | 画像資産 ID 一つ | なし |
+| image_multi | assets | 画像資産 ID の順序付きリスト | なし |
+| tags | texts | 重複なし、自由文字列の集合、空集合可 | any_of, all_of, set_equals |
+
+型には単一/複数・名義/順序・固有値域・演算・基準単位を定義。ordinal_multi は需要と演算を確定するまで未提供（DB の構造は追加可能）。具体的な入力 UI、表現の選択はテンプレート側。manifest の各 version は不変。非互換な実装変更は別 version と旧 decoder/renderer を追加する。既存データからの型マッピングは別途明示する（§10）。
+
+Field Version の canonical_unit は number など許可型でのみ設定可能。例: 身長 cm、体重 kg。percentage の % は data_types.fixed_unit、Field では NULL、0..100 の検証は型で実施。単位を入力ラベルで上書きしない。原則、単位の変換を提供しない。意味自体の変更は別 Field。Field の label / description は意味の説明。テンプレートの label_override は別表現であり、検索識別子を変えない。
+
+### 4.2 選択肢
+
+選択肢 ID は `field_options`（Field 内で安定）、版内のラベル・表示順・順位は `field_version_options`。名義尺度の sort_order は UI の順序だけ、ordinal_rank は NULL。順序尺度は全選択肢に重複のない非負 rank が必要。間隔の等しさは仮定しない。選択肢の意味は ID に固定、別の意味に ID を再利用しない。名称変更は新しい版、廃止は新版から除き、旧版には残す。
+
+入力・表示コンポーネントが特定段階数を要求する場合は manifest の `optionCount` 条件で判定する。たとえば 4 段階の記号表示は ordinal_single に対して min=max=4。3 択の ordinal_single は利用不可。同じ型でも表示可能性は異なる。表現の記号や括りは選択肢の ID・順位を変更しない。
+
+### 4.3 保存・回答状態の具体例
+
+| Field | Data Type | 回答例（説明用） | 保存列 / 子行 |
+| --- | --- | --- | --- |
+| マイク ON 率 | percentage | 80% | number_value=80 |
+| 身長 | number | 174 cm | number_value=174、canonical_unit は Field Version |
+| 使用言語 | nominal_multi | 日本語、英語 | card_field_values 1行 + card_value_choices 2行 |
+| 交流頻度 | ordinal_single | よく交流する | choice_option_id（rank は版の選択肢表） |
+| ボイスチャット | boolean | false | boolean_value=false |
+| ギャラリー | image_multi | 画像2枚 | card_field_values 1行 + card_value_assets 2行 |
+| 自由タグ | tags | VR、写真 | text_values の正規化済み集合 |
+
+1 Card × 1 Field は 1 行。未入力は行なし、または answer_state=unanswered、明示的な「回答しない」は declined（値なし、両者とも検索対象外）。単一型は answered のとき型に対応する列が一つだけ非 NULL。0 / false は有効。複数選択の answered かつ子行なしは明示的な空集合であり、未回答ではない。空集合は set_equals([]) のみ一致し、any_of([]) / all_of([]) は無効な検索条件として拒否する。required の Field は公開時に answered かつ空でない有効値が必要。入力フォームの初期値を自動で回答として登録しない。未回答化は同トランザクションで子行を先に削除してから親を更新する。
+
+URL・handle は保存前に検証、タグは正規化・重複排除。単一/複数画像の所有者、ready 状態、参照数とサイズを検証する。同じ Field をカードレイアウトで繰り返し使用しても回答を追加しない。
+
+### 4.4 Field Version の比較互換性
+
+検索キーは field_id。保存値の解釈を指定する search_group_id は Field 内の版間の比較契約であり、Field と異なる意味の横断検索を導入しない。初期実装は明示的な無変換比較のみ。
+
+同じグループにできる条件: Data Type key/version、基準単位（固定単位を含む）、正規化・演算が同一で、共有する option_id の意味と ordinal_rank が同じ。順序尺度の新規追加で順位の意味を変えない場合のみ同グループ。rank の差を算術演算しない。公開処理は同じ Field の既公開版と比較して条件を検証する。型や単位の変更、順位の再定義は新グループを発行し、無断比較を禁止。意味が変わるなら新 Field とする。名称修正・名義選択肢追加・旧選択肢の削除は、共有 ID の意味を維持する限り同グループにできる。運営・作成者が JSON を編集して互換性を宣言するのではなく、公開 transaction で検証して割り当てる。converter は初期の設計に含めない。
+
+## 5. 入力・デザイン・利用者設定
+
+### 5.1 3 媒体
+
+| 媒体 | 仕様の出所 | 値の出所 |
+| --- | --- | --- |
+| 入力フォーム | template_sections、template_fields.input_component / input_config | card_field_values |
+| Web 版 | 同じセクション、template_fields.web_component / web_config | 公開 Projection の同じ値 |
+| カード版・画像 | display_blocks、display_block_fields、layout_definition | 公開 Projection の同じ値 |
+
+Display Block は一つの Field、複数の Field の slot、または装飾（slot 0 個）を指定する。slot は Template Field の同一版への複合 FK。例えば「交流」に選択肢グリッドを使う場合は各 Field を slot に割り当て、検索はそれぞれの Field 単位。public_role（title/avatar/summary）は Template Field の表現上の役割であり Field に置かない。Web 表示停止と検索許可を混同しない。未公開値が slot に含まれる場合も renderer に値を渡さない。
+
+manifest の形（初期案、JSON の全項目を strict 検証）:
+
+```json
+{
+  "compatibility": {
+    "media": ["web", "card"],
+    "slots": [{"key": "value", "required": true, "types": [{"key": "ordinal_single", "version": 1}], "optionCount": {"min": 4, "max": 4}}]
+  },
+  "config_schema": {"type": "object", "additionalProperties": false, "properties": {"surface": {"enum": ["flat", "outline"]}}}
+}
+```
+
+入力は `media: ["input"]` で単一 slot。表示は web/card の対応媒体と必要 slot、個数条件を宣言。可変長の複合 slot は manifest が最小・最大数と適合する型を宣言する。任意の型・キーを個別ハードコードせず、実装 registry の契約と同じ validator を editor・API・publish で使用。Schema のリモート参照や任意コードは認めない。
+
+### 5.2 レイアウトとテーマ
+
+`template_versions.layout_engine_key`、`layout_schema_version` は開発者提供 Engine の固定版を参照する。配置の JSON は現在の row/col/ref 方式（flow v1）。カードサイズや行/列、gap・サイズ指定、ブロックの配置を含み、Block ID は同じ Version の block_key を参照する。別の方式（canvas v1 等）は Engine 登録・新 Template Version の作成だけで追加できる。Field や回答の移行は不要。ただし既存版の Engine を取り除かない。
+
+`theme` は例えば palette（background/surface/text/subText/accent の厳格な色表現）、font token、radius、spacing、fontScale。初期 Engine の layout_definition は `{ "width": 1200, "height": 800, "root": {"type":"row","children":[{"type":"ref","blockId":"name"}]}}`。カードの寸法上限・ツリー深さ・参照切れ・循環・コンポーネント互換性を publish で検証。鋭意拡張する配置情報を全て固定列にせず JSONB に置く。
+
+### 5.3 利用者が変更するものの保存先
+
+```
+Template Version.theme / layout_definition / display_blocks
+  -> 選択した Design Pattern（同じ版内の見た目）
+  -> Card.appearance_overrides / Card.background_asset_id（許可された個別設定）
+```
+
+| 設定 | 定義・編集する主体 | 保存する場所 |
+| --- | --- | --- |
+| 既定の色、枠、書体、余白 | 作成者 | template_versions.theme |
+| 標準、ダーク等のプリセット | 作成者 | template_design_patterns（theme_overrides, block_overrides） |
+| 利用者に色・背景等の変更を許可する範囲 | 作成者（開発者が提供する許可リスト内） | template_versions.customization_schema |
+| 選んだプリセット | 利用者 | cards.selected_pattern_key（NULL は版の既定） |
+| 個別色・グラデーション・許可された書体等 | 利用者 | cards.appearance_overrides |
+| 利用者の背景画像 | 利用者 | cards.background_asset_id（自分の ready asset のみ） |
+
+初期案としてパターンは theme と既存 block の視覚設定だけを上書きし、Field/入力/Webセクション・layout Engine/ブロック参照は変えない。利用者はブロック追加削除・Field・配置を変更できない。色指定・グラデーション・フォントは developer token/schema のみ。例えば customization_schema=`{"themePaths":["palette.accent"],"backgroundModes":["color","gradient","image"]}`。空 object は変更不可。backgroundModes に image が無ければ背景 asset を拒否。appearance_overrides=`{"theme":{"palette":{"accent":"#00AADB"}},"background":{"mode":"color","color":"#F3F4F6"}}` のように許可されたキーだけ保存する。JSON に Storage URL、任意 CSS、HTML、JS、外部 URL を保存しない。背景モード image のとき image は FK 列のみ。Template Pattern のキーは版内の FK で固定。パターンの表示上の上書きは Component の許可済み設定に限定し、公開済み版の preset そのものを変更しない。変更しても検索値・公開可否は変わらない。
+
+## 6. 検索の物理設計
+
+### 6.1 範囲と検索条件の提示（旧版を含む案）
+
+- 母集団は cards.status='published' AND listed=true。Card → Template Version → Template → Community で絞る。retired version / archived template は新規作成停止であって、既存の公開カードを一括非公開にしない。運営の安全停止（Template/Community の public_blocked）は公開閲覧・検索の双方に毎回適用する。
+- 全体検索: 文字列条件のみ。初期案はカードの公開・検索可能な title/summary の text 値に限定（内部名・アカウント名・非公開 Profile・任意回答を使わない）。タイトル未設定ならテンプレート名称を表示の fallback にできるが、個別カードの検索値にはしない。文字列は NFC、ケース非依存部分一致。日本語のトークナイズは別途必要性を測る。
+- 界隈内検索: Community Field の filter_enabled かつ filter_field_version_id を比較基準として提示。現在の運営設定で、版ごとの設定ではない。該当界隈のカードと採用版のみが候補。基準版と同一グループの各旧版から利用可能な選択肢 ID を取得（ラベルは基準版を優先）。基準版を変えても回答は更新しない。
+- テンプレート検索: 選択した Template の公開履歴全版（published/retired）から検索可能な採用 Field を取得する。current_version_id の Field を先に表示し、旧版だけにある Field は「旧版の項目」として追加する。比較グループが複数なら現行版のグループを既定に、他を単位・基準版が明示された旧仕様の条件として選択可能にする。同じ Field/互換グループ内の選択肢 ID を版横断で提示する。基準版ラベル > 最新の該当版のラベルの優先順。同一検索条件で異なるグループを混在させない。
+- フィルターのキーは field_id + 基準 field_version_id + operator + typed operand。任意 ID/演算は受け付けず、必ず検索範囲で許可された条件をサーバー側で再構成・照合する。型にない演算、旧仕様の混在、検索不可 Field、未知 option_id、不正な数値を拒否。
+- 項目・選択肢の定義を表示することと、実際の利用者の回答から候補を生成することは区別する。非公開 Field 定義・非公開回答に由来する候補や件数を外部へ出さない。一覧に使う候補は公開済みテンプレート仕様・公開された検索定義に限定。件数を表示する場合は下記の認可済み母集団だけで算出。
+
+### 6.2 比較と索引
+
+`card_field_values` の直接参照を初期の正本とし、非同期検索インデックスは作らない。各条件の EXISTS が **同じ card_id** に相関していることを保証する。公開・検索許可の AND は親 Card、回答、Template Field、Field Version、Field のライブ安全設定に対して毎回評価する。以下は数値 1 条件の例（bind parameter、実際の API は Field scope/基準版の検証を先に行う）。
+
+```sql
+SELECT c.id, c.published_at
+FROM vaacard_next.cards c
+JOIN vaacard_next.template_versions tv ON tv.id = c.template_version_id
+JOIN vaacard_next.templates t ON t.id = tv.template_id
+JOIN vaacard_next.communities cm ON cm.id = t.community_id
+WHERE c.status = 'published' AND c.listed
+  AND NOT t.public_blocked AND NOT cm.public_blocked
+  AND t.community_id = :community_id
+  AND EXISTS (
+    SELECT 1 FROM vaacard_next.card_field_values v
+    JOIN vaacard_next.field_versions fver ON fver.id = v.field_version_id
+    JOIN vaacard_next.fields f ON f.id = v.field_id
+    JOIN vaacard_next.template_fields tf
+      ON tf.template_version_id = v.template_version_id AND tf.field_id = v.field_id
+    WHERE v.card_id = c.id AND v.field_id = :field_id
+      AND fver.search_group_id = :search_group_id
+      AND NOT f.public_blocked AND NOT f.search_blocked
+      AND tf.search_enabled AND fver.search_enabled
+      AND v.answer_state = 'answered' AND v.visibility = 'public' AND v.searchable
+      AND v.number_value >= :min_value AND v.number_value <= :max_value
+  )
+ORDER BY c.published_at DESC, c.id DESC
+LIMIT :page_size;
+```
+
+複数選択は子表で ANY / ALL / 集合一致を評価し、親の公開条件を省かない。ordinal は該当版の option の rank と基準グループの順位を比較する。未採用・未回答・非公開・非互換は条件指定時のみ不一致。0 / false を SQL の NULL と混同しない。追加条件は EXISTS を AND で組み合わせる。LIKE の % / _ をエスケープし SQL を文字列連結しない。キーセットページング (published_at,id) の DESC、初期 page size 20、上限 50 を提案。ソート・件数・カーソルは同じ公開母集団で評価する。レート制限・既存検索プラン制限を維持する。
+
+DDL の部分索引は公開回答 + 比較値（number/date/boolean/choice）、選択集合の逆引き、Field Version とカードの結合、親カードの公開順、所有者・界隈・採用 Field・資産参照を対象とする。タイトル/summary の ILIKE は初期は候補を絞った行で行う。大規模化で必要なら pg_trgm の GIN、公開テキストの同期投影、検索 read model を追加する。巨大な JSONB 全体の GIN を先に作らない。最適化は匿名化/合成の 1万・10万・100万カード、1/3/5 条件を EXPLAIN (ANALYZE, BUFFERS) で調べ、p95・サイズ・更新コスト・欠落/漏洩を検証して決める。未計測の検索性能は保証しない。
+
+## 7. 権限・利用者分離・データ保護
+
+### 7.1 操作権限
+
+| 操作 | 利用者 | 作成者 | 運営 | 開発者 |
+| --- | --- | --- | --- | --- |
+| 自分の Profile / Card / Answer / appearance | 自分のみ | 自分のみ | 自分のみ | 同じ |
+| Template / その draft 版と内部定義 | 不可 | 自分の Template | 原則編集不可。安全停止・承認 | レジストリのみ |
+| 独自 Field / draft 版 | 不可 | 元の所有者のみ | 推奨化承認後の標準 Field のみ | レジストリのみ |
+| 標準 Field / Community / Community Field | 不可 | 閲覧・採用のみ | 管理 | レジストリのみ |
+| 独自 Field 推奨化 | 不可 | 自分の Field の承認・拒否 | 提案と承認済み実行 | 不可 |
+| Data Type / Input / Display / Engine | 不可 | 選択のみ | 選択のみ | コードと migration |
+| private 回答の閲覧 | 本人のみ | 他者は不可 | 通常管理画面では不可 | 通常管理画面では不可 |
+
+通常アカウントの役割を重ねても、他ユーザーの回答へのアクセス権は追加しない。作成者は採用しただけの Field を編集できない。role 付与は認可された運営の専用処理のみ（初回運営は deployment 管理者が登録）、ユーザーメタデータを信用しない。operator と template_creator は分離し、運営がテンプレートを作る場合は所有者として同じルールに従う。公開停止は安全上必要な場合、Field/Template/Community の public_blocked を設定する運営専用操作（監査付き）。子孫の Card/回答を編集せず公開 Projection から除外する。
+
+### 7.2 アクセス経路
+
+- DDL は全 29 テーブルで RLS を enable。anon/authenticated の raw table 書き込み権限なし。authenticated には本人の Profile/Card/回答/資産/私的版履歴の SELECT のみ。定義、管理権限、承認、監査の raw 参照は公開しない。次期スキーマを Data API の公開対象に追加する必要はない。権限・policy は防御層であってサービス API の認可を省略できない。
+- 公開カード取得、カタログ・検索、作成者の編集、運営管理はサーバー専用の限定操作。JWT の本人性を検証し、actor_id はサーバーで取得。service_role をブラウザに渡さない。管理者や所有者のガードをすべての入口で実施し、任意 SQL/テーブル操作を受け付けない。service_role は RLS を迂回するため、公開結果の列・行をサーバーに限定する（全行取得後にフロントで隠す方式は禁止）。開発者 manifest の DML は service_role からも revoke。
+- 公開経路は共通の projection を利用し、Template/Community の public_blocked でない Card は published なら ID 指定で閲覧、listed=true の場合のみ検索と公開 Profile の一覧に掲載。private Profile は公開カードによって露出しない。URL 限定 Card は Profile 一覧・検索・関連候補に出さない。公開応答に account_id、internal_name、private value、private asset の Storage path、他カードへの非公開の関連を含めない。
+- 回答が answered/public かつ Field の public_blocked=false のときのみ媒体に渡す。検索は加えて searchable、Field.search_blocked=false、Field Version/Template Field の search_enabled、scope と互換性。機微情報は既定 private・非検索、公開/検索は許可ポリシーを審査し本人の明示選択が必要。normal の新規回答は UI で公開設定を確認後に public を選べる（DB 既定 private）。検索許可も分けて設定する。現ベータ UI に編集スイッチがない間は安全な固定設定をサーバーで用いる。
+- Storage bucket は private。asset の owner 以外には認可済み媒体の参照経由のみで短寿命の URL または認可 proxy を発行。mime・実ファイル・サイズ・向き・EXIF 等の検証と ready 化、公開 SVG/HTML・任意外部 URL の拒否。カードの公開停止、回答の非公開化、安全停止は API・Storage・OGP・画像・キャッシュに共通適用する。即時失効が必須のコンテンツは長命署名 URL を発行しない。公開済み画像の第三者による保存は回収不能。
+- 初期は public projection を同期読み取りし、回答や非公開情報を含む共有 CDN キャッシュを避ける。サービスの画像生成キャッシュは card revision と参照ポリシーの現在値を照合、停止時は古い世代を返さない。profile links も安全な URL のみ。監査には回答値・秘密・画像を記録しない。外部ログに user private payload を出さない。
+
+## 8. トランザクションと整合性の責務
+
+すべてサーバーが行い、直接クライアント更新なし。実装はロールチェック→行ロック→正本の検証→書き込み→監査（必要な場合）→commit。衝突を検知して再読込、期待 revision が違えば上書きせず 409 相当で返す。
+
+| 操作 | 必須の検証・更新（DDL 以外も含む） |
+| --- | --- |
+| Account 登録 | 既存 Auth / Users の登録と Profile 1:1 を整合、slug の重複回避 |
+| 独自 Field 作成 | creator 権限・owner を固定。stable_key を発行し再利用しない。Field と draft 版、選択肢を作成 |
+| Field 公開 | Field をロック、所有者・型 manifest 版の存在、基準単位許可、型固有の制約、選択肢が必要な型の個数/順位/安定 ID、公開・検索ポリシー・互換グループ（§4.4）を検証。公開時刻を設定し current pointer を更新。同じ版の内容変更不可 |
+| Field 廃止・再利用停止 | 新規採用を停止し旧版・回答を保全。所有者の public/reuse 変更で既存参照の利用権を失わせない。標準 Field の安全停止のみライブの public/search guard を変更 |
+| Field 推奨化 | operator が提案、当該 Field owner が承認、operator が実行。Field/提案をロックし現在 owner/status と承認者・対象コミュニティを再照合。Field の id を維持し ownership=standard/owner=NULL/reuse_policy=public、Community Field を追加、必要な filter anchor を指定、提案 completed と audit を同一 commit。未承認・拒否・二重実行は拒否 |
+| Community Field 更新 | operator、標準 Field・公開済み比較基準・検索可能型のみ、推奨と検索提示を別設定。検索停止は即時。解除はフラグだけで既存版と Field を保全 |
+| Template draft 作成・編集 | owner/creator、Community active かつ安全停止でないことを確認。既存 published から clone する場合も新 version ID の子行にコピー。セクション、採用項目、slot、パターン、asset 参照をまとめて保存。採用可能性は canonical Field の管理権/公開再利用、および既存 adoption の継続権に従う |
+| Template 公開 | Template をロックし owner、Community、公開済み Field Version、再利用権、既存 immutable adoption、各 component manifest（型・媒体・slot・選択肢数）、スキーマ、必須/役割の型、layout ref、theme・preset・編集許可、sample、資産所有/ready と JSON 内参照の完全な列挙を検証。draft→published と pointer 切替を同一 commit。旧 Card 更新なし |
+| Rollback / retire | Template をロック。current は同一 Template の published 版のみ。retired は新規利用不可、旧 Card は参照可能。履歴と既存回答を修正しない。提供版の retire と切替/停止は一 transaction。公開済み Template の Community / slug 変更は禁止（別 Template を作る） |
+| Card 作成 | actor=account_id、Template active/current version が published、Community 有効、Template/Community が安全停止でないことを確認。ID 採番、current_version_id を固定して draft 作成。ユーザーが古い表示から作成する場合は版相違を知らせ確認する |
+| Card 回答更新 | Card をロックし本人/期待 revision を照合。同一版の採用項目のみ。型、単位、選択肢、桁数・サイズ、正規化、回答状態、asset の owner/ready、公開許可を検証。複数値は親・子を原子的に置換。updated_at/revision 更新 |
+| Card デザイン更新 | 同上。pattern key が同一版、customization_schema の上書き範囲内、背景資産・値の型・視覚設定を検証。回答のデータ・visibility を変更しない |
+| Card 公開 / 停止 | 同上。必要回答と公開ポリシーを検証。draft は listed=false/published_at=NULL、published は時刻を設定し listed を本人の選択に従う。非公開変更時は同期 projection で即時反映、画像/キャッシュ失効を行う |
+| Card upgrade | 本人が同じ Template の別の提供可能版へ更新を明示選択。旧・新版の Field ID、型、単位、互換グループ・option の一致を検査（同一グループでも新しい版にない option は引き継がない）。非互換値は推測しない。旧状態・全参照資産を private history に保存、差分を事前提示して承認。旧回答の子/親を削除→Card.template_version_id 更新→互換回答・新規未回答を保存、appearance/preset の旧キーが不適合なら確認して既定へ。公開範囲は拡大しない。必須を満たさなければ draft に変更。原子的に commit |
+| 管理操作 / 削除 | actor と変更理由、対象、日時を management_audit に追記（値を含めない）。Card 削除は回答・版更新履歴を cascade、資産・URL/キャッシュの後処理。アカウント削除は公開を直ちに停止、所有定義を承認済み標準化する/運営管理の保全用アカウントへ明示移管する/未公開 Template を削除する（Field ID と選択肢 ID は退役として保全）、資産の参照を調査してから既存 Account 削除（RESTRICT）。個人値・資産・監査 actor を消去/匿名化する。別人への Card 所有権移転はしない |
+
+公開済み Field/Template Version の子行不変性と親との同一性を SQL trigger で補強する。サービス側の公開 validator と併用し、公開タイミングの子行編集を親 lock で直列化する。初期の DB 参照 DDL は全 transaction API を実装するものではない。各処理に記載した検証を実装した上で権限を付与する。
+
+## 9. JSONB とリレーショナル列の境界
+
+| 普通の列・子表に置く | JSONB に置く |
+| --- | --- |
+| Account/所有者/Field/版/Community・Template の参照、公開性、選択肢の ID・順位、型付き検索値、表示パターンの ID、画像資産の FK、権限 | layout の方式固有 tree、theme、component 固有設定、デザイン override、manifest schema、サンプル、リンクリスト、私的 upgrade snapshot、監査の非機微補助情報 |
+
+JSONB は階層構造や型ごと異なる設定に使う。Card 全体の回答 JSON、Field 選択肢 JSON、Community/Template 検索条件の自由 JSON、ID を埋め込むだけの権限は採用しない。layout JSON の block ref と JSON 内の asset は DB の外形チェックに加え publish validator と `template_assets` の列挙で整合を保証する。このため可変レイアウトと検索性能・参照整合性を両立できる。29 テーブルは 29 個の独立した管理機能を意味しない。
+
+## 10. 現行からの段階移行
+
+参照元: 現行 docs/spec.md の DB スキーマ、supabase/seed.sql の template 定義、src/beta/contracts/index.ts、現行 RFC。現行実 DB の列と全 migration の照合は実装前に read-only schema introspection とコード調査で行う。本設計は現行 DB スキーマを取得したふりをしない。
+
+| 現行 | 次期への対応 |
+| --- | --- |
+| public.users.id、認証、plan、Stripe、検索カウント | 原則継続。既存 auth/users の登録・課金・探索制限を保持 |
+| profiles.user_id / username_slug | next.profiles.account_id PK、slug を既存 URL から維持。重複・欠落の実測 |
+| templates.id / label / description | templates の安定 ID と slug へ明示マッピング。旧 ID を URL lookup で保持 |
+| community_templates | Template ごと一つの Community を明示決定、未設定・複数を自動選択しない |
+| templates.card_layout, block_pool, card_config | template_versions.layout_definition/theme、display_blocks、display_block_fields へ。定義を snapshot |
+| templates.web_layout, form_sections | template_sections / template_fields の共通構成 |
+| templates.sample_card_data / template_config | sample_values / presentation_config（サンプルは実回答・検索に混入させない） |
+| cards.id / user_id / template_id | cards.id を保持、account_id、固定 template_version_id |
+| cards.title / visibility / image_url | 内部名/明示的に公開された title の区別、public→published+listed は確認されたもののみ、limited→published+not listed、private→draft。画像は asset 検証後に紐付け、旧画像公開範囲維持 |
+| cards.card_data | 各旧テンプレートと旧 dataKey、旧型・選択肢ごとの明示変換表で card_field_values / 子表に分離。異なる意味・構造を強引に統合しない |
+| beta 契約の Presentation / Card.communityId / Field.scope・role・defaultInput | 独立 Presentation を削除し Card にデザイン設定。Community を導出、role は Template Field。defaultInput/renderer は開発者の適合カタログと Template Field の選択へ。旧ベータの型は実装済み物理仕様ではない |
+
+旧カードに対応しない値（例: gender の補助表示、language の自由入力、年齢の分岐、旧 mark-grid）の再現可否・変換は個別意味を明文化し、未変換データは旧データを保全して公開・検索拡大しない。旧値を自動推測して埋めない。元データの ID/公開範囲/件数/値/版を照合し、移行先が準備できないものは旧表示経路を維持する。legacy localStorage・匿名画像出力・既存 URL のルーティングは継続。既存の画像出力を必須にせず新カードの Web 公開を可能にする。
+
+移行は (1) データスキーマの読み取り専用確認と field mapping (2) 隔離 schema で新 API / 合成データ検証 (3) shadow 変換と件数・値・権限照合 (4) β 導線 (5) 既存カード移行 (6) 切替・監視・巻き戻しの順。旧テーブルを先に削除しない。移行用マッピング・検証・ジョブのテーブルは一時的なものとして本番 migration 計画で定義する。
+
+## 11. レビュー上の判断と検証
+
+物理設計の初期案として決めた点（まだ運営者の承認を得ていない）:
+
+1. 開発者レジストリを DB manifest とコードの両方に保持し FK で固定。プロダクト上の管理機能は追加しない。
+2. 選択肢・セクション・Display Block/slot/preset を Version の子表に正規化し、型付き回答のワイドテーブル＋複数値の子表を用いる。
+3. 利用者デザインは Card の許可済み override。初期 preset は視覚設定に限定、ユーザーの自由配置なし。
+4. 旧版条件提示は全公開履歴から抽出、比較互換 group を明示し非互換単位は別条件。Community Field は比較基準版を運営が選び、推奨と検索を独立。
+5. 公開 Template の界隈変更禁止、カードの明示 upgrade は旧値を私的 snapshot に保全し同一 Template 内に限定。
+6. Profile 公開・カード列挙・回答公開・検索可否を独立し、公開投影で必要な値のみ返す。検索用キーワードは title/summary に限定。機微情報は private/非検索が既定。
+7. 認可済みサーバー経由での書き込み、管理ロールと監査、直接 DB 書き込みを禁止。初期検索は正本を利用し非同期投影を持たない。
+
+実装前後に行う検証:
+
+- DDL を**隔離 PostgreSQL** に適用し、全複合 FK・CHECK・トリガー/RLS と遷移を実行テストする。既存 Supabase schema・PostgreSQL version/extension/roles と照合。
+- 所有者以外の SELECT/UPDATE、operator/creator の越権、service role 経由 API の不正 ID、private/limited カード、検索候補・件数・OGP・画像からの漏えいを否定テスト。
+- 異なる Template Version の回答、Field Version 不一致、違う Field の option、他者の asset、許可外 appearance、3択に4段階 Component、percentage>100 を拒否。0/false/empty/unanswered/declined を相互に区別。
+- 同一 Field の複数採用や他カードとの AND 混入の拒否、旧版を含む選択肢・異単位・rank 変更・退役・公開停止・複数条件・ページングの一致試験。
+- 同時 publish/retire/rollback/update、draft 子行変更競合、Card の revision 競合、標準化未承認と競合、upgrade 失敗時の rollback と旧回答復元。
+- 新 Engine のレイアウト互換性、Web とフォームの同一セクション、パターンと利用者デザイン変更で回答・検索の不変性、旧匿名メーカー・URL・画像の回帰。
+- 本設計を起点に migration/API/types を実装し、ユニット・統合・DB テストと SQL ベンチマーク、実装 PR のマージ前にローカル `npx playwright test` を提案する。文書と参照 DDL の作成だけでは SQL 実行・RLS・性能の確認済みとはしない。

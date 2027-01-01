@@ -3,6 +3,8 @@
 [Field 中心アーキテクチャ](./field-centric-profile-architecture.md) を前提にした、情報設計・画面遷移・デザインシステムの提案と実装方針。
 データ契約とバックエンド要求は [ui-data-contracts.md](./ui-data-contracts.md)。
 
+> 2027-01-01: 以下は現行の /beta 試作と過去の UI 評価記録。次期設計では Template Version が共有セクションを定義し、Template Field が入力と Web 表示の項目・コンポーネントを決める。カード版は Display Block・Layout Engine・Theme が担当する。Card は公開 Template Version を固定参照し、独立 Presentation やカードへの直接の界隈設定は採用しない。試作との差分や未決の導線は [データ契約 §0](./ui-data-contracts.md) と [RFC](./field-centric-profile-architecture.md) を参照。実装は未変更。
+
 ## 1. 方針
 
 **カードを作り、URL と画像で見せる。**

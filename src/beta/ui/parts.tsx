@@ -1,0 +1,65 @@
+'use client'
+
+import Link from 'next/link'
+import { useEffect, useRef } from 'react'
+import type { Community, PublicCard } from '../contracts'
+import { useBeta, getPresentation } from '../store/store'
+import CardArtwork from '../card/CardArtwork'
+
+export function CommunityTile({ community, count }: { community: Community; count: number }) {
+  return (
+    <Link href={`/beta/communities/${community.slug}`} className="vc-panel vc-com" style={{ '--com': community.color } as React.CSSProperties}>
+      <span className="vc-com-emoji" aria-hidden>{community.emoji}</span>
+      <h3 className="vc-h2">{community.label}</h3>
+      <p className="vc-lead">{community.tagline}</p>
+      <span className="vc-tag">公開カード {count}件</span>
+    </Link>
+  )
+}
+
+export function ResultCard({ card }: { card: PublicCard }) {
+  const data = useBeta()
+  const { catalog } = data
+  const byRole = (role: string) => {
+    const f = catalog.fields.find(x => x.role === role && card.values[x.id] !== undefined)
+    return f ? String(card.values[f.id]) : null
+  }
+  const title = byRole('title') ?? card.handle
+  return (
+    <Link href={`/beta/p/${card.handle}?view=web`} className="vc-panel vc-stack vc-result">
+      <span aria-hidden style={{ display: 'block', pointerEvents: 'none' }}>
+        <CardArtwork catalog={catalog} values={card.values} presentation={getPresentation(data, card.id, 'card')} />
+      </span>
+      <span style={{ minWidth: 0 }}>
+        <b>{title}</b>
+        <span className="vc-lead" style={{ display: 'block' }}>{byRole('summary')}</span>
+        <span className="vc-chips" style={{ gap: 4 }}>
+          {catalog.communities.filter(c => c.id === card.communityId).map(c => (
+            <span key={c.id} className="vc-tag">{c.emoji} {c.label}</span>
+          ))}
+        </span>
+      </span>
+    </Link>
+  )
+}
+
+
+export function Dialog({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (open && !el.open) el.showModal()
+    if (!open && el.open) el.close()
+  }, [open])
+  return (
+    <dialog ref={ref} className="vc-dialog" onClose={onClose} aria-label={title}>
+      {open && (
+        <div className="vc-stack">
+          <h2 className="vc-h2">{title}</h2>
+          {children}
+        </div>
+      )}
+    </dialog>
+  )
+}

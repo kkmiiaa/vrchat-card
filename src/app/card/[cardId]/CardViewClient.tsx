@@ -2,6 +2,7 @@
 
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { useCardExport } from '@/hooks/useCardExport'
+import { useCardMotion } from '@/hooks/useCardMotion'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import type { CardTemplate } from '@/blocks/types'
@@ -97,7 +98,6 @@ export default function CardViewClient({ cardId, templateId, isOwner, likeCount:
   const containerRef = useRef<HTMLDivElement>(null)
   const webContentRef = useRef<HTMLDivElement>(null)
   const [webContentHeight, setWebContentHeight] = useState<number | null>(null)
-  const tiltWrapRef = useRef<HTMLDivElement>(null)
   const { exportRef, downloading, generatePng, downloadPng } = useCardExport('vaacard')
   const [scale, setScale] = useState(1)
   const [orientation, setOrientation] = useState<'card' | 'web'>('card')
@@ -108,13 +108,6 @@ export default function CardViewClient({ cardId, templateId, isOwner, likeCount:
   // null=非表示 confirming=空フィールド確認 saving=保存中 done=保存完了
   const [publishState, setPublishState] = useState<null | 'confirming' | 'saving' | 'done'>(null)
 
-  const [tilt, setTilt] = useState({ x: 0, y: 0 })
-  const [offset, setOffset] = useState({ x: 0, y: 0 })
-  const [dragging, setDragging] = useState(false)
-  const dragOrigin = useRef({ mx: 0, my: 0, ox: 0, oy: 0 })
-  const gyroPermissionAsked = useRef(false)
-  const isMobile = useRef(typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)
-  const [cardEntered, setCardEntered] = useState<'hidden' | 'entering' | 'done'>('hidden')
   const [likeBurst, setLikeBurst] = useState(false)
   const [fabExpanded, setFabExpanded] = useState(true)
   const fabCollapseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -130,6 +123,7 @@ export default function CardViewClient({ cardId, templateId, isOwner, likeCount:
   }, [])
 
   const [loadError, setLoadError] = useState<string | null>(null)
+  const motion = useCardMotion(!!template && cardData !== null)
 
   useEffect(() => {
     const supabase = createClient()
@@ -151,15 +145,11 @@ export default function CardViewClient({ cardId, templateId, isOwner, likeCount:
     return () => window.removeEventListener('vaacard:copied', handler)
   }, [showToast])
 
-  // カードが表示されたら入場アニメを起動し、完了後にクラスを外す
+  // FABは3秒後に自動折りたたみ
   useEffect(() => {
     if (!template || cardData === null) return
-    const t1 = setTimeout(() => { setCardEntered('entering') }, 50)
-    const t2 = setTimeout(() => { setCardEntered('done') }, 50 + 700)
-    // FABは3秒後に自動折りたたみ
     fabCollapseTimer.current = setTimeout(() => setFabExpanded(false), 3000)
     return () => {
-      clearTimeout(t1); clearTimeout(t2)
       if (fabCollapseTimer.current) clearTimeout(fabCollapseTimer.current)
     }
   }, [template, cardData])
@@ -209,33 +199,6 @@ export default function CardViewClient({ cardId, templateId, isOwner, likeCount:
   }, [cardId, isOwner, templateId])
 
 
-  useEffect(() => {
-    function onEnd() {
-      if (!dragging) return
-      setDragging(false)
-      setOffset({ x: 0, y: 0 })
-    }
-    window.addEventListener('mouseup', onEnd)
-    window.addEventListener('touchend', onEnd)
-    return () => {
-      window.removeEventListener('mouseup', onEnd)
-      window.removeEventListener('touchend', onEnd)
-    }
-  }, [dragging])
-
-  // モバイル: デバイス傾きでtilt
-  useEffect(() => {
-    const isMobile = window.matchMedia('(pointer: coarse)').matches
-    if (!isMobile) return
-    function onOrientation(e: DeviceOrientationEvent) {
-      const beta = Math.max(-30, Math.min(30, (e.beta ?? 0) - 20))
-      const gamma = Math.max(-30, Math.min(30, e.gamma ?? 0))
-      setTilt({ x: beta * 0.3, y: gamma * 0.3 })
-    }
-    window.addEventListener('deviceorientation', onOrientation)
-    return () => window.removeEventListener('deviceorientation', onOrientation)
-  }, [])
-
   if (!template || cardData === null) {
     return (
       <div className="min-h-screen flex flex-col" style={{ background: 'linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #e0e7ff 100%)' }}>
@@ -251,65 +214,6 @@ export default function CardViewClient({ cardId, templateId, isOwner, likeCount:
         </main>
       </div>
     )
-  }
-
-  function applyTilt(clientX: number, clientY: number) {
-    const rect = tiltWrapRef.current?.getBoundingClientRect()
-    if (!rect) return
-    const cx = rect.left + rect.width / 2
-    const cy = rect.top + rect.height / 2
-    const dx = (clientX - cx) / (rect.width / 2)
-    const dy = (clientY - cy) / (rect.height / 2)
-    setTilt({ x: -dy * 10, y: dx * 10 })
-  }
-
-  function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
-    if (isMobile.current) return
-    if (dragging) {
-      setOffset({
-        x: e.clientX - dragOrigin.current.mx + dragOrigin.current.ox,
-        y: e.clientY - dragOrigin.current.my + dragOrigin.current.oy,
-      })
-      return
-    }
-    applyTilt(e.clientX, e.clientY)
-  }
-
-  function handleMouseLeave() {
-    if (isMobile.current || dragging) return
-    setTilt({ x: 0, y: 0 })
-  }
-
-  function handleMouseDown(e: React.MouseEvent<HTMLDivElement>) {
-    e.preventDefault()
-    setDragging(true)
-    dragOrigin.current = { mx: e.clientX, my: e.clientY, ox: offset.x, oy: offset.y }
-  }
-
-  async function handleTouchStart(e: React.TouchEvent<HTMLDivElement>) {
-    const t = e.touches[0]
-    setDragging(true)
-    dragOrigin.current = { mx: t.clientX, my: t.clientY, ox: offset.x, oy: offset.y }
-
-    // iOS 13+: ユーザーのタップを起点にジャイロ許可を要求（一度だけ）
-    if (!gyroPermissionAsked.current) {
-      gyroPermissionAsked.current = true
-      const DevOri = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }
-      if (typeof DevOri.requestPermission === 'function') {
-        await DevOri.requestPermission().catch(() => {})
-      }
-    }
-  }
-
-  function handleTouchMove(e: React.TouchEvent<HTMLDivElement>) {
-    const t = e.touches[0]
-    if (dragging) {
-      setOffset({
-        x: t.clientX - dragOrigin.current.mx + dragOrigin.current.ox,
-        y: t.clientY - dragOrigin.current.my + dragOrigin.current.oy,
-      })
-    }
-    // モバイルではタッチ位置による傾きは行わない（ジャイロのみ）
   }
 
   async function handleLike() {
@@ -431,11 +335,6 @@ export default function CardViewClient({ cardId, templateId, isOwner, likeCount:
   const pageBg = bg
     ? (getBackgroundStyle(bg.type, bg.value as string | [string, string], bg.base64 ?? null, CARD_BG_FALLBACK, bg.url) ?? CARD_BG_FALLBACK)
     : CARD_BG_FALLBACK
-
-  const shadowX = -tilt.y * 4 + offset.x * 0.3
-  const shadowY = tilt.x * 4 + offset.y * 0.3
-  const shadowBlur = 60 + Math.abs(tilt.x) * 3 + Math.abs(tilt.y) * 3
-  const cardShadow = `${shadowX}px ${shadowY + 16}px ${shadowBlur}px rgba(0,0,0,0.25), 0 4px 16px rgba(0,0,0,0.12)`
 
   const shareUrl = typeof window !== 'undefined' ? window.location.origin + `/card/${cardId}` : ''
   const publishedShareUrl = versionedShareUrl(currentOgpVersion)
@@ -660,22 +559,9 @@ export default function CardViewClient({ cardId, templateId, isOwner, likeCount:
 
         <div className="w-full flex justify-center" style={{ maxWidth: cardW }}>
           <div
-            ref={tiltWrapRef}
-            className={cardEntered === 'hidden' ? 'w-full opacity-0' : cardEntered === 'entering' ? 'w-full card-enter' : 'w-full'}
-            onMouseMove={handleMouseMove}
-            onMouseLeave={handleMouseLeave}
-            onMouseDown={handleMouseDown}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            style={{
-              transform: `translate(${offset.x}px, ${offset.y}px) perspective(1200px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-              transition: dragging ? 'none' : 'transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)',
-              willChange: 'transform',
-              cursor: dragging ? 'grabbing' : 'grab',
-              position: 'relative',
-              touchAction: 'none',
-              filter: `drop-shadow(${cardShadow})`,
-            }}
+            {...motion.props}
+            className={motion.className}
+            style={motion.style}
           >
             <div
               style={{

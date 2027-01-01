@@ -123,7 +123,7 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityId = nul
 
   const go = (community: string | null, templateId: string | null) => { setPicked(community); setTemplate(templateId) }
   const path = [
-    ...(fixedCommunityId ? [] : [{ label: 'すべて', to: () => go(null, null) }]),
+    ...(fixedCommunityId ? [] : [{ label: 'すべての界隈', to: () => go(null, null) }]),
     ...(community ? [{ label: community.label, to: () => go(community.id, null) }] : []),
     ...(design ? [{ label: design.label, to: () => {} }] : []),
   ]
@@ -150,7 +150,8 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityId = nul
       <input className="vc-input" type="search" aria-label="キーワード" placeholder="名前・ひとこと・好きなもの" value={keyword}
         onChange={e => setKeyword(e.target.value)} />
 
-      <nav className="vc-path" aria-label="さがす範囲">
+      {/* いちばん上の段では戻る先がないので出さない */}
+      {path.length > 1 && <nav className="vc-path" aria-label="さがす範囲">
         {path.map((p, i) => (
           <span key={p.label}>
             {i > 0 && <span aria-hidden>›</span>}
@@ -159,7 +160,7 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityId = nul
               : <button type="button" onClick={p.to}>{p.label}</button>}
           </span>
         ))}
-      </nav>
+      </nav>}
 
       {!community && (
         <LevelPicker title="界隈検索" onPick={id => go(id, null)}

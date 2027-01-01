@@ -54,7 +54,7 @@ export default function CreatePage() {
           return (
             <button key={c.id} type="button" className="vc-pick" aria-current={c.slug === preset || undefined} onClick={() => create(designsFor(c.id)[0], c)}>
               {sample && <img src={sample} alt="" width={600} height={338} />}
-              <strong><span aria-hidden>{c.emoji}</span> {c.label}</strong>
+              <strong>{c.label}</strong>
               <span>{c.tagline}</span>
             </button>
           )

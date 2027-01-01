@@ -92,7 +92,7 @@ export default function OwnerProfile() {
                   <h3>{card.internalName}</h3>
                   <span className={scope.id === 'private' ? 'vc-tag' : 'vc-tag vc-tag-ok'}>{scope.label}</span>
                   {catalog.communities.filter(c => c.id === card.communityId).map(c => (
-                    <span key={c.id} className="vc-tag">{c.emoji} {c.label}</span>
+                    <span key={c.id} className="vc-tag">{c.label}</span>
                   ))}
                 </div>
                 <div className="vc-tile-actions">

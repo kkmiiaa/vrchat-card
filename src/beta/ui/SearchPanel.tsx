@@ -164,7 +164,7 @@ export default function SearchPanel({ fixedCommunityId, initialCommunityId = nul
 
       {!community && (
         <LevelPicker title="界隈検索" onPick={id => go(id, null)}
-          choices={catalog.communities.filter(c => c.lifecycle === 'active').map(c => ({ id: c.id, label: `${c.emoji} ${c.label}`, cards: countIn(c.id, null) }))} />
+          choices={catalog.communities.filter(c => c.lifecycle === 'active').map(c => ({ id: c.id, label: c.label, cards: countIn(c.id, null) }))} />
       )}
       {community && !design && templates.length > 0 && (
         <LevelPicker title="テンプレート検索" onPick={id => go(community.id, id)}

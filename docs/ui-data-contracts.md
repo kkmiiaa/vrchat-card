@@ -19,7 +19,7 @@
 | D6 | `Card.communityId`（1枚1界隈、作成後は変えない）と `Card.listed`。RFC の Profile Community（複数所属）は使わない | 知られたくない界隈を別のカードと URL に分けるため | 値と公開設定はカードの単位。RFC の「Profile」にあたる値の持ち主は `Card` |
 | D11 | `Profile`（slug / 表示名 / 自己紹介 / リンク）を追加 | その人のカード一覧（現行の `/u/[slug]`） | 公開するカードの選別。非掲載のカードから持ち主をたどれないこと |
 | D8 | `Presentation` は項目の配置を持たない（RFC の placement は使わない） | 配置はテンプレートが決め、利用者は変えられない | 利用者ごとの保存は `designId` と背景だけ |
-| D9 | `Community.tagline / emoji / color / sampleImage` | 界隈一覧の表示 | Community 定義 |
+| D9 | `Community.tagline / color / sampleImage` | 界隈一覧の表示 | Community 定義 |
 | D10 | `Presentation` は Card × medium につき 1 件 | 画面を単純にするための UI 側の制限。RFC は複数を許容 | 複数化は契約変更なしで可能 |
 
 章（入力画面と Web 表示で共通。基本 → 界隈 → つながる）の共通項目の並びと名前は現在 `COMMON_SECTIONS`（`src/beta/data/seed.ts`）の固定データ。**運営管理にするなら保存先が必要**。

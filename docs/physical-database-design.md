@@ -13,6 +13,307 @@
 
 既存の `public.users` を Account として継続利用する。認証の正本は `auth.users`。物理 DDL は既存と衝突しないレビュー用スキーマ `vaacard_next` に、以下の 29 テーブルを定義する。実際の migration の namespace・段階移行の名前はリリース計画で決める。SQL は空の検証環境向けであり、実データを書き換える migration として扱ってはならない。
 
+### 統合物理 ER 図（既存 Account + 次期 29 テーブル）
+
+Field を中心に、Community Field（Community × Field）と Template Field（Template Version × Field）を同列の関連として示す。新規項目は Field と Template Field を作成し、界隈検索への昇格時は同じ Field ID を参照する Community Field を追加して filter_enabled を設定する。Template Field・Card の定義や値の置換は不要。標準化に伴う承認・権限移管は従来どおり保全する。
+
+全テーブル、主要列、PK/FK を一図に表示する。users は既存 public.users。制約の詳細、NULL、既定値、全列は参照 DDL が正本。field_id の Template Field への関係線 meaning_via_version は論理上の関係であり、物理 FK は (field_id,field_version_id) → field_versions(field_id,id)。カードや回答の所有者・版の複合 FK、current_version_id と default_pattern_key の逆参照、同じ参照先への複数 FK は一部の線を省略して主要列で示す。
+
+```mermaid
+erDiagram
+    direction TB
+
+    users ||--o| profiles : has
+    users ||--o{ account_roles : holds
+    users ||--o{ cards : owns
+    users ||--o{ templates : creates
+    users o|--o{ fields : owns_custom
+    users ||--o{ assets : owns
+
+    communities ||--o{ community_fields : defines
+    fields ||--o{ community_fields : referenced
+    fields ||..o{ template_fields : meaning_via_version
+    template_versions ||--o{ template_fields : adopts
+    communities ||--o{ templates : contains
+    templates ||--o{ template_versions : versions
+    fields ||--o{ field_versions : versions
+    field_versions ||--o{ template_fields : pinned
+    field_versions o|--o{ community_fields : filter_anchor
+    data_types ||--o{ field_versions : type
+
+    fields ||--o{ field_options : owns
+    field_options ||--o{ field_version_options : identity
+    field_versions ||--o{ field_version_options : options
+    fields ||--o{ field_promotions : promotion
+    communities ||--o{ field_promotions : target
+    users o|--o{ field_promotions : participants
+
+    template_versions ||--o{ template_sections : sections
+    template_sections ||--o{ template_fields : groups
+    input_components ||--o{ template_fields : input
+    display_components ||--o{ template_fields : web
+    layout_engines ||--o{ template_versions : layout_schema
+    template_versions ||--o{ display_blocks : blocks
+    display_components ||--o{ display_blocks : renders
+    display_blocks ||--o{ display_block_fields : slots
+    template_fields ||--o{ display_block_fields : bound_fields
+    template_versions ||--o{ template_design_patterns : presets
+    template_design_patterns o|--o{ cards : chosen
+    template_versions ||--o{ template_assets : asset_refs
+
+    template_versions ||--o{ cards : pinned
+    cards ||--o{ card_field_values : answers
+    template_fields ||--o{ card_field_values : constrains
+    field_versions ||--o{ card_field_values : validates
+    field_version_options o|--o{ card_field_values : single_choice
+    card_field_values ||--o{ card_value_choices : multi_choice
+    field_version_options ||--o{ card_value_choices : option
+    card_field_values ||--o{ card_value_assets : gallery
+
+    assets o|--o{ profiles : avatar
+    assets o|--o{ communities : sample
+    assets ||--o{ template_assets : file
+    assets o|--o{ cards : background
+    assets o|--o{ card_field_values : single_image
+    assets ||--o{ card_value_assets : gallery_image
+    cards ||--o{ card_upgrades : private_history
+    template_versions ||--o{ card_upgrades : from_and_to
+    card_upgrades ||--o{ card_upgrade_assets : retained
+    assets ||--o{ card_upgrade_assets : retained_file
+    users o|--o{ management_audit : actor
+
+    users {
+        uuid id PK
+    }
+    profiles {
+        uuid account_id PK, FK
+        text slug UK
+        text display_name
+        uuid avatar_asset_id FK
+        text visibility
+    }
+    account_roles {
+        uuid account_id PK, FK
+        text role PK
+        uuid granted_by FK
+    }
+    communities {
+        uuid id PK
+        text slug UK
+        text label
+        uuid sample_asset_id FK
+        jsonb appearance
+    }
+    community_fields {
+        uuid community_id PK, FK
+        uuid field_id PK, FK
+        uuid filter_field_version_id FK
+        boolean recommended
+        boolean filter_enabled
+    }
+    fields {
+        uuid id PK
+        text stable_key UK
+        text ownership
+        uuid owner_account_id FK
+        uuid current_version_id FK
+        text reuse_policy
+    }
+    field_versions {
+        uuid id PK
+        uuid field_id FK
+        integer version
+        text data_type_key FK
+        integer data_type_version FK
+        text storage_kind FK
+        text label
+        text canonical_unit
+        uuid search_group_id
+    }
+    field_options {
+        uuid field_id PK, FK
+        uuid id PK
+    }
+    field_version_options {
+        uuid field_version_id PK, FK
+        uuid option_id PK, FK
+        uuid field_id FK
+        text label
+        integer sort_order
+        integer ordinal_rank
+    }
+    field_promotions {
+        uuid id PK
+        uuid community_id FK
+        uuid field_id FK
+        uuid original_owner_account_id FK
+        uuid requested_by FK
+        uuid decided_by FK
+        uuid completed_by FK
+        text status
+    }
+    data_types {
+        text key PK
+        integer version PK
+        text storage_kind
+        boolean ordered
+        text fixed_unit
+        boolean permits_field_unit
+        jsonb value_schema
+    }
+    input_components {
+        text key PK
+        integer version PK
+        jsonb compatibility
+        jsonb config_schema
+    }
+    display_components {
+        text key PK
+        integer version PK
+        jsonb compatibility
+        jsonb config_schema
+    }
+    layout_engines {
+        text key PK
+        integer schema_version PK
+        jsonb definition_schema
+    }
+    templates {
+        uuid id PK
+        uuid community_id FK
+        uuid owner_account_id FK
+        text slug UK
+        uuid current_version_id FK
+    }
+    template_versions {
+        uuid id PK
+        uuid template_id FK
+        integer version
+        text layout_engine_key FK
+        integer layout_schema_version FK
+        jsonb layout_definition
+        jsonb theme
+        jsonb customization_schema
+        text default_pattern_key FK
+    }
+    template_sections {
+        uuid template_version_id PK, FK
+        text section_key PK
+        text label
+        integer sort_order
+    }
+    template_fields {
+        uuid template_version_id PK, FK
+        uuid field_id PK, FK
+        uuid field_version_id FK
+        text section_key FK
+        text input_component_key FK
+        integer input_component_version FK
+        jsonb input_config
+        text web_component_key FK
+        integer web_component_version FK
+        jsonb web_config
+    }
+    display_blocks {
+        uuid template_version_id PK, FK
+        text block_key PK
+        text component_key FK
+        integer component_version FK
+        jsonb config
+    }
+    display_block_fields {
+        uuid template_version_id PK, FK
+        text block_key PK, FK
+        text slot_key PK
+        uuid field_id FK
+    }
+    template_design_patterns {
+        uuid template_version_id PK, FK
+        text pattern_key PK
+        jsonb theme_overrides
+        jsonb block_overrides
+    }
+    template_assets {
+        uuid template_version_id PK, FK
+        uuid asset_id PK, FK
+    }
+    cards {
+        text id PK
+        uuid account_id FK
+        uuid template_version_id FK
+        text selected_pattern_key FK
+        jsonb appearance_overrides
+        uuid background_asset_id FK
+        text status
+        boolean listed
+    }
+    card_field_values {
+        text card_id PK, FK
+        uuid field_id PK, FK
+        uuid account_id FK
+        uuid template_version_id FK
+        uuid field_version_id FK
+        text storage_kind FK
+        text answer_state
+        text visibility
+        boolean searchable
+        text text_value
+        numeric number_value
+        boolean boolean_value
+        date date_value
+        uuid choice_option_id FK
+        uuid asset_id FK
+        text[] text_values
+    }
+    card_value_choices {
+        text card_id PK, FK
+        uuid field_id PK, FK
+        uuid field_version_id FK
+        uuid option_id PK, FK
+        text storage_kind FK
+        text answer_state FK
+    }
+    card_value_assets {
+        text card_id PK, FK
+        uuid field_id PK, FK
+        uuid account_id FK
+        integer sort_order PK
+        uuid asset_id FK
+        text storage_kind FK
+        text answer_state FK
+    }
+    assets {
+        uuid id PK
+        uuid owner_account_id FK
+        text bucket
+        text object_key
+        text mime_type
+        text status
+    }
+    card_upgrades {
+        uuid id PK
+        text card_id FK
+        uuid account_id FK
+        uuid from_template_version_id FK
+        uuid to_template_version_id FK
+        bigint prior_revision
+        jsonb snapshot
+    }
+    card_upgrade_assets {
+        uuid upgrade_id PK, FK
+        uuid account_id FK
+        uuid asset_id PK, FK
+    }
+    management_audit {
+        bigint id PK
+        uuid actor_account_id FK
+        text action
+        text entity_type
+        text entity_id
+        jsonb detail
+    }
+```
+
 ### 1.1 関係図（アカウント・意味・検索・回答）
 
 ```mermaid

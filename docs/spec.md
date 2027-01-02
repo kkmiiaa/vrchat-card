@@ -343,6 +343,8 @@ POST /api/stripe/checkout
 
 ## DB スキーマ
 
+以下は現行サービスの仕様。次期 Field 中心基盤の列・型・制約・検索・認可は [物理データベース設計（レビュー案）](./physical-database-design.md) と [参照 DDL](./physical-schema.sql) を参照。
+
 ### `users`
 
 | カラム | 型 | 説明 |

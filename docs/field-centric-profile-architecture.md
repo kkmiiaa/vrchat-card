@@ -1,6 +1,7 @@
 # RFC: Field 中心のカード・検索・表示アーキテクチャ
 
 - 状態: Draft（基本方針を採用。2026-12-29 合意、2027-01-01 改訂（型・意味・入力・表示・バージョン・レイアウト方式）、2027-01-02 基準単位の責務を追記。物理設計・実装・リリースは個別レビュー対象）
+- 物理設計レビュー案: [全テーブル・権限・検索設計](./physical-database-design.md) ／ [参照 PostgreSQL DDL](./physical-schema.sql)（未実装・未承認）
 - 基準: develop の現行設計
 - 対象: vaacard のプロフィール・カード・テンプレート、界隈・項目の管理、3 段階の検索、段階移行
 - 関連: [UI 試作 PR #24](https://github.com/kkmiiaa/vrchat-card/pull/24)、[テンプレートバージョニング PR #17](https://github.com/kkmiiaa/vrchat-card/pull/17)

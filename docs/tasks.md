@@ -515,3 +515,8 @@ skip のうち explore の無料回数制限テストは、テストユーザー
 
 - ✅ Data Type と Input / Display Component の多対多対応を明示的な `input_component_data_types` / `display_component_data_types` で保持する方針に合意。各版の複合 FK、表示 slot、型ごとの conditions JSONB を定義した。Component 本体の compatibility は媒体・slot 構成のみで、型リストは重複保存しない。
 - ✅ 参照 DDL（次期 31 表）、全体図（Account 含め 32 表）、各表の責務と公開 validator、権限・索引を更新。静的に全表と 52 内部 FK 参照先の一意制約を確認。DDL は未適用、PostgreSQL 実行・RLS 実行・E2E は未実施。本番・実装は変更なし。
+
+### 2027-01-03 — Card の版更新と期限付きバックアップ（PR #30）
+
+- ✅ 利用者による既存 Card の明示的な新版適用を想定。利用者向け旧版切り戻し・通常編集の全履歴は提供しない。Card Upgrade / Card Upgrade Asset はインシデント対応用の期限付き保全として採用。
+- ✅ 初期保持期間案90日の expires_at、期限検索用索引、通常クライアントの保全表 SELECT 廃止を参照 DDL に反映。期限削除、画像の未参照 GC、Card/Account 削除時の保全消去、復旧時の認可・revision・監査を物理設計に記載。定期ジョブや復旧 API は未実装。実 DB は変更なし。

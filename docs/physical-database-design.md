@@ -13,6 +13,92 @@
 
 既存の `public.users` を Account として継続利用する。認証の正本は `auth.users`。物理 DDL は既存と衝突しないレビュー用スキーマ `vaacard_next` に、以下の 29 テーブルを定義する。実際の migration の namespace・段階移行の名前はリリース計画で決める。SQL は空の検証環境向けであり、実データを書き換える migration として扱ってはならない。
 
+### テーブル構成の簡略図（レビュー用）
+
+既存 Account を含む全 30 表の主要な関係を一図に示す。Community Field と Template Field は Field を中心とした同列の関連。カラム・PK/FK の詳細や補助的な参照線は省略する。Layout・Theme・編集許可は Template Version の JSONB、利用者が選ぶデザインと個別設定は Card に属する。
+
+青: 利用者、黄: 運営（独自 Field は標準化まで作成者）、緑: テンプレート作成者、灰: 開発者、紫: 共通基盤・システム。
+
+```mermaid
+flowchart TB
+    subgraph Scope["Fieldの利用範囲"]
+        direction LR
+        CF["Community Field（界隈内検索・推奨）"] --- F["Field（意味の識別）"] --- TF["Template Field（採用・入力・Web表示）"]
+    end
+
+    CO["Community"] --- CF
+    CO --- T["Template"]
+    T --- TV["Template Version（Layout・Theme・編集許可）"]
+    TV --- TF
+
+    F --- FV["Field Version（意味の定義・型・単位）"]
+    FV --- TF
+    F --- FO["Field Option"]
+    FO --- FVO["Field Version Option"]
+    FV --- FVO
+    F --- FP["Field Promotion"]
+    CO --- FP
+
+    subgraph Dev["開発者が提供する機能"]
+        DT["Data Type"]
+        IC["Input Component"]
+        DC["Display Component"]
+        LE["Layout Engine"]
+    end
+    DT --- FV
+    IC --- TF
+    DC --- TF
+    LE --- TV
+
+    subgraph Design["テンプレート版の内部構成"]
+        TS["Template Section"]
+        DB["Display Block"]
+        DBF["Display Block Field"]
+        DP["Design Pattern"]
+        TA["Template Asset"]
+    end
+    TV --- TS
+    TS --- TF
+    TV --- DB
+    DB --- DBF
+    DBF --- TF
+    DC --- DB
+    TV --- DP
+    TV --- TA
+
+    A["Account"] --- P["Profile"]
+    A --- R["Account Role"]
+    A --- T
+    A --- C["Card（公開・個別デザイン）"]
+    TV --- C
+    DP --- C
+    C --- V["Card Field Value（型付き回答）"]
+    TF --- V
+    V --- VC["Card Value Choice"]
+    V --- VA["Card Value Asset"]
+
+    AS["Asset（画像・所有者）"]
+    AS --- TA
+    AS --- C
+    AS --- VA
+
+    C --- U["Card Upgrade"]
+    U --- UA["Card Upgrade Asset"]
+    UA --- AS
+    A --- M["Management Audit"]
+
+    classDef user fill:#DFF0FA,stroke:#87BBD4,color:#174D68
+    classDef operator fill:#FFF1D6,stroke:#DBB66E,color:#784B16
+    classDef creator fill:#E3F4E8,stroke:#94C9A1,color:#21603B
+    classDef developer fill:#F0F1F3,stroke:#B7BDC6,color:#374151
+    classDef shared fill:#EEE5FA,stroke:#B9A3D4,color:#604080
+    class A,P,C,V,VC,VA,U,UA user
+    class CO,CF,F,FV,FO,FVO,FP operator
+    class T,TV,TF,TS,DB,DBF,DP,TA creator
+    class DT,IC,DC,LE developer
+    class AS,R,M shared
+```
+
 ### 統合物理 ER 図（既存 Account + 次期 29 テーブル）
 
 Field を中心に、Community Field（Community × Field）と Template Field（Template Version × Field）を同列の関連として示す。新規項目は Field と Template Field を作成し、界隈検索への昇格時は同じ Field ID を参照する Community Field を追加して filter_enabled を設定する。Template Field・Card の定義や値の置換は不要。標準化に伴う承認・権限移管は従来どおり保全する。

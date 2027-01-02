@@ -518,5 +518,6 @@ skip のうち explore の無料回数制限テストは、テストユーザー
 
 ### 2027-01-03 — Card の版更新と期限付きバックアップ（PR #30）
 
-- ✅ 利用者による既存 Card の明示的な新版適用を想定。利用者向け旧版切り戻し・通常編集の全履歴は提供しない。Card Upgrade / Card Upgrade Asset はインシデント対応用の期限付き保全として採用。
+- ✅ 利用者による既存 Card の明示的な新版適用を想定。利用者向け旧版切り戻し・通常編集の全履歴は提供しない。Card History / Card History Asset はインシデント対応用の期限付き保全として採用。`event_type` で保全対象操作を区別し、初期は `template_upgrade` のみ。
 - ✅ 初期保持期間案90日の expires_at、期限検索用索引、通常クライアントの保全表 SELECT 廃止を参照 DDL に反映。期限削除、画像の未参照 GC、Card/Account 削除時の保全消去、復旧時の認可・revision・監査を物理設計に記載。定期ジョブや復旧 API は未実装。実 DB は変更なし。
+- ✅ Card Upgrade / Card Upgrade Asset の旧名称を Card History / Card History Asset に統一。適用範囲を `event_type` で明示し、版変更の制約を当該イベントに限定。全体図・ER 図・テーブル責務・参照 DDL・版管理仕様・PR #30 を更新。テーブル数は変更なし。

@@ -13,18 +13,18 @@
 
 既存の `public.users` を Account として継続利用する。認証の正本は `auth.users`。物理 DDL は既存と衝突しないレビュー用スキーマ `vaacard_next` に、以下の 29 テーブルを定義する。実際の migration の namespace・段階移行の名前はリリース計画で決める。SQL は空の検証環境向けであり、実データを書き換える migration として扱ってはならない。
 
-### 1.1 関係図（識別・版・回答、検索）
+### 1.1 関係図（アカウント・意味・検索・回答）
 
 ```mermaid
 erDiagram
-  ACCOUNT ||--|| PROFILES : has
-  ACCOUNT ||--o{ ACCOUNT_ROLES : grants
+  ACCOUNT ||--o| PROFILES : has
   ACCOUNT ||--o{ CARDS : owns
   ACCOUNT ||--o{ TEMPLATES : owns
   ACCOUNT o|--o{ FIELDS : custom_owner
   COMMUNITIES ||--o{ TEMPLATES : contains
-  COMMUNITIES ||--o{ COMMUNITY_FIELDS : defines
+  COMMUNITIES ||--o{ COMMUNITY_FIELDS : recommends
   FIELDS ||--o{ COMMUNITY_FIELDS : references
+  FIELD_VERSIONS o|--o{ COMMUNITY_FIELDS : filter_anchor
   FIELDS ||--o{ FIELD_VERSIONS : versions
   DATA_TYPES ||--o{ FIELD_VERSIONS : type
   FIELDS ||--o{ FIELD_OPTIONS : owns
@@ -36,12 +36,10 @@ erDiagram
   TEMPLATE_VERSIONS ||--o{ CARDS : pinned
   CARDS ||--o{ CARD_FIELD_VALUES : owns
   TEMPLATE_FIELDS ||--o{ CARD_FIELD_VALUES : constrains
+  FIELD_VERSIONS ||--o{ CARD_FIELD_VALUES : value_type
   FIELD_VERSION_OPTIONS o|--o{ CARD_FIELD_VALUES : single_choice
   CARD_FIELD_VALUES ||--o{ CARD_VALUE_CHOICES : multiple_choices
   FIELD_VERSION_OPTIONS ||--o{ CARD_VALUE_CHOICES : permitted
-  CARD_FIELD_VALUES ||--o{ CARD_VALUE_ASSETS : gallery
-  FIELDS ||--o{ FIELD_PROMOTIONS : approved_transfer
-  COMMUNITIES ||--o{ FIELD_PROMOTIONS : target
 ```
 
 ### 1.2 関係図（デザイン・入力・表示）
@@ -65,10 +63,36 @@ erDiagram
   TEMPLATE_VERSIONS ||--o{ TEMPLATE_ASSETS : references
   ASSETS ||--o{ TEMPLATE_ASSETS : files
   ASSETS o|--o{ CARDS : own_background
+```
+
+### 1.3 関係図（所有権・資産・承認・版更新履歴）
+
+```mermaid
+erDiagram
+  ACCOUNT ||--o{ ACCOUNT_ROLES : role_holder
+  ACCOUNT o|--o{ ACCOUNT_ROLES : granted_by
+  ACCOUNT ||--o{ ASSETS : owns
+  ACCOUNT o|--o{ MANAGEMENT_AUDIT : actor
+  ACCOUNT o|--o{ FIELD_PROMOTIONS : participants
+  FIELDS ||--o{ FIELD_PROMOTIONS : approved_transfer
+  COMMUNITIES ||--o{ FIELD_PROMOTIONS : target
+  ASSETS o|--o{ PROFILES : avatar
+  ASSETS o|--o{ COMMUNITIES : sample
+  TEMPLATE_VERSIONS ||--o{ TEMPLATE_ASSETS : references
+  ASSETS ||--o{ TEMPLATE_ASSETS : files
+  ASSETS o|--o{ CARDS : background
+  ASSETS o|--o{ CARD_FIELD_VALUES : single_image
+  CARD_FIELD_VALUES ||--o{ CARD_VALUE_ASSETS : gallery
+  ASSETS ||--o{ CARD_VALUE_ASSETS : gallery_image
   CARDS ||--o{ CARD_UPGRADES : private_history
+  TEMPLATE_VERSIONS ||--o{ CARD_UPGRADES : from_and_to
   CARD_UPGRADES ||--o{ CARD_UPGRADE_ASSETS : preserved_files
   ASSETS ||--o{ CARD_UPGRADE_ASSETS : references
 ```
+
+3 図は同じテーブルを目的別に表示したもの。ACCOUNT は既存の `public.users`。Profile は論理上 1:1（作成処理で必ず作る）だが、DB の PK が直接保証するのは 0..1。各 version の親テーブルは現在提供する版を current_version_id で指す。Template Version は default_pattern_key で同じ版の既定パターンも参照できる。FIELD_PROMOTIONS の participants は元所有者・依頼者・決定者・実行者の 4 FK、CARD_UPGRADES の from_and_to は別々の 2 FK をまとめた表記。所有者や版の一致を制約する冗長列・複合 FK は重複線を省略している。
+
+管理主体の凡例: Account・Profile・Card・回答は利用者、Community・Community Field・標準 Field は運営、独自 Field は作成者（標準化後に運営）、Template と版内の定義は作成者、Data Type・Input/Display Component・Layout Engine の manifest は開発者。履歴・監査・参照列はシステムが制御する。
 
 `template_versions.theme`、`layout_definition`、`customization_schema` は Version に属する JSONB。Card の `selected_pattern_key` と `appearance_overrides` が利用者の設定。図では属性を省略している。全 FK・多重度の厳密な定義は DDL を参照。
 
@@ -110,6 +134,50 @@ erDiagram
 | `management_audit` | S | id | 管理・権限変更の追記専用監査。回答値は記録しない |
 
 4 つの開発者 manifest は、コードで定義した版との FK とデプロイ時整合性を得るために置く。管理画面から作成できるデータではない。JSONB にコンポーネントの実行コードを保存しない。親子テーブルの子行は親の版・オーナーの権限に従う。テーマのみの独立テーブル、layout の独立版、グローバル検索 Field、独立した Presentation、Community と Template の中間テーブルは置かない。
+
+### 2.1 各テーブルを分ける理由と代替案
+
+ここでは、**概念として分離する必要性と、独立した物理テーブルにする必要性を区別する**。「論理上必要」は情報・責務の分離が必要なもの（実装上は異なる保存形式も可能）、「物理設計の選択」は今回の FK・索引・不変性を重視した案、「機能に応じて追加 / 機能依存」は当該機能を初期対象から外すなら延期・省略を検討できるもの。共通基盤は既存の機能が同等の保証を持つなら再利用する。29 表は今回提示する全体像であり、最小リリースに全表が必須という意味ではない。
+
+| テーブル | 分類 | 存在理由 | 省略・統合した場合 / 代替案 |
+| --- | --- | --- | --- |
+| `public.users（既存）` | 既存利用 | 認証 ID、課金・サービス上のアカウント情報の正本。 | 新設しない。Profile や Card に複製すると所有者・認証の更新先が分散する。 |
+| `account_roles` | 権限の正本 | 同一アカウントが利用者・作成者・運営の複数役割を持ち得るため、付与を本人の編集可能なプロフィールから分離する。 | 既存の信頼できる権限管理に統合できるなら別表不要。単一 role 列では兼務・付与履歴の表現が弱い。 |
+| `profiles` | 論理上必要 | アカウントごとに共通の表示名・プロフィール URL・紹介を管理する。カード固有の回答とは独立。 | 1:1 なので users に統合可能だが、認証・課金情報と公開プロフィールの責務・認可が混在する。 |
+| `communities` | 論理上必要 | 界隈の安定 ID と運営設定を持ち、複数 Template を分類する。 | 名称を各 Template に直書きすると名称変更・界隈横断検索・安全停止の正本が分散する。 |
+| `fields` | 論理上必要 | 意味の安定 ID、管理主体、再利用可否を持つ。版が変わっても検索・採用の同一性を保つ。 | Field Version だけでは意味の同一性や権限の正本を版ごとに複製する必要がある。 |
+| `field_versions` | 論理上必要 | ある時点の意味・型・基準単位・検索方針を固定し、既存 Template が参照し続ける。 | Field に現行定義しか持たないとラベル・単位・選択肢の変更で旧回答の解釈が変わる。 |
+| `field_options` | 物理設計の選択 | 選択肢の ID を Field 内で安定させ、版ごとの名称・順位から分離する。 | 選択肢を各版の JSON や行に直接埋めることも可能だが、選択肢 ID の分離・同一性や参照をアプリで検証する必要がある。 |
+| `field_version_options` | 物理設計の選択 | どの版で選択可能か、ラベル・表示順・ordinal の意味上の順位を記録する。 | Field Option だけを更新すると旧版の選択肢集合・順位が変わる。JSON でも版は保存できるが、回答の選択肢への FK を張れない。 |
+| `community_fields` | 論理上必要 | Field を複数の界隈で推奨・検索でき、界隈ごとに順序・検索基準版を調整する。Template Field とは独立。 | Field に community_id を持たせると再利用を制限する。Template Field を代用すると界隈で共通検索する定義が各 Template に分散する。 |
+| `field_promotions` | 機能に応じて追加 | 元の作成者の承認にもとづく標準化を依頼・承認・完了という状態で管理する。Field ID を変えずに権限を移管。 | 運営が手動で承認確認する運用なら後回し可能。ただし承認済みかの機械判定、二重実行防止・追跡が必要。 |
+| `data_types` | 物理設計の選択 | 開発者がコードで定義した型の key/version を DB に登録し、公開版が既知の型を参照することを FK で担保する。型固有の範囲・単位・演算の契約。 | コードレジストリだけでも可能。別表を省くと参照切れ・旧型対応をアプリ・デプロイ検証だけに委ねる。 |
+| `input_components` | 物理設計の選択 | 入力 UI の実装・適合条件（型、選択肢数など）の版を固定する。表示用実装とライフサイクルを分離。 | コードレジストリだけでも可能。別表は実装を保存するためでなく版参照の FK のため。 |
+| `display_components` | 物理設計の選択 | Web/カードの表現実装と適合条件の版を固定する。入力から独立して変更できる。 | コードレジストリだけでも可能。Input と一表にまとめる場合は種別の誤参照を別制約で防ぐ。 |
+| `layout_engines` | 物理設計の選択 | レイアウト方式とスキーマ版を特定する。flow と将来の canvas を同じ Template 基盤で扱う。 | コードレジストリのみでも可能だが、DB が旧版の未知 Engine/schema 参照を拒否できない。 |
+| `templates` | 論理上必要 | テンプレートの所有者・界隈・安定 ID・現在提供する版を管理し、版横断検索・切り戻しを行う。 | Template Version だけだと系列の所有権・界隈・提供版を各レコードで一貫管理しにくい。 |
+| `template_versions` | 論理上必要 | 公開時点のフォーム、Web、カードのデザイン仕様を固定し、既存 Card を変えずに新版を提供する。 | Template 一行を上書きするだけでは、既存 Card の再現性や版切り戻しを保証できない。 |
+| `template_sections` | 物理設計の選択 | 版内の共有セクションと並びを持つ。入力と Web の section_key が同じ版のセクションを指すことを FK で保証。 | Template Version の JSON 配列でも表現できるが、Template Field のセクション参照・削除をアプリで検証する必要がある。 |
+| `template_fields` | 論理上必要 | どの Field Version をそのテンプレート版が採用するか、必須・入力 UI・Web 表示をどうするかを記録。Card の回答可能項目を制約する。 | Field に設定を持たせるとテンプレートごとの構成・表現を分けられない。JSON 採用一覧だと回答の複合 FK が失われる。 |
+| `display_blocks` | 物理設計の選択 | カード版の描画単位と表示実装を定義する。単一 Field の重複表示・複合表示・装飾のみの Block を許容。 | Template Field と統合すると一つの回答を複数の表示で再利用しにくい。独立した概念は必要だが、版内 JSON の Block Pool でも保存可能。 |
+| `display_block_fields` | 物理設計の選択 | 一つの Block が 0〜N 個の Template Field を slot 単位で参照する。別版・未採用 Field の参照を FK で拒否。 | Block の JSON に field_id を入れることも可能だが、参照整合性と slot の一意性をアプリだけで担保する。 |
+| `template_design_patterns` | 物理設計の選択・機能依存 | 同じ版の見た目のプリセットを保存し、Card が選んだキーを FK で固定する。 | パターン自体を提供しないなら不要。提供する場合も Version の JSON に統合可能だが、選択済みキーの参照をアプリで検証する。 |
+| `template_assets` | 物理設計の選択 | 版内の Theme/Layout/Block 等の JSON に登場する画像参照を列挙し、公開済み版に必要な画像を削除から守る。 | JSON を毎回解析して参照を確認する方法もあるが、資産削除・GC で参照の見落としを防ぎにくい。 |
+| `cards` | 論理上必要 | ユーザーが公開する一枚を識別し、所有者、固定 Template Version、公開状態、個別デザイン、更新世代を管理。 | Profile に回答を合流すると複数カードの独立した値・公開・見た目を失う。 |
+| `card_field_values` | 論理上必要 | 各 Card × Field の正規化済み回答を、採用版、回答状態、公開・検索許可とともに保存。型付き列で検索可能にする。 | Card 内の JSON でも保存はできるが、回答と Field Version の FK、同一カード内の型付き条件、行単位の制約・索引が複雑になる。 |
+| `card_value_choices` | 物理設計の選択 | 複数選択の各 option_id を個別行にし、重複禁止・採用版の選択肢 FK・逆引き索引を持つ。 | 選択肢 ID 配列でも集合演算は可能だが、各要素への FK がなく不正選択をアプリで検証する必要がある。 |
+| `card_value_assets` | 物理設計の選択・機能依存 | 複数画像の順番と各画像の所有権・存在を制約する。 | 複数画像型が不要なら省略可能。配列でも保存できるが個別資産への FK を失う。 |
+| `card_upgrades` | 機能に応じて追加 | 利用者の明示的な版変更で置換・非互換になった回答、公開設定、見た目を私的履歴として保全する。 | 版変更を非対応にする、または旧カードを別カードとして残す運用なら初期不要。保全なしで上書きすると旧回答を失う。 |
+| `card_upgrade_assets` | 機能に応じて追加 | upgrade snapshot 内の過去画像を FK で保持し、参照中の画像が GC されないようにする。 | card_upgrades や画像保全を提供しないなら不要。snapshot の JSON だけでは過去画像への FK を張れない。 |
+| `assets` | 共通基盤・機能依存 | 画像本体を Storage に置き、所有者、path、形式、状態を DB 上の一意な ID で参照する。 | 画像対応自体が不要なら省略可能。Storage path や公開 URL だけを各表に持つと所有権・参照切れ・GC の管理が分散する。 |
+| `management_audit` | 共通基盤 | 運営の安全停止・権限変更・標準化等を追跡する。回答内容を保存する履歴とは別。 | 既存監査基盤が同等の追跡・改ざん防止を担保できるなら統合可能。更新時刻だけでは誰が何を操作したか分からない。 |
+
+### 2.2 レビューで判断したい物理分割
+
+- **コードレジストリの 4 表**: 画面で登録・変更する要件ではなく、DB の版参照を FK で保証するための案。コードを正本にして DB には key/version の manifest を同期する。DB を単純にするならコードのみでもよい。
+- **選択肢と版内部の子表**: 同一 Field/Template Version の参照整合性・一意性を DB が守ることと、公開定義を一つの JSONB として扱う実装簡易性の比較。子表を独立した管理対象や版とはしない。
+- **ユーザー値**: 型付き回答と Field 参照を中心に、複数選択・複数画像は要素の FK のために子表化する。検索対象と表示設定を一つの JSON にまとめない。
+- **機能依存の履歴・承認・プリセット**: UI を実装する順序と物理設計の採否を区別する。初期に提供しない機能については、そのテーブルを migration から延期できる。ただし既存の画像対応や公開版の再現性・資産保全を壊さないことが条件。
 
 ## 3. 物理定義の規約
 

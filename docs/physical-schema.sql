@@ -452,12 +452,14 @@ CREATE TABLE card_value_assets (
     REFERENCES card_field_values(card_id,field_id,account_id,storage_kind,answer_state) ON DELETE CASCADE,
   FOREIGN KEY (account_id,asset_id) REFERENCES assets(owner_account_id,id)
 );
--- 明示的な版変更時のみ、インシデント対応用の期限付きバックアップ（初期案90日）。
+-- インシデント対応用のイベント単位の期限付き状態保全（初期案90日）。
+-- 初期の対象は template_upgrade（利用者による明示的な版変更）のみ。
 -- 通常編集履歴や利用者向け旧版切り戻し機能ではない。期限切れは認可済みサーバージョブで削除。
-CREATE TABLE card_upgrades (
+CREATE TABLE card_histories (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   card_id text NOT NULL,
   account_id uuid NOT NULL,
+  event_type text NOT NULL CHECK (event_type IN ('template_upgrade')),
   from_template_version_id uuid NOT NULL REFERENCES template_versions(id),
   to_template_version_id uuid NOT NULL REFERENCES template_versions(id),
   prior_revision bigint NOT NULL CHECK (prior_revision > 0),
@@ -467,15 +469,15 @@ CREATE TABLE card_upgrades (
   UNIQUE (card_id,prior_revision),
   UNIQUE (id,account_id),
   FOREIGN KEY (card_id,account_id) REFERENCES cards(id,account_id) ON DELETE CASCADE,
-  CHECK (from_template_version_id <> to_template_version_id),
+  CHECK (event_type <> 'template_upgrade' OR from_template_version_id <> to_template_version_id),
   CHECK (expires_at > created_at)
 );
-CREATE TABLE card_upgrade_assets (
-  upgrade_id uuid NOT NULL,
+CREATE TABLE card_history_assets (
+  history_id uuid NOT NULL,
   account_id uuid NOT NULL,
   asset_id uuid NOT NULL,
-  PRIMARY KEY (upgrade_id,asset_id),
-  FOREIGN KEY (upgrade_id,account_id) REFERENCES card_upgrades(id,account_id) ON DELETE CASCADE,
+  PRIMARY KEY (history_id,asset_id),
+  FOREIGN KEY (history_id,account_id) REFERENCES card_histories(id,account_id) ON DELETE CASCADE,
   FOREIGN KEY (account_id,asset_id) REFERENCES assets(owner_account_id,id)
 );
 -- 監査対象は管理操作のみ。個人の回答・画像・認証情報は記録しない。
@@ -528,8 +530,8 @@ CREATE INDEX values_texts_search_idx ON card_field_values USING gin(text_values)
 CREATE INDEX values_asset_idx ON card_field_values(asset_id) WHERE asset_id IS NOT NULL;
 CREATE INDEX value_choices_search_idx ON card_value_choices(field_id,field_version_id,option_id,card_id);
 CREATE INDEX value_assets_asset_idx ON card_value_assets(asset_id);
-CREATE INDEX card_upgrades_expiry_idx ON card_upgrades(expires_at,id);
-CREATE INDEX upgrade_assets_asset_idx ON card_upgrade_assets(asset_id);
+CREATE INDEX card_histories_expiry_idx ON card_histories(expires_at,id);
+CREATE INDEX card_history_assets_asset_idx ON card_history_assets(asset_id);
 CREATE INDEX management_audit_entity_idx ON management_audit(entity_type,entity_id,created_at DESC);
 
 -- 権限：ブラウザから raw table へは所有者の SELECT のみ。書き込み、定義、

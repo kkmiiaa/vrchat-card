@@ -52,6 +52,30 @@ CREATE TABLE display_components (
   deprecated_at timestamptz,
   PRIMARY KEY (key, version)
 );
+-- 対応する Data Type の版を関係表の FK で固定する。
+-- compatibility は媒体・slot 構成、conditions は型ごとの追加条件。
+-- 対応関係はコード manifest の同期結果であり、同じ Component 版を上書きしない。
+CREATE TABLE input_component_data_types (
+  component_key text NOT NULL,
+  component_version integer NOT NULL,
+  data_type_key text NOT NULL,
+  data_type_version integer NOT NULL,
+  conditions jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(conditions) = 'object'),
+  PRIMARY KEY (component_key,component_version,data_type_key,data_type_version),
+  FOREIGN KEY (component_key,component_version) REFERENCES input_components(key,version) ON DELETE RESTRICT,
+  FOREIGN KEY (data_type_key,data_type_version) REFERENCES data_types(key,version) ON DELETE RESTRICT
+);
+CREATE TABLE display_component_data_types (
+  component_key text NOT NULL,
+  component_version integer NOT NULL,
+  slot_key text NOT NULL CHECK (length(btrim(slot_key)) > 0),
+  data_type_key text NOT NULL,
+  data_type_version integer NOT NULL,
+  conditions jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(conditions) = 'object'),
+  PRIMARY KEY (component_key,component_version,slot_key,data_type_key,data_type_version),
+  FOREIGN KEY (component_key,component_version) REFERENCES display_components(key,version) ON DELETE RESTRICT,
+  FOREIGN KEY (data_type_key,data_type_version) REFERENCES data_types(key,version) ON DELETE RESTRICT
+);
 CREATE TABLE layout_engines (
   key text NOT NULL,
   schema_version integer NOT NULL CHECK (schema_version > 0),
@@ -463,6 +487,8 @@ CREATE TABLE management_audit (
 );
 
 -- 初期索引。PK/UNIQUE 由来の索引の重複を避ける。
+CREATE INDEX input_component_data_types_type_idx ON input_component_data_types(data_type_key,data_type_version,component_key,component_version);
+CREATE INDEX display_component_data_types_type_idx ON display_component_data_types(data_type_key,data_type_version,component_key,component_version,slot_key);
 CREATE INDEX account_roles_role_idx ON account_roles(role,account_id);
 CREATE INDEX assets_owner_idx ON assets(owner_account_id,created_at);
 CREATE INDEX profiles_avatar_idx ON profiles(avatar_asset_id) WHERE avatar_asset_id IS NOT NULL;
@@ -668,12 +694,12 @@ CREATE TRIGGER option_identity_immutable BEFORE UPDATE OR DELETE ON field_option
   FOR EACH ROW EXECUTE FUNCTION guard_option_identity();
 
 -- Developer manifest は API role では変更不可。監査は追加のみ。
-REVOKE INSERT, UPDATE, DELETE ON data_types,input_components,display_components,layout_engines FROM service_role;
+REVOKE INSERT, UPDATE, DELETE ON data_types,input_components,display_components,input_component_data_types,display_component_data_types,layout_engines FROM service_role;
 REVOKE UPDATE, DELETE ON management_audit FROM service_role;
 
 -- さらに server transaction で必ず実施する検証（DDL の CHECK では表現できない）
 -- current pointer の published/active、発行済みフィールドと公開・採用権限、
--- 型固有制約・単位、選択肢 rank / 互換グループ、component manifest、layout と資産参照、
+-- 型固有制約・単位、選択肢 rank / 互換グループ、component manifest と型・slot の対応関係・conditions、layout と資産参照、
 -- 許可済み個別デザイン、必須回答、公開/検索安全性。詳細は物理設計書。
 -- ロール・manifest/監査の変更は専用管理処理。通常の API は編集権限を持たせない。
 COMMIT;

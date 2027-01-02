@@ -81,8 +81,9 @@ flowchart TB
     AS --- C
     AS --- VA
 
-    C --- U["Card Upgrade（期限付き保全）"]
-    U --- UA["Card Upgrade Asset（保全画像参照）"]
+    C --- U["Card History（期限付き保全）"]
+    TV --- U
+    U --- UA["Card History Asset（保全画像参照）"]
     UA --- AS
     A --- M["Management Audit"]
 
@@ -165,10 +166,10 @@ erDiagram
     assets o|--o{ cards : background
     assets o|--o{ card_field_values : single_image
     assets ||--o{ card_value_assets : gallery_image
-    cards ||--o{ card_upgrades : incident_backup
-    template_versions ||--o{ card_upgrades : from_and_to
-    card_upgrades ||--o{ card_upgrade_assets : retained
-    assets ||--o{ card_upgrade_assets : retained_file
+    cards ||--o{ card_histories : incident_backup
+    template_versions ||--o{ card_histories : from_and_to
+    card_histories ||--o{ card_history_assets : retained
+    assets ||--o{ card_history_assets : retained_file
     users o|--o{ management_audit : actor
 
     users {
@@ -394,18 +395,19 @@ erDiagram
         text mime_type
         text status
     }
-    card_upgrades {
+    card_histories {
         uuid id PK
         text card_id FK
         uuid account_id FK
+        text event_type
         uuid from_template_version_id FK
         uuid to_template_version_id FK
         bigint prior_revision
         jsonb snapshot
         timestamptz expires_at
     }
-    card_upgrade_assets {
-        uuid upgrade_id PK, FK
+    card_history_assets {
+        uuid history_id PK, FK
         uuid account_id FK
         uuid asset_id PK, FK
     }
@@ -494,13 +496,13 @@ erDiagram
   ASSETS o|--o{ CARD_FIELD_VALUES : single_image
   CARD_FIELD_VALUES ||--o{ CARD_VALUE_ASSETS : gallery
   ASSETS ||--o{ CARD_VALUE_ASSETS : gallery_image
-  CARDS ||--o{ CARD_UPGRADES : incident_backup
-  TEMPLATE_VERSIONS ||--o{ CARD_UPGRADES : from_and_to
-  CARD_UPGRADES ||--o{ CARD_UPGRADE_ASSETS : preserved_files
-  ASSETS ||--o{ CARD_UPGRADE_ASSETS : references
+  CARDS ||--o{ CARD_HISTORIES : incident_backup
+  TEMPLATE_VERSIONS ||--o{ CARD_HISTORIES : from_and_to
+  CARD_HISTORIES ||--o{ CARD_HISTORY_ASSETS : preserved_files
+  ASSETS ||--o{ CARD_HISTORY_ASSETS : references
 ```
 
-3 図は同じテーブルを目的別に表示したもの。ACCOUNT は既存の `public.users`。Profile は論理上 1:1（作成処理で必ず作る）だが、DB の PK が直接保証するのは 0..1。各 version の親テーブルは現在提供する版を current_version_id で指す。Template Version は default_pattern_key で同じ版の既定パターンも参照できる。FIELD_PROMOTIONS の participants は元所有者・依頼者・決定者・実行者の 4 FK、CARD_UPGRADES の from_and_to は別々の 2 FK をまとめた表記。所有者や版の一致を制約する冗長列・複合 FK は重複線を省略している。
+3 図は同じテーブルを目的別に表示したもの。ACCOUNT は既存の `public.users`。Profile は論理上 1:1（作成処理で必ず作る）だが、DB の PK が直接保証するのは 0..1。各 version の親テーブルは現在提供する版を current_version_id で指す。Template Version は default_pattern_key で同じ版の既定パターンも参照できる。FIELD_PROMOTIONS の participants は元所有者・依頼者・決定者・実行者の 4 FK、CARD_HISTORIES の from_and_to は別々の 2 FK をまとめた表記。所有者や版の一致を制約する冗長列・複合 FK は重複線を省略している。
 
 管理主体の凡例: Account・Profile・Card・回答は利用者、Community・Community Field・標準 Field は運営、独自 Field は作成者（標準化後に運営）、Template と版内の定義は作成者、Data Type・Input/Display Component・Layout Engine の manifest は開発者。履歴・監査・参照列はシステムが制御する。
 
@@ -541,8 +543,8 @@ erDiagram
 | `card_field_values` | U | card_id, field_id | カード単位の型付き正規化値、回答状態、個別公開・検索許可 |
 | `card_value_choices` | U/S | card_id, field_id, option_id | 複数選択の要素（ID の集合） |
 | `card_value_assets` | U/S | card_id, field_id, sort_order | 複数画像の順序付き参照 |
-| `card_upgrades` | U/S | id | インシデント対応用の版更新前状態の期限付き保全（expires_at） |
-| `card_upgrade_assets` | S | upgrade_id, asset_id | 期限内の旧値が参照する画像の保全 |
+| `card_histories` | U/S | id | インシデント対応用の操作前状態の期限付き保全（event_type、expires_at） |
+| `card_history_assets` | S | history_id, asset_id | Card History が参照する画像の保全 |
 | `management_audit` | S | id | 管理・権限変更の追記専用監査。回答値は記録しない |
 
 4 つの開発者レジストリと 2 つの型対応表は、コードで定義した版との FK とデプロイ時整合性を得るために置く。管理画面から作成できるデータではない。JSONB にコンポーネントの実行コードを保存しない。親子テーブルの子行は親の版・オーナーの権限に従う。テーマのみの独立テーブル、layout の独立版、グローバル検索 Field、独立した Presentation、Community と Template の中間テーブルは置かない。
@@ -581,8 +583,8 @@ erDiagram
 | `card_field_values` | 論理上必要 | 各 Card × Field の正規化済み回答を、採用版、回答状態、公開・検索許可とともに保存。型付き列で検索可能にする。 | Card 内の JSON でも保存はできるが、回答と Field Version の FK、同一カード内の型付き条件、行単位の制約・索引が複雑になる。 |
 | `card_value_choices` | 物理設計の選択 | 複数選択の各 option_id を個別行にし、重複禁止・採用版の選択肢 FK・逆引き索引を持つ。 | 選択肢 ID 配列でも集合演算は可能だが、各要素への FK がなく不正選択をアプリで検証する必要がある。 |
 | `card_value_assets` | 物理設計の選択・機能依存 | 複数画像の順番と各画像の所有権・存在を制約する。 | 複数画像型が不要なら省略可能。配列でも保存できるが個別資産への FK を失う。 |
-| `card_upgrades` | 採用済み | 明示的な版更新時の旧回答・公開設定・見た目を、インシデント対応用に期限付きで保全する。 | 利用者向けの通常編集履歴や旧版への切り戻し機能ではない。保全なしで上書きすると移行障害時の復旧材料を失う。 |
-| `card_upgrade_assets` | 採用済み | 期限付き snapshot 内の過去画像を FK で保持し、保全期間中の削除を防ぐ。 | JSON のみでは過去画像への FK を張れない。保全レコード削除時に関連行を削除し、他の参照がない場合のみ画像を回収する。 |
+| `card_histories` | 採用済み | 保全対象イベントの直前の回答・公開設定・見た目を、インシデント対応用に期限付きで保存する。`event_type` で操作を識別し、初期は `template_upgrade` のみ。 | 利用者向けの通常編集履歴や旧版への切り戻し機能ではない。保全なしで上書きすると移行障害時の復旧材料を失う。 |
+| `card_history_assets` | 採用済み | Card History の snapshot が参照する画像を FK で保持し、保全期間中の削除を防ぐ。 | JSON のみでは過去画像への FK を張れない。保全レコード削除時に関連行を削除し、他の参照がない場合のみ画像を回収する。 |
 | `assets` | 共通基盤・機能依存 | 画像本体を Storage に置き、所有者、path、形式、状態を DB 上の一意な ID で参照する。 | 画像対応自体が不要なら省略可能。Storage path や公開 URL だけを各表に持つと所有権・参照切れ・GC の管理が分散する。 |
 | `management_audit` | 共通基盤 | 運営の安全停止・権限変更・標準化等を追跡する。回答内容を保存する履歴とは別。 | 既存監査基盤が同等の追跡・改ざん防止を担保できるなら統合可能。更新時刻だけでは誰が何を操作したか分からない。 |
 
@@ -784,7 +786,7 @@ DDL の部分索引は公開回答 + 比較値（number/date/boolean/choice）�
 
 ### 7.2 アクセス経路
 
-- DDL は全 31 テーブルで RLS を enable。anon/authenticated の raw table 書き込み権限なし。authenticated には本人の Profile/Card/回答/資産の SELECT のみ。期限付き版更新バックアップ、定義、管理権限、承認、監査の raw 参照は公開しない。次期スキーマを Data API の公開対象に追加する必要はない。権限・policy は防御層であってサービス API の認可を省略できない。
+- DDL は全 31 テーブルで RLS を enable。anon/authenticated の raw table 書き込み権限なし。authenticated には本人の Profile/Card/回答/資産の SELECT のみ。非公開の Card History、定義、管理権限、承認、監査の raw 参照は公開しない。次期スキーマを Data API の公開対象に追加する必要はない。権限・policy は防御層であってサービス API の認可を省略できない。
 - 公開カード取得、カタログ・検索、作成者の編集、運営管理はサーバー専用の限定操作。JWT の本人性を検証し、actor_id はサーバーで取得。service_role をブラウザに渡さない。管理者や所有者のガードをすべての入口で実施し、任意 SQL/テーブル操作を受け付けない。service_role は RLS を迂回するため、公開結果の列・行をサーバーに限定する（全行取得後にフロントで隠す方式は禁止）。開発者 manifest の DML は service_role からも revoke。
 - 公開経路は共通の projection を利用し、Template/Community の public_blocked でない Card は published なら ID 指定で閲覧、listed=true の場合のみ検索と公開 Profile の一覧に掲載。private Profile は公開カードによって露出しない。URL 限定 Card は Profile 一覧・検索・関連候補に出さない。公開応答に account_id、internal_name、private value、private asset の Storage path、他カードへの非公開の関連を含めない。
 - 回答が answered/public かつ Field の public_blocked=false のときのみ媒体に渡す。検索は加えて searchable、Field.search_blocked=false、Field Version/Template Field の search_enabled、scope と互換性。機微情報は既定 private・非検索、公開/検索は許可ポリシーを審査し本人の明示選択が必要。normal の新規回答は UI で公開設定を確認後に public を選べる（DB 既定 private）。検索許可も分けて設定する。現ベータ UI に編集スイッチがない間は安全な固定設定をサーバーで用いる。
@@ -810,17 +812,18 @@ DDL の部分索引は公開回答 + 比較値（number/date/boolean/choice）�
 | Card 回答更新 | Card をロックし本人/期待 revision を照合。同一版の採用項目のみ。型、単位、選択肢、桁数・サイズ、正規化、回答状態、asset の owner/ready、公開許可を検証。複数値は親・子を原子的に置換。updated_at/revision 更新 |
 | Card デザイン更新 | 同上。pattern key が同一版、customization_schema の上書き範囲内、背景資産・値の型・視覚設定を検証。回答のデータ・visibility を変更しない |
 | Card 公開 / 停止 | 同上。必要回答と公開ポリシーを検証。draft は listed=false/published_at=NULL、published は時刻を設定し listed を本人の選択に従う。非公開変更時は同期 projection で即時反映、画像/キャッシュ失効を行う |
-| Card upgrade | 本人が同じ Template の別の提供可能版へ更新を明示選択。旧・新版の Field ID、型、単位、互換グループ・option の一致を検査（同一グループでも新しい版にない option は引き継がない）。非互換値は推測しない。旧状態・全参照資産を期限付き backup に保存（§8.1）、差分を事前提示して承認。旧回答の子/親を削除→Card.template_version_id 更新→互換回答・新規未回答を保存、appearance/preset の旧キーが不適合なら確認して既定へ。公開範囲は拡大しない。必須を満たさなければ draft に変更。原子的に commit |
-| 管理操作 / 削除 | actor と変更理由、対象、日時を management_audit に追記（値を含めない）。Card 削除は回答・版更新履歴を cascade、資産・URL/キャッシュの後処理。アカウント削除は公開を直ちに停止、所有定義を承認済み標準化する/運営管理の保全用アカウントへ明示移管する/未公開 Template を削除する（Field ID と選択肢 ID は退役として保全）、資産の参照を調査してから既存 Account 削除（RESTRICT）。個人値・資産・監査 actor を消去/匿名化する。別人への Card 所有権移転はしない |
+| Card upgrade | 本人が同じ Template の別の提供可能版へ更新を明示選択。旧・新版の Field ID、型、単位、互換グループ・option の一致を検査（同一グループでも新しい版にない option は引き継がない）。非互換値は推測しない。旧状態・全参照資産を Card History / Card History Asset に期限付きで保存（§8.1）、差分を事前提示して承認。旧回答の子/親を削除→Card.template_version_id 更新→互換回答・新規未回答を保存、appearance/preset の旧キーが不適合なら確認して既定へ。公開範囲は拡大しない。必須を満たさなければ draft に変更。原子的に commit |
+| 管理操作 / 削除 | actor と変更理由、対象、日時を management_audit に追記（値を含めない）。Card 削除は回答・Card History を cascade、資産・URL/キャッシュの後処理。アカウント削除は公開を直ちに停止、所有定義を承認済み標準化する/運営管理の保全用アカウントへ明示移管する/未公開 Template を削除する（Field ID と選択肢 ID は退役として保全）、資産の参照を調査してから既存 Account 削除（RESTRICT）。個人値・資産・監査 actor を消去/匿名化する。別人への Card 所有権移転はしない |
 
 公開済み Field/Template Version の子行不変性と親との同一性を SQL trigger で補強する。サービス側の公開 validator と併用し、公開タイミングの子行編集を親 lock で直列化する。初期の DB 参照 DDL は全 transaction API を実装するものではない。各処理に記載した検証を実装した上で権限を付与する。
 
-### 8.1 版更新時の期限付きバックアップ（2027-01-03 合意）
+### 8.1 Card History による期限付き状態保全（2027-01-03 合意）
 
 - 新版を既存 Card に明示適用する機能は対象とする。利用者向けの旧版への切り戻し、通常編集履歴の閲覧・復元は提供しない。旧版の Template Version 定義を維持することと、Card の更新前個人データの保存は別の責務。
-- Card の明示的な版更新が成功するたび、そのトランザクション内で `card_upgrades.snapshot` に更新直前の版・型付き回答/子値・公開/検索許可・個別デザイン等を保全する。通常の回答/デザイン編集・新版公開だけでは記録しない。処理途中の失敗は DB transaction 自体を rollback する。
-- 保全は期限付きとし、初期の保持期間案は90日。 `card_upgrades.expires_at`（既定値は作成時 +90日）を保存し索引を張る。運用上の期間変更・例外延長は別途明示レビューする。期限到来後は閲覧/復旧対象外とし、認可済みサーバーの定期ジョブ（初期は日次を想定）が期限切れレコードを削除する。通常のクライアントからは直接参照させない。
-- snapshot が参照する本人所有の画像は `card_upgrade_assets` に FK で列挙する。画像を複製せず、バックアップの削除時は関連行を cascade。画像は現行 Card/回答、Profile、Community/Template の資産、他の未削除の保全等、全参照を再照合し、参照がなく削除対象となったものだけ認可済みの GC で回収する。並行参照追加と競合しないよう DB 側でロック・状態を制御し、Storage 削除の失敗は安全に再試行する。
+- `cards` は現在のカード状態、`card_histories` は保全対象操作の直前の状態、`card_history_assets` はその状態が参照する画像を保持する。`event_type` は保全の契機となった操作を識別する。初期は `template_upgrade`（利用者による明示的な版更新）のみ許可し、通常の回答/デザイン編集・新版公開だけでは記録しない。将来、別の保全対象を追加する場合は、対象イベントの許可値・制約・保持期間・認可をレビューする。新たな履歴テーブルを作る必要はない。
+- Card の明示的な版更新が成功するたび、そのトランザクション内で `event_type='template_upgrade'` の Card History を作り、`snapshot` に更新直前の版・型付き回答/子値・公開/検索許可・個別デザイン等を保全する。`from_template_version_id` と `to_template_version_id` は変更前後の版を指す。このイベントでは両者が異なることを DB で保証する。処理途中の失敗は DB transaction 自体を rollback する。
+- 保全は期限付きとし、初期の保持期間案は90日。 `card_histories.expires_at`（既定値は作成時 +90日）を保存し索引を張る。運用上の期間変更・例外延長は別途明示レビューする。期限到来後は閲覧/復旧対象外とし、認可済みサーバーの定期ジョブ（初期は日次を想定）が期限切れレコードを削除する。通常のクライアントからは直接参照させない。
+- snapshot が参照する本人所有の画像は `card_history_assets` に FK で列挙する。画像を複製せず、バックアップの削除時は関連行を cascade。画像は現行 Card/回答、Profile、Community/Template の資産、他の未削除の保全等、全参照を再照合し、参照がなく削除対象となったものだけ認可済みの GC で回収する。並行参照追加と競合しないよう DB 側でロック・状態を制御し、Storage 削除の失敗は安全に再試行する。
 - インシデント時のみ、専用サーバー処理で担当者の権限と対象・理由を確認し、必要な最小限のデータを調査/復旧する。現行 Card revision と公開範囲を検証し、新たな編集を上書き・再公開しない。実行記録は management_audit に残す（回答値・画像は監査ログに含めない）。通常の運営/作成者には私的回答の包括的閲覧権を与えない。具体的な復旧手順・承認フローはインシデント対応実装で確定する。
 - Card 削除・アカウント削除は保持期限を待たずに保全データも削除する。DB/Storage の運用バックアップの保存ポリシーは別途整備する。期限切れ削除と資産 GC の成功・滞留数を監視する。
 
@@ -828,7 +831,7 @@ DDL の部分索引は公開回答 + 比較値（number/date/boolean/choice）�
 
 | 普通の列・子表に置く | JSONB に置く |
 | --- | --- |
-| Account/所有者/Field/版/Community・Template の参照、公開性、選択肢の ID・順位、型付き検索値、表示パターンの ID、画像資産の FK、権限 | layout の方式固有 tree、theme、component 固有設定、デザイン override、manifest schema、型対応ごとの追加条件、サンプル、リンクリスト、私的 upgrade snapshot、監査の非機微補助情報 |
+| Account/所有者/Field/版/Community・Template の参照、公開性、選択肢の ID・順位、型付き検索値、表示パターンの ID、画像資産の FK、権限 | layout の方式固有 tree、theme、component 固有設定、デザイン override、manifest schema、型対応ごとの追加条件、サンプル、リンクリスト、非公開の Card History snapshot、監査の非機微補助情報 |
 
 JSONB は階層構造や型ごと異なる設定に使う。Card 全体の回答 JSON、Field 選択肢 JSON、Community/Template 検索条件の自由 JSON、ID を埋め込むだけの権限は採用しない。layout JSON の block ref と JSON 内の asset は DB の外形チェックに加え publish validator と `template_assets` の列挙で整合を保証する。このため可変レイアウトと検索性能・参照整合性を両立できる。31 テーブルは 31 個の独立した管理機能を意味しない。
 
@@ -862,7 +865,7 @@ JSONB は階層構造や型ごと異なる設定に使う。Card 全体の回答
 2. 選択肢・セクション・Display Block/slot/preset を Version の子表に正規化し、型付き回答のワイドテーブル＋複数値の子表を用いる。
 3. 利用者デザインは Card の許可済み override。初期 preset は視覚設定に限定、ユーザーの自由配置なし。
 4. 旧版条件提示は全公開履歴から抽出、比較互換 group を明示し非互換単位は別条件。Community Field は比較基準版を運営が選び、推奨と検索を独立。
-5. 公開 Template の界隈変更禁止。Card の明示的新版適用と期限付きインシデント保全は 2027-01-03 合意済み（同一 Template 内への更新、初期保存期間90日案、利用者向け旧版復元なし。§8.1）。
+5. 公開 Template の界隈変更禁止。Card の明示的新版適用と期限付きインシデント保全は 2027-01-03 合意済み（同一 Template 内への更新、Card History の初期イベントは `template_upgrade` のみ、初期保存期間90日案、利用者向け旧版復元なし。§8.1）。
 6. Profile 公開・カード列挙・回答公開・検索可否を独立し、公開投影で必要な値のみ返す。検索用キーワードは title/summary に限定。機微情報は private/非検索が既定。
 7. 認可済みサーバー経由での書き込み、管理ロールと監査、直接 DB 書き込みを禁止。初期検索は正本を利用し非同期投影を持たない。
 

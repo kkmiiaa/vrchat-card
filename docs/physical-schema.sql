@@ -452,7 +452,8 @@ CREATE TABLE card_value_assets (
     REFERENCES card_field_values(card_id,field_id,account_id,storage_kind,answer_state) ON DELETE CASCADE,
   FOREIGN KEY (account_id,asset_id) REFERENCES assets(owner_account_id,id)
 );
--- 明示的な版変更時のみ、旧状態を私的に保全。一般公開の回答履歴ではない。
+-- 明示的な版変更時のみ、インシデント対応用の期限付きバックアップ（初期案90日）。
+-- 通常編集履歴や利用者向け旧版切り戻し機能ではない。期限切れは認可済みサーバージョブで削除。
 CREATE TABLE card_upgrades (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   card_id text NOT NULL,
@@ -462,10 +463,12 @@ CREATE TABLE card_upgrades (
   prior_revision bigint NOT NULL CHECK (prior_revision > 0),
   snapshot jsonb NOT NULL CHECK (jsonb_typeof(snapshot) = 'object'),
   created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL DEFAULT (now() + interval '90 days'),
   UNIQUE (card_id,prior_revision),
   UNIQUE (id,account_id),
   FOREIGN KEY (card_id,account_id) REFERENCES cards(id,account_id) ON DELETE CASCADE,
-  CHECK (from_template_version_id <> to_template_version_id)
+  CHECK (from_template_version_id <> to_template_version_id),
+  CHECK (expires_at > created_at)
 );
 CREATE TABLE card_upgrade_assets (
   upgrade_id uuid NOT NULL,
@@ -525,6 +528,7 @@ CREATE INDEX values_texts_search_idx ON card_field_values USING gin(text_values)
 CREATE INDEX values_asset_idx ON card_field_values(asset_id) WHERE asset_id IS NOT NULL;
 CREATE INDEX value_choices_search_idx ON card_value_choices(field_id,field_version_id,option_id,card_id);
 CREATE INDEX value_assets_asset_idx ON card_value_assets(asset_id);
+CREATE INDEX card_upgrades_expiry_idx ON card_upgrades(expires_at,id);
 CREATE INDEX upgrade_assets_asset_idx ON card_upgrade_assets(asset_id);
 CREATE INDEX management_audit_entity_idx ON management_audit(entity_type,entity_id,created_at DESC);
 
@@ -546,7 +550,8 @@ BEGIN
   END LOOP;
 END $$;
 GRANT SELECT ON profiles, cards, card_field_values, card_value_choices, card_value_assets,
-  assets, card_upgrades, card_upgrade_assets TO authenticated;
+  assets TO authenticated;
+-- 版更新バックアップは通常のクライアントには公開しない。RLS は有効・policy なし。
 CREATE POLICY profile_owner_read ON profiles FOR SELECT TO authenticated
   USING (account_id = (SELECT auth.uid()));
 CREATE POLICY card_owner_read ON cards FOR SELECT TO authenticated
@@ -560,10 +565,6 @@ CREATE POLICY value_asset_owner_read ON card_value_assets FOR SELECT TO authenti
   USING (account_id=(SELECT auth.uid()));
 CREATE POLICY asset_owner_read ON assets FOR SELECT TO authenticated
   USING (owner_account_id=(SELECT auth.uid()));
-CREATE POLICY upgrade_owner_read ON card_upgrades FOR SELECT TO authenticated
-  USING (account_id=(SELECT auth.uid()));
-CREATE POLICY upgrade_asset_owner_read ON card_upgrade_assets FOR SELECT TO authenticated
-  USING (account_id=(SELECT auth.uid()));
 
 -- 汎用の不変性制約。公開後は定義を編集できない（status の published→retired だけ許容）。
 CREATE FUNCTION guard_version_definition() RETURNS trigger

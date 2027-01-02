@@ -510,3 +510,8 @@ skip のうち explore の無料回数制限テストは、テストユーザー
 - ✅ 全 29 新設表 + 既存 Account の主要 PK/FK とデザイン・版管理を含む統合 ER 図を物理設計書と PR に記載。DDL・実装は変更していない。
 
 - ✅ 同日、カラム・外部キー詳細を省いた全体テーブル関係の Mermaid フローチャートを PR 本文と物理設計書の先頭に追記（レビュー用）。DDL は変更なし。
+
+### 2027-01-02 — Data Type と Component の適合関係を正規化（PR #30）
+
+- ✅ Data Type と Input / Display Component の多対多対応を明示的な `input_component_data_types` / `display_component_data_types` で保持する方針に合意。各版の複合 FK、表示 slot、型ごとの conditions JSONB を定義した。Component 本体の compatibility は媒体・slot 構成のみで、型リストは重複保存しない。
+- ✅ 参照 DDL（次期 31 表）、全体図（Account 含め 32 表）、各表の責務と公開 validator、権限・索引を更新。静的に全表と 52 内部 FK 参照先の一意制約を確認。DDL は未適用、PostgreSQL 実行・RLS 実行・E2E は未実施。本番・実装は変更なし。

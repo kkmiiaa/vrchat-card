@@ -11,11 +11,11 @@
 
 管理対象の数ではなく、異なる変更理由・権限・参照整合性・検索要件から分ける。公開済み仕様と利用者の回答は別のライフサイクルを持つ。Layout、Theme、デザインパターン、Section、Display Block は Template Version の内部定義であり、それぞれに独立した公開・版管理・管理画面を導入するわけではない。
 
-既存の `public.users` を Account として継続利用する。認証の正本は `auth.users`。物理 DDL は既存と衝突しないレビュー用スキーマ `vaacard_next` に、以下の 29 テーブルを定義する。実際の migration の namespace・段階移行の名前はリリース計画で決める。SQL は空の検証環境向けであり、実データを書き換える migration として扱ってはならない。
+既存の `public.users` を Account として継続利用する。認証の正本は `auth.users`。物理 DDL は既存と衝突しないレビュー用スキーマ `vaacard_next` に、以下の 31 テーブルを定義する。実際の migration の namespace・段階移行の名前はリリース計画で決める。SQL は空の検証環境向けであり、実データを書き換える migration として扱ってはならない。
 
 ### テーブル構成の簡略図（レビュー用）
 
-既存 Account を含む全 30 表の主要な関係を一図に示す。Community Field と Template Field は Field を中心とした同列の関連。カラム・PK/FK の詳細や補助的な参照線は省略する。Layout・Theme・編集許可は Template Version の JSONB、利用者が選ぶデザインと個別設定は Card に属する。
+既存 Account を含む全 32 表の主要な関係を一図に示す。Community Field と Template Field は Field を中心とした同列の関連。カラム・PK/FK の詳細や補助的な参照線は省略する。Layout・Theme・編集許可は Template Version の JSONB、利用者が選ぶデザインと個別設定は Card に属する。
 
 青: 利用者、黄: 運営（独自 Field は標準化まで作成者）、緑: テンプレート作成者、灰: 開発者、紫: 共通基盤・システム。
 
@@ -40,9 +40,8 @@ flowchart TB
     CO --- FP
 
     subgraph Dev["開発者が提供する機能"]
-        DT["Data Type"]
-        IC["Input Component"]
-        DC["Display Component"]
+        DT["Data Type"] --- ICM["Input Component Data Type"] --- IC["Input Component"]
+        DT --- DCM["Display Component Data Type"] --- DC["Display Component"]
         LE["Layout Engine"]
     end
     DT --- FV
@@ -95,11 +94,11 @@ flowchart TB
     class A,P,C,V,VC,VA,U,UA user
     class CO,CF,F,FV,FO,FVO,FP operator
     class T,TV,TF,TS,DB,DBF,DP,TA creator
-    class DT,IC,DC,LE developer
+    class DT,IC,DC,LE,ICM,DCM developer
     class AS,R,M shared
 ```
 
-### 統合物理 ER 図（既存 Account + 次期 29 テーブル）
+### 統合物理 ER 図（既存 Account + 次期 31 テーブル）
 
 Field を中心に、Community Field（Community × Field）と Template Field（Template Version × Field）を同列の関連として示す。新規項目は Field と Template Field を作成し、界隈検索への昇格時は同じ Field ID を参照する Community Field を追加して filter_enabled を設定する。Template Field・Card の定義や値の置換は不要。標準化に伴う承認・権限移管は従来どおり保全する。
 
@@ -126,6 +125,10 @@ erDiagram
     field_versions ||--o{ template_fields : pinned
     field_versions o|--o{ community_fields : filter_anchor
     data_types ||--o{ field_versions : type
+    input_components ||--o{ input_component_data_types : compatible
+    data_types ||--o{ input_component_data_types : type
+    display_components ||--o{ display_component_data_types : compatible
+    data_types ||--o{ display_component_data_types : type
 
     fields ||--o{ field_options : owns
     field_options ||--o{ field_version_options : identity
@@ -258,6 +261,21 @@ erDiagram
         integer version PK
         jsonb compatibility
         jsonb config_schema
+    }
+    input_component_data_types {
+        text component_key PK, FK
+        integer component_version PK, FK
+        text data_type_key PK, FK
+        integer data_type_version PK, FK
+        jsonb conditions
+    }
+    display_component_data_types {
+        text component_key PK, FK
+        integer component_version PK, FK
+        text slot_key PK
+        text data_type_key PK, FK
+        integer data_type_version PK, FK
+        jsonb conditions
     }
     layout_engines {
         text key PK
@@ -438,6 +456,10 @@ erDiagram
   TEMPLATE_VERSIONS ||--o{ TEMPLATE_SECTIONS : sections
   TEMPLATE_SECTIONS ||--o{ TEMPLATE_FIELDS : groups
   FIELD_VERSIONS ||--o{ TEMPLATE_FIELDS : meaning
+  DATA_TYPES ||--o{ INPUT_COMPONENT_DATA_TYPES : type
+  INPUT_COMPONENTS ||--o{ INPUT_COMPONENT_DATA_TYPES : compatible
+  DATA_TYPES ||--o{ DISPLAY_COMPONENT_DATA_TYPES : type
+  DISPLAY_COMPONENTS ||--o{ DISPLAY_COMPONENT_DATA_TYPES : compatible
   INPUT_COMPONENTS ||--o{ TEMPLATE_FIELDS : input
   DISPLAY_COMPONENTS ||--o{ TEMPLATE_FIELDS : web
   TEMPLATE_VERSIONS ||--o{ DISPLAY_BLOCKS : card_display
@@ -501,8 +523,10 @@ erDiagram
 | `community_fields` | O | community_id, field_id | 推奨・検索提示・比較する Field Version。テンプレートの許可リストではない |
 | `field_promotions` | O/C/S | id | 独自 Field の標準化依頼、承認、完了 |
 | `data_types` | D | key, version | 型の版、正規化ストレージ型、固有制約・単位、演算 manifest |
-| `input_components` | D | key, version | 入力実装の版、型・選択肢数・設定の契約 |
-| `display_components` | D | key, version | 表現実装の版、型・媒体・slot・設定の契約 |
+| `input_components` | D | key, version | 入力実装の版、媒体・設定の契約（型対応は関連表） |
+| `display_components` | D | key, version | 表現実装の版、媒体・slot・設定の契約（型対応は関連表） |
+| `input_component_data_types` | D | component_key, component_version, data_type_key, data_type_version | 入力 Component 版と対応 Data Type 版、型ごとの追加適合条件 |
+| `display_component_data_types` | D | component_key, component_version, slot_key, data_type_key, data_type_version | 表示 Component 版の slot と対応 Data Type 版、型ごとの追加適合条件 |
 | `layout_engines` | D | key, schema_version | 配置方式の名称・スキーマ版 |
 | `templates` | C | id | 所有者、界隈、slug、カタログ名・説明、提供版、安全停止 |
 | `template_versions` | C | id | 不変の入力・Web・カード版の定義、テーマ、layout、編集許可 |
@@ -520,11 +544,11 @@ erDiagram
 | `card_upgrade_assets` | S | upgrade_id, asset_id | 旧値が参照する画像の保全 |
 | `management_audit` | S | id | 管理・権限変更の追記専用監査。回答値は記録しない |
 
-4 つの開発者 manifest は、コードで定義した版との FK とデプロイ時整合性を得るために置く。管理画面から作成できるデータではない。JSONB にコンポーネントの実行コードを保存しない。親子テーブルの子行は親の版・オーナーの権限に従う。テーマのみの独立テーブル、layout の独立版、グローバル検索 Field、独立した Presentation、Community と Template の中間テーブルは置かない。
+4 つの開発者レジストリと 2 つの型対応表は、コードで定義した版との FK とデプロイ時整合性を得るために置く。管理画面から作成できるデータではない。JSONB にコンポーネントの実行コードを保存しない。親子テーブルの子行は親の版・オーナーの権限に従う。テーマのみの独立テーブル、layout の独立版、グローバル検索 Field、独立した Presentation、Community と Template の中間テーブルは置かない。
 
 ### 2.1 各テーブルを分ける理由と代替案
 
-ここでは、**概念として分離する必要性と、独立した物理テーブルにする必要性を区別する**。「論理上必要」は情報・責務の分離が必要なもの（実装上は異なる保存形式も可能）、「物理設計の選択」は今回の FK・索引・不変性を重視した案、「機能に応じて追加 / 機能依存」は当該機能を初期対象から外すなら延期・省略を検討できるもの。共通基盤は既存の機能が同等の保証を持つなら再利用する。29 表は今回提示する全体像であり、最小リリースに全表が必須という意味ではない。
+ここでは、**概念として分離する必要性と、独立した物理テーブルにする必要性を区別する**。「論理上必要」は情報・責務の分離が必要なもの（実装上は異なる保存形式も可能）、「物理設計の選択」は今回の FK・索引・不変性を重視した案、「機能に応じて追加 / 機能依存」は当該機能を初期対象から外すなら延期・省略を検討できるもの。共通基盤は既存の機能が同等の保証を持つなら再利用する。31 表は今回提示する全体像であり、最小リリースに全表が必須という意味ではない。
 
 | テーブル | 分類 | 存在理由 | 省略・統合した場合 / 代替案 |
 | --- | --- | --- | --- |
@@ -541,6 +565,8 @@ erDiagram
 | `data_types` | 物理設計の選択 | 開発者がコードで定義した型の key/version を DB に登録し、公開版が既知の型を参照することを FK で担保する。型固有の範囲・単位・演算の契約。 | コードレジストリだけでも可能。別表を省くと参照切れ・旧型対応をアプリ・デプロイ検証だけに委ねる。 |
 | `input_components` | 物理設計の選択 | 入力 UI の実装・適合条件（型、選択肢数など）の版を固定する。表示用実装とライフサイクルを分離。 | コードレジストリだけでも可能。別表は実装を保存するためでなく版参照の FK のため。 |
 | `display_components` | 物理設計の選択 | Web/カードの表現実装と適合条件の版を固定する。入力から独立して変更できる。 | コードレジストリだけでも可能。Input と一表にまとめる場合は種別の誤参照を別制約で防ぐ。 |
+| `input_component_data_types` | 採用済みの物理設計 | 入力実装と Data Type の多対多を版付き FK で管理し、テンプレート作成者に適合候補を提示する。 | JSON の型 ID リストでは DB の参照整合性を保証できない。追加条件のみ JSONB とする。 |
+| `display_component_data_types` | 採用済みの物理設計 | 表示実装の型対応を slot ごとに版付き FK で管理する。単独・複合表示に対応し、型ごとの選択肢数などを conditions に保持。 | JSON のみでも動作するが、無効な型版参照や重複マッピングを DB で拒否できない。 |
 | `layout_engines` | 物理設計の選択 | レイアウト方式とスキーマ版を特定する。flow と将来の canvas を同じ Template 基盤で扱う。 | コードレジストリのみでも可能だが、DB が旧版の未知 Engine/schema 参照を拒否できない。 |
 | `templates` | 論理上必要 | テンプレートの所有者・界隈・安定 ID・現在提供する版を管理し、版横断検索・切り戻しを行う。 | Template Version だけだと系列の所有権・界隈・提供版を各レコードで一貫管理しにくい。 |
 | `template_versions` | 論理上必要 | 公開時点のフォーム、Web、カードのデザイン仕様を固定し、既存 Card を変えずに新版を提供する。 | Template 一行を上書きするだけでは、既存 Card の再現性や版切り戻しを保証できない。 |
@@ -561,7 +587,7 @@ erDiagram
 
 ### 2.2 レビューで判断したい物理分割
 
-- **コードレジストリの 4 表**: 画面で登録・変更する要件ではなく、DB の版参照を FK で保証するための案。コードを正本にして DB には key/version の manifest を同期する。DB を単純にするならコードのみでもよい。
+- **コードレジストリ 4 表と型対応の関連 2 表**: 画面で登録・変更する要件ではなく、DB の版参照を FK で保証するための案。コードを正本にして DB には key/version の manifest を同期する。コードの manifest を正本とする。DB における型と Component の対応は 2 関連表に正規化し、JSONB は追加条件に限定する（合意済み）。
 - **選択肢と版内部の子表**: 同一 Field/Template Version の参照整合性・一意性を DB が守ることと、公開定義を一つの JSONB として扱う実装簡易性の比較。子表を独立した管理対象や版とはしない。
 - **ユーザー値**: 型付き回答と Field 参照を中心に、複数選択・複数画像は要素の FK のために子表化する。検索対象と表示設定を一つの JSON にまとめない。
 - **機能依存の履歴・承認・プリセット**: UI を実装する順序と物理設計の採否を区別する。初期に提供しない機能については、そのテーブルを migration から延期できる。ただし既存の画像対応や公開版の再現性・資産保全を壊さないことが条件。
@@ -603,7 +629,7 @@ Field Version の canonical_unit は number など許可型でのみ設定可能
 
 選択肢 ID は `field_options`（Field 内で安定）、版内のラベル・表示順・順位は `field_version_options`。名義尺度の sort_order は UI の順序だけ、ordinal_rank は NULL。順序尺度は全選択肢に重複のない非負 rank が必要。間隔の等しさは仮定しない。選択肢の意味は ID に固定、別の意味に ID を再利用しない。名称変更は新しい版、廃止は新版から除き、旧版には残す。
 
-入力・表示コンポーネントが特定段階数を要求する場合は manifest の `optionCount` 条件で判定する。たとえば 4 段階の記号表示は ordinal_single に対して min=max=4。3 択の ordinal_single は利用不可。同じ型でも表示可能性は異なる。表現の記号や括りは選択肢の ID・順位を変更しない。
+入力・表示コンポーネントが特定段階数を要求する場合は 型対応表の `conditions.optionCount` で判定する。たとえば 4 段階の記号表示は ordinal_single に対して min=max=4。3 択の ordinal_single は利用不可。同じ型でも表示可能性は異なる。表現の記号や括りは選択肢の ID・順位を変更しない。
 
 ### 4.3 保存・回答状態の具体例
 
@@ -639,19 +665,35 @@ URL・handle は保存前に検証、タグは正規化・重複排除。単一/
 
 Display Block は一つの Field、複数の Field の slot、または装飾（slot 0 個）を指定する。slot は Template Field の同一版への複合 FK。例えば「交流」に選択肢グリッドを使う場合は各 Field を slot に割り当て、検索はそれぞれの Field 単位。public_role（title/avatar/summary）は Template Field の表現上の役割であり Field に置かない。Web 表示停止と検索許可を混同しない。未公開値が slot に含まれる場合も renderer に値を渡さない。
 
-manifest の形（初期案、JSON の全項目を strict 検証）:
+Component と Data Type の対応関係（2027-01-02 合意）:
+
+- `input_component_data_types` は (component_key, component_version, data_type_key, data_type_version) を PK とし、入力実装版と型版を多対多で関連付ける。入力は単一 Field を扱う。
+- `display_component_data_types` は上記に slot_key を加えた複合 PK を持つ。複合表示の slot ごとに対応する型版を登録する。装飾のみの Component は型を参照しないため対応行を必要としない。
+- 2 表は開発者がコード manifest から同期する。どちらも両端への FK で未知の Component/Data Type 版、PK で重複を拒否し、型から適合候補を JOIN で取得する。
+- Component 本体の compatibility JSON は媒体と slot の構成（必須・最小最大個数等）のみを保持し、Data Type のリストを二重保存しない。対応行の conditions JSONB は選択肢数等、型ごとに異なる追加適合条件専用。slot_key は本体で宣言された slot のキーと照合し、可変長 slot の実際のキーは公開 validator が対応する宣言へ解決する。
+- Template Field の入力/Web と Display Block の Component 選択では、採用 Field Version の Data Type key/version について対応行の存在、媒体、slot 構成、conditions を editor・API・publish で同一 validator により検証する。FK は対応表の両端を保証するが、テンプレートの全適合条件まで DB の FK だけで保証するわけではない。
+- Component 版の対応関係と条件は公開後固定。変更時は新 Component 版を登録し、過去の公開版から参照される実装・対応表を保全する。通常の API role から DML を不可とする。
+
+4 段階の記号表示の例（各テーブルに保存する内容の概念例。実行コードは保存しない）:
 
 ```json
 {
-  "compatibility": {
-    "media": ["web", "card"],
-    "slots": [{"key": "value", "required": true, "types": [{"key": "ordinal_single", "version": 1}], "optionCount": {"min": 4, "max": 4}}]
+  "display_components": {
+    "key": "ordinal_marks",
+    "version": 1,
+    "compatibility": {
+      "media": ["web", "card"],
+      "slots": [{"key": "value", "required": true}]
+    },
+    "config_schema": {"type": "object", "additionalProperties": false, "properties": {"surface": {"enum": ["flat", "outline"]}}}
   },
-  "config_schema": {"type": "object", "additionalProperties": false, "properties": {"surface": {"enum": ["flat", "outline"]}}}
+  "display_component_data_types": [
+    {"component_key": "ordinal_marks", "component_version": 1, "slot_key": "value", "data_type_key": "ordinal_single", "data_type_version": 1, "conditions": {"optionCount": {"min": 4, "max": 4}}}
+  ]
 }
 ```
 
-入力は `media: ["input"]` で単一 slot。表示は web/card の対応媒体と必要 slot、個数条件を宣言。可変長の複合 slot は manifest が最小・最大数と適合する型を宣言する。任意の型・キーを個別ハードコードせず、実装 registry の契約と同じ validator を editor・API・publish で使用。Schema のリモート参照や任意コードは認めない。
+追加条件は strict schema で検証する。Schema のリモート参照や任意コードは認めない。
 
 ### 5.2 レイアウトとテーマ
 
@@ -741,7 +783,7 @@ DDL の部分索引は公開回答 + 比較値（number/date/boolean/choice）�
 
 ### 7.2 アクセス経路
 
-- DDL は全 29 テーブルで RLS を enable。anon/authenticated の raw table 書き込み権限なし。authenticated には本人の Profile/Card/回答/資産/私的版履歴の SELECT のみ。定義、管理権限、承認、監査の raw 参照は公開しない。次期スキーマを Data API の公開対象に追加する必要はない。権限・policy は防御層であってサービス API の認可を省略できない。
+- DDL は全 31 テーブルで RLS を enable。anon/authenticated の raw table 書き込み権限なし。authenticated には本人の Profile/Card/回答/資産/私的版履歴の SELECT のみ。定義、管理権限、承認、監査の raw 参照は公開しない。次期スキーマを Data API の公開対象に追加する必要はない。権限・policy は防御層であってサービス API の認可を省略できない。
 - 公開カード取得、カタログ・検索、作成者の編集、運営管理はサーバー専用の限定操作。JWT の本人性を検証し、actor_id はサーバーで取得。service_role をブラウザに渡さない。管理者や所有者のガードをすべての入口で実施し、任意 SQL/テーブル操作を受け付けない。service_role は RLS を迂回するため、公開結果の列・行をサーバーに限定する（全行取得後にフロントで隠す方式は禁止）。開発者 manifest の DML は service_role からも revoke。
 - 公開経路は共通の projection を利用し、Template/Community の public_blocked でない Card は published なら ID 指定で閲覧、listed=true の場合のみ検索と公開 Profile の一覧に掲載。private Profile は公開カードによって露出しない。URL 限定 Card は Profile 一覧・検索・関連候補に出さない。公開応答に account_id、internal_name、private value、private asset の Storage path、他カードへの非公開の関連を含めない。
 - 回答が answered/public かつ Field の public_blocked=false のときのみ媒体に渡す。検索は加えて searchable、Field.search_blocked=false、Field Version/Template Field の search_enabled、scope と互換性。機微情報は既定 private・非検索、公開/検索は許可ポリシーを審査し本人の明示選択が必要。normal の新規回答は UI で公開設定を確認後に public を選べる（DB 既定 private）。検索許可も分けて設定する。現ベータ UI に編集スイッチがない間は安全な固定設定をサーバーで用いる。
@@ -761,7 +803,7 @@ DDL の部分索引は公開回答 + 比較値（number/date/boolean/choice）�
 | Field 推奨化 | operator が提案、当該 Field owner が承認、operator が実行。Field/提案をロックし現在 owner/status と承認者・対象コミュニティを再照合。Field の id を維持し ownership=standard/owner=NULL/reuse_policy=public、Community Field を追加、必要な filter anchor を指定、提案 completed と audit を同一 commit。未承認・拒否・二重実行は拒否 |
 | Community Field 更新 | operator、標準 Field・公開済み比較基準・検索可能型のみ、推奨と検索提示を別設定。検索停止は即時。解除はフラグだけで既存版と Field を保全 |
 | Template draft 作成・編集 | owner/creator、Community active かつ安全停止でないことを確認。既存 published から clone する場合も新 version ID の子行にコピー。セクション、採用項目、slot、パターン、asset 参照をまとめて保存。採用可能性は canonical Field の管理権/公開再利用、および既存 adoption の継続権に従う |
-| Template 公開 | Template をロックし owner、Community、公開済み Field Version、再利用権、既存 immutable adoption、各 component manifest（型・媒体・slot・選択肢数）、スキーマ、必須/役割の型、layout ref、theme・preset・編集許可、sample、資産所有/ready と JSON 内参照の完全な列挙を検証。draft→published と pointer 切替を同一 commit。旧 Card 更新なし |
+| Template 公開 | Template をロックし owner、Community、公開済み Field Version、再利用権、既存 immutable adoption、各 component manifest と型対応表（型・媒体・slot・選択肢数）、スキーマ、必須/役割の型、layout ref、theme・preset・編集許可、sample、資産所有/ready と JSON 内参照の完全な列挙を検証。draft→published と pointer 切替を同一 commit。旧 Card 更新なし |
 | Rollback / retire | Template をロック。current は同一 Template の published 版のみ。retired は新規利用不可、旧 Card は参照可能。履歴と既存回答を修正しない。提供版の retire と切替/停止は一 transaction。公開済み Template の Community / slug 変更は禁止（別 Template を作る） |
 | Card 作成 | actor=account_id、Template active/current version が published、Community 有効、Template/Community が安全停止でないことを確認。ID 採番、current_version_id を固定して draft 作成。ユーザーが古い表示から作成する場合は版相違を知らせ確認する |
 | Card 回答更新 | Card をロックし本人/期待 revision を照合。同一版の採用項目のみ。型、単位、選択肢、桁数・サイズ、正規化、回答状態、asset の owner/ready、公開許可を検証。複数値は親・子を原子的に置換。updated_at/revision 更新 |
@@ -776,9 +818,9 @@ DDL の部分索引は公開回答 + 比較値（number/date/boolean/choice）�
 
 | 普通の列・子表に置く | JSONB に置く |
 | --- | --- |
-| Account/所有者/Field/版/Community・Template の参照、公開性、選択肢の ID・順位、型付き検索値、表示パターンの ID、画像資産の FK、権限 | layout の方式固有 tree、theme、component 固有設定、デザイン override、manifest schema、サンプル、リンクリスト、私的 upgrade snapshot、監査の非機微補助情報 |
+| Account/所有者/Field/版/Community・Template の参照、公開性、選択肢の ID・順位、型付き検索値、表示パターンの ID、画像資産の FK、権限 | layout の方式固有 tree、theme、component 固有設定、デザイン override、manifest schema、型対応ごとの追加条件、サンプル、リンクリスト、私的 upgrade snapshot、監査の非機微補助情報 |
 
-JSONB は階層構造や型ごと異なる設定に使う。Card 全体の回答 JSON、Field 選択肢 JSON、Community/Template 検索条件の自由 JSON、ID を埋め込むだけの権限は採用しない。layout JSON の block ref と JSON 内の asset は DB の外形チェックに加え publish validator と `template_assets` の列挙で整合を保証する。このため可変レイアウトと検索性能・参照整合性を両立できる。29 テーブルは 29 個の独立した管理機能を意味しない。
+JSONB は階層構造や型ごと異なる設定に使う。Card 全体の回答 JSON、Field 選択肢 JSON、Community/Template 検索条件の自由 JSON、ID を埋め込むだけの権限は採用しない。layout JSON の block ref と JSON 内の asset は DB の外形チェックに加え publish validator と `template_assets` の列挙で整合を保証する。このため可変レイアウトと検索性能・参照整合性を両立できる。31 テーブルは 31 個の独立した管理機能を意味しない。
 
 ## 10. 現行からの段階移行
 
@@ -806,7 +848,7 @@ JSONB は階層構造や型ごと異なる設定に使う。Card 全体の回答
 
 物理設計の初期案として決めた点（まだ運営者の承認を得ていない）:
 
-1. 開発者レジストリを DB manifest とコードの両方に保持し FK で固定。プロダクト上の管理機能は追加しない。
+1. 開発者レジストリを DB manifest とコードの両方に保持し FK で固定。Data Type と Input/Display Component の対応を 2 つの関連表で管理し、追加適合条件のみ JSONB とする点は 2027-01-02 合意済み。プロダクト上の管理機能は追加しない。
 2. 選択肢・セクション・Display Block/slot/preset を Version の子表に正規化し、型付き回答のワイドテーブル＋複数値の子表を用いる。
 3. 利用者デザインは Card の許可済み override。初期 preset は視覚設定に限定、ユーザーの自由配置なし。
 4. 旧版条件提示は全公開履歴から抽出、比較互換 group を明示し非互換単位は別条件。Community Field は比較基準版を運営が選び、推奨と検索を独立。
